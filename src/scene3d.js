@@ -864,8 +864,9 @@ const Scene3DAdapter = {
     const segs = this.terrainSegs;
     const rows = this.terrainRows;
     const stepPx = this._terrainStepPx || 28;
-    // Snap in 4-step chunks (~1.12m) so terrain only rebuilds once every ~10 frames instead of every single frame!
-    const snapChunk = stepPx * 4;
+    const isMobile = (typeof gameSettings !== 'undefined' && gameSettings.platformMode === 'mobile');
+    // Snap in wider chunks on mobile to cut periodic vertex normal rebuild spikes in half!
+    const snapChunk = stepPx * (isMobile ? 8 : 4);
     const snapStart = Math.floor(startX / snapChunk) * snapChunk;
     const isChaseCam = (typeof tuning !== 'undefined' && (tuning.cameraMode === 'chase' || tuning.cameraMode === 'behind' || tuning.cameraMode === 'fpv'));
     const tKey = `${snapStart}:${tuning.difficulty}:${typeof runSeed === 'number' ? runSeed : 0}:${tuning.timeOfDay}:${isChaseCam ? 1 : 0}`;
@@ -1792,8 +1793,9 @@ const Scene3DAdapter = {
     if (this.cloudGroup) {
       this.cloudGroup.position.set(cxM * 0.92 + ((timeSec || 0) * 0.22) % 30, cyM * 0.45, 0);
     }
+    const isMobileNow = (typeof gameSettings !== 'undefined' && gameSettings.platformMode === 'mobile');
     if (this._sunbeamGroup) {
-      this._sunbeamGroup.visible = !pal.isNight && (this._qualityLevel !== 'low');
+      this._sunbeamGroup.visible = !pal.isNight && !isMobileNow && (this._qualityLevel === 'high');
       const bWrap = (((cxM * 0.55) % 16.8) + 16.8) % 16.8;
       this._sunbeamGroup.position.set(cxM - bWrap + 4.0, cyM * 0.5 + 1.0, 0);
     }
@@ -1833,17 +1835,20 @@ const Scene3DAdapter = {
 
   applyQuality(level = 'high') {
     const q = (level === 'low' || level === 'medium' || level === 'high') ? level : 'high';
+    const isMobile = (typeof gameSettings !== 'undefined' && gameSettings.platformMode === 'mobile');
     this._qualityLevel = q;
-    // Direct render on Low & Medium (skips full-res offscreen FBO + bloom pass for huge FPS gain!)
-    this._usePost = (q === 'high');
-    this.particleLimit = q === 'low' ? 45 : q === 'medium' ? 110 : this.particleMax;
+    // Direct render on Low, Medium, and Mobile (skips full-res offscreen FBO + bloom pass for huge FPS gain!)
+    this._usePost = !isMobile && (q === 'high');
+    this.particleLimit = isMobile
+      ? (q === 'low' ? 24 : 52)
+      : (q === 'low' ? 45 : q === 'medium' ? 110 : this.particleMax);
     if (!this.renderer) return;
 
     const shadowsOn = (q !== 'low');
     this.renderer.shadowMap.enabled = shadowsOn;
     if (this.sunLight) {
       this.sunLight.castShadow = shadowsOn;
-      const wantSz = q === 'high' ? 2048 : 768;
+      const wantSz = isMobile ? (q === 'high' ? 768 : 512) : (q === 'high' ? 2048 : 768);
       if (this.sunLight.shadow.mapSize.x !== wantSz) {
         this.sunLight.shadow.mapSize.set(wantSz, wantSz);
         if (this.sunLight.shadow.map) {
@@ -1853,21 +1858,26 @@ const Scene3DAdapter = {
       }
     }
     this.renderer.shadowMap.needsUpdate = true;
-    if (this._sunbeamGroup) this._sunbeamGroup.visible = (q === 'high');
+    if (this._sunbeamGroup) this._sunbeamGroup.visible = !isMobile && (q === 'high');
     if (this._dustPoints) {
       this._dustPoints.visible = (q !== 'low');
       if (this._dustPoints.material) {
         this._dustPoints.material.opacity = q === 'high' ? 0.45 : 0.22;
       }
     }
-    const maxDpr = q === 'low' ? 0.72 : q === 'medium' ? 0.95 : 1.25;
+    const maxDpr = isMobile
+      ? (q === 'low' ? 0.70 : q === 'medium' ? 0.85 : 1.0)
+      : (q === 'low' ? 0.72 : q === 'medium' ? 0.95 : 1.25);
     this.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, maxDpr));
   },
 
   resize(viewW, viewH, dpr = 1) {
     if (!this.renderer || !this.camera) return;
     const q = this._qualityLevel || (typeof gameSettings !== 'undefined' ? gameSettings.quality : 'high');
-    const maxDpr = q === 'low' ? 0.72 : q === 'medium' ? 0.95 : 1.25;
+    const isMobile = (typeof gameSettings !== 'undefined' && gameSettings.platformMode === 'mobile');
+    const maxDpr = isMobile
+      ? (q === 'low' ? 0.70 : q === 'medium' ? 0.85 : 1.0)
+      : (q === 'low' ? 0.72 : q === 'medium' ? 0.95 : 1.25);
     const effDpr = Math.min(dpr, maxDpr);
     this.renderer.setPixelRatio(effDpr);
     this.renderer.setSize(viewW, viewH, false);

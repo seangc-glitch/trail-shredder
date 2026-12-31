@@ -479,6 +479,9 @@ function setPlatformMode(mode) {
   if (ctrlBar) ctrlBar.classList.toggle('user-hidden', !isMobile);
   clearAllInputs();
   syncTrickBarVisibility();
+  if (typeof Scene3DAdapter !== 'undefined' && Scene3DAdapter.applyQuality) {
+    Scene3DAdapter.applyQuality(gameSettings.quality || 'high');
+  }
   resizeCanvas();
   syncSettingsUI();
 }
@@ -995,6 +998,8 @@ document.querySelectorAll('.garage-tab-btn[data-garage-tab]').forEach((btn) => {
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
+  // Silence all gameplay mobile touch & air trick buttons (no menu beep!)
+  if (btn.classList.contains('ctrl-btn') || btn.classList.contains('trick-btn')) return;
   if (btn.classList.contains('cover-audio-btn') || btn.id === 'btn-sound') return;
   const variant = (btn.classList.contains('cover-play-btn') || btn.classList.contains('hub-ride-btn') || btn.classList.contains('primary-btn'))
     ? 'primary'
@@ -1710,6 +1715,8 @@ const _framePacer = {
   running: false,
   lastRafTs: 0,
   vblankMs: 16.6667,
+  vblankCount: 0,
+  smoothDtSec: 1 / 60,
   lastRenderTs: 0,
   fpsFrames: 0,
   fpsAccumMs: 0,
@@ -1753,22 +1760,17 @@ function stepAndRenderFrame(ts, quantizedDtSec = null) {
 
   const slomoFocus = slomoZoom ? Math.max(0, Math.min(1, (1.0 - timeScale) / 0.7)) : 0;
   const camDt = rawDt * (0.55 + 0.45 * timeScale);
+  const expLerp = (rate) => 1 - Math.exp(-rate * camDt);
 
   if (isRunning && !isCrashed && bike) {
-    // Fixed-timestep physics accumulator eliminates frame-pacing jitter
-    simAccum = Math.min(simAccum + simDt, FIXED_DT * 5);
-    let steps = 0;
-    while (simAccum >= FIXED_DT && steps < 5) {
-      stepPhysics(bike, FIXED_DT);
-      updateParticles(FIXED_DT);
-      simAccum -= FIXED_DT;
-      steps++;
+    // Frame-exact substepped physics eliminates fixed-accumulator sawtooth jitter on mobile & high-Hz screens
+    const nChunks = Math.max(1, Math.min(4, Math.ceil(simDt / (1 / 90))));
+    const chunkDt = simDt / nChunks;
+    for (let ci = 0; ci < nChunks; ci++) {
+      stepPhysics(bike, chunkDt);
+      updateParticles(chunkDt);
     }
-    if (steps === 0) {
-      stepPhysics(bike, simDt);
-      updateParticles(simDt);
-      simAccum = 0;
-    }
+    simAccum = 0;
     SoundEngine.update(bike, simDt, timeScale);
 
     // Find the lowest ground point under the bike and across the landing zone ahead
@@ -1780,7 +1782,7 @@ function stepAndRenderFrame(ts, quantizedDtSec = null) {
     );
     const rawAirH = Math.max(0, groundY - (bike.cy + 55));
     const airEase = rawAirH > camera.smoothAirH ? 8.5 : 3.2;
-    camera.smoothAirH += (rawAirH - camera.smoothAirH) * Math.min(1, camDt * airEase);
+    camera.smoothAirH += (rawAirH - camera.smoothAirH) * expLerp(airEase);
 
     // Guarantee both the scaled-up rider's helmet AND the ground/landing slope fit inside the viewport
     const topNeeded = bike.cy - 170;
@@ -1789,18 +1791,18 @@ function stepAndRenderFrame(ts, quantizedDtSec = null) {
     const maxZoom = 1.0 + slomoFocus * 0.45;
     const targetZoom = Math.max(0.32, Math.min(maxZoom, (viewH * 0.90) / Math.max(verticalSpan, viewH * (0.75 / maxZoom))));
     const zoomRate = targetZoom < camera.zoom ? 6.0 : 2.1;
-    camera.zoom += (targetZoom - camera.zoom) * Math.min(1, camDt * zoomRate);
+    camera.zoom += (targetZoom - camera.zoom) * expLerp(zoomRate);
 
     // Smoothly filter look-ahead & center vertically between the bike and the ground below
     const targetLookAhead = Math.max(120, Math.min(280, bike.cvx * 0.24)) * (1 - slomoFocus * 0.45);
-    camera.lookAhead += (targetLookAhead - camera.lookAhead) * Math.min(1, camDt * 2.6);
+    camera.lookAhead += (targetLookAhead - camera.lookAhead) * expLerp(2.6);
 
     const targetFocusX = bike.cx + camera.lookAhead;
     const groundBlend = Math.min(1, camera.smoothAirH / 90) * (1 - slomoFocus * 0.35);
     const midAirY = (topNeeded + botNeeded) * 0.5;
     const targetFocusY = bike.cy * (1 - groundBlend) + midAirY * groundBlend;
-    camera.focusX += (targetFocusX - camera.focusX) * Math.min(1, camDt * 5.5);
-    camera.focusY += (targetFocusY - camera.focusY) * Math.min(1, camDt * 6.5);
+    camera.focusX += (targetFocusX - camera.focusX) * expLerp(5.5);
+    camera.focusY += (targetFocusY - camera.focusY) * expLerp(6.5);
 
     const visW = viewW / camera.zoom;
     const visH = viewH / camera.zoom;
@@ -1916,23 +1918,22 @@ function _vsyncLoop(ts) {
   }
   _framePacer.lastRafTs = ts;
 
-  // Enforce VSync refresh target strictly on hardware VBlank boundaries (Native / 60Hz / 30Hz)
+  // Integer VBlank divisor cleanly locks 60Hz / 30Hz on 90/120/144Hz screens with zero 1x/2x beat jitter!
+  const nativeHz = 1000 / Math.max(4.0, _framePacer.vblankMs);
   const targetHz = gameSettings.vsyncRate === '30' ? 30 : gameSettings.vsyncRate === '60' ? 60 : 0;
-  const minIntervalMs = targetHz > 0 ? (1000 / targetHz) : 0;
-  const sinceRender = ts - _framePacer.lastRenderTs;
-  if (minIntervalMs === 0 || sinceRender >= minIntervalMs - _framePacer.vblankMs * 0.35) {
-    // Quantize simulation dt to exact VBlank multiple when within jitter tolerance -> eliminates micro-stutter!
-    let qDtSec = null;
-    if (_framePacer.lastRenderTs > 0 && sinceRender > 2 && sinceRender < 40) {
-      const vb = Math.max(4.0, _framePacer.vblankMs);
-      const mult = Math.max(1, Math.round(sinceRender / vb));
-      const snappedMs = mult * vb;
-      if (Math.abs(sinceRender - snappedMs) <= vb * 0.30) {
-        qDtSec = Math.min(0.033, snappedMs / 1000);
-      }
-    }
+  const divisor = (targetHz > 0 && nativeHz > targetHz * 1.25) ? Math.max(1, Math.round(nativeHz / targetHz)) : 1;
+  _framePacer.vblankCount++;
+
+  if (divisor === 1 || (_framePacer.vblankCount % divisor) === 0) {
+    const elapsedSec = _framePacer.lastRenderTs > 0
+      ? Math.min(0.05, Math.max(0.002, (ts - _framePacer.lastRenderTs) / 1000))
+      : (1 / 60);
+    // Gentle EMA smooths minor VBlank scheduling jitter (snaps immediately on pauses > 20ms delta)
+    _framePacer.smoothDtSec = Math.abs(elapsedSec - _framePacer.smoothDtSec) > 0.020
+      ? elapsedSec
+      : (_framePacer.smoothDtSec * 0.72 + elapsedSec * 0.28);
     _framePacer.lastRenderTs = ts;
-    stepAndRenderFrame(ts, qDtSec);
+    stepAndRenderFrame(ts, _framePacer.smoothDtSec);
   }
   _framePacer.rafId = requestAnimationFrame(_vsyncLoop);
 }
@@ -1947,8 +1948,11 @@ function _unlockedTick() {
   const cap = Number(gameSettings.fpsCap) || 0;
   const minMs = cap > 0 ? (1000 / cap) : 0;
   if (minMs === 0 || (now - _framePacer.lastRenderTs) >= minMs - 0.6) {
+    const elapsedSec = _framePacer.lastRenderTs > 0
+      ? Math.min(0.045, Math.max(0.001, (now - _framePacer.lastRenderTs) / 1000))
+      : (1 / 60);
     _framePacer.lastRenderTs = now;
-    stepAndRenderFrame(now, null);
+    stepAndRenderFrame(now, elapsedSec);
   }
   if (cap === 0 && _framePacer.channel) {
     _framePacer.channel.port2.postMessage(null);
@@ -1974,6 +1978,8 @@ function restartFrameScheduler() {
   if (!_framePacer.running) return;
   _framePacer.lastRenderTs = performance.now();
   _framePacer.lastRafTs = 0;
+  _framePacer.vblankCount = 0;
+  _framePacer.smoothDtSec = 1 / 60;
   if (gameSettings.vsync) {
     _framePacer.rafId = requestAnimationFrame(_vsyncLoop);
   } else {

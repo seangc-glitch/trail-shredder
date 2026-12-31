@@ -18,7 +18,10 @@ function resizeCanvas() {
   viewW = window.innerWidth;
   viewH = window.innerHeight;
   const q = (typeof gameSettings !== 'undefined' && gameSettings.quality) ? gameSettings.quality : 'high';
-  const maxDpr = q === 'low' ? 0.72 : q === 'medium' ? 0.95 : 1.25;
+  const isMobile = (typeof gameSettings !== 'undefined' && gameSettings.platformMode === 'mobile');
+  const maxDpr = isMobile
+    ? (q === 'low' ? 0.70 : q === 'medium' ? 0.85 : 1.0)
+    : (q === 'low' ? 0.72 : q === 'medium' ? 0.95 : 1.25);
   const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
   // Fluid UI scale responsive to window / mobile / fullscreen size + user UI Scale setting
   const isCompactViewport = viewW < 900 || viewH < 560;
@@ -83,9 +86,20 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.1.1';
+const GAME_VERSION = 'v3.2.0';
 
 const GAME_CHANGELOG = [
+  {
+    version: 'v3.2.0',
+    title: 'Mobile Smoothness & VSync Overhaul, Silent Touch Controls & Right-Side Trick Column',
+    tag: 'Latest',
+    items: [
+      'Replaced fixed-accumulator sawtooth steps with frame-exact substepped physics, exponential frame-rate-independent camera damping, and real VBlank integer-divisor VSync with EMA dt smoothing.',
+      'Added a dedicated Mobile GPU/CPU performance profile (capped DPR, direct rendering without heavy offscreen bloom FBO, tuned 512–768px shadows, lighter particles, wider terrain rebuild chunks, and sunbeams disabled on mobile).',
+      'Silenced UI menu click beeps on all mobile riding and air trick buttons so touch controls are completely quiet.',
+      'Moved mobile Air Trick buttons into a clean vertical column docked on the right side of the screen above Hop & Pedal in both portrait and landscape.'
+    ]
+  },
   {
     version: 'v3.1.1',
     title: 'Pop-Then-Progressive Manual & Nose-Wheelie Physics',

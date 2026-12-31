@@ -3386,19 +3386,26 @@ body.platform-mobile .ctrl-btn.hop {
   border-radius: clamp(14px, 3vmin, 22px);
 }
 
-/* Mobile Air Trick Bar: sits cleanly above bottom touch controls */
+/* Mobile Air Trick Column: docked cleanly on the right edge above Hop/Pedal */
 body.platform-mobile .trick-bar {
   position: fixed;
-  bottom: calc(clamp(124px, 28.5vmin, 192px) + env(safe-area-inset-bottom, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: calc(100vw - 24px);
-  overflow-x: auto;
+  right: calc(clamp(10px, 2.5vw, 22px) + env(safe-area-inset-right, 0px));
+  left: auto;
+  bottom: calc(clamp(138px, 31vmin, 200px) + env(safe-area-inset-bottom, 0px));
+  transform: none;
+  transform-origin: bottom right;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: clamp(4px, 1.1vmin, 8px);
+  max-width: none;
+  max-height: calc(100vh - clamp(220px, 42vmin, 310px));
+  overflow-y: auto;
+  overflow-x: visible;
   scrollbar-width: none;
-  opacity: 0.55;
+  opacity: 0.62;
   transition: opacity 0.16s ease, transform 0.16s ease;
-  touch-action: pan-x;
-  padding: 2px 4px;
+  touch-action: pan-y;
+  padding: 2px;
 }
 
 body.platform-mobile .trick-bar::-webkit-scrollbar {
@@ -3407,14 +3414,14 @@ body.platform-mobile .trick-bar::-webkit-scrollbar {
 
 body.platform-mobile .trick-bar.airborne {
   opacity: 1.0;
-  transform: translateX(-50%) scale(1.03);
+  transform: scale(1.03);
 }
 
 body.platform-mobile .trick-btn {
-  min-height: clamp(36px, 7.5vmin, 52px);
-  padding: 0 clamp(10px, 2.4vmin, 16px);
-  font-size: clamp(10.5px, 2.1vmin, 14px);
-  border-radius: clamp(10px, 2.4vmin, 14px);
+  min-height: clamp(32px, 6.8vmin, 46px);
+  padding: 0 clamp(10px, 2.2vmin, 15px);
+  font-size: clamp(10px, 2vmin, 13px);
+  border-radius: clamp(10px, 2.2vmin, 14px);
 }
 
 /* Compact Mobile Top HUD with safe-area insets */
@@ -3476,19 +3483,25 @@ body.platform-mobile .pill-btn {
   .platform-card-btn {
     padding: 22px 18px 20px;
   }
+}
+
+@media (max-height: 520px) {
+  body.platform-mobile .telemetry-card {
+    padding: 4px 7px 5px;
+  }
+  body.platform-mobile .vgauge-track {
+    height: 30px;
+  }
   body.platform-mobile .trick-bar {
-    width: calc(100vw - 16px);
-    max-width: calc(100vw - 16px);
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 5px;
-    overflow-x: visible;
-    bottom: calc(clamp(124px, 30vmin, 188px) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+    gap: 3px;
+    max-height: calc(100vh - 236px);
   }
   body.platform-mobile .trick-btn {
-    min-height: 36px;
-    padding: 0 10px;
-    font-size: 10.5px;
+    min-height: 25px;
+    padding: 2px 9px;
+    font-size: 9.5px;
+    border-radius: 9px;
   }
 }
 
@@ -3499,9 +3512,6 @@ body.platform-mobile .pill-btn {
   .btn-row-top {
     max-width: 58vw;
     justify-content: flex-end;
-  }
-  body.platform-mobile .trick-bar {
-    bottom: calc(clamp(120px, 28vmin, 178px) + env(safe-area-inset-bottom, 0px));
   }
   .cover-corner-bar {
     top: calc(10px + env(safe-area-inset-top, 0px));
