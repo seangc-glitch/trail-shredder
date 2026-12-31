@@ -18,9 +18,10 @@ const slomoBar = document.getElementById('slomo-bar');
 const trickBar = document.getElementById('trick-bar');
 
 const CAMERA_MODES = [
-  { id: 'side',    btn: '🎥 Side',      toast: '🎥 SIDE CAMERA' },
-  { id: 'closeup', btn: '🔍 Close-Up',  toast: '🔍 BIKE CLOSE-UP CAM' },
-  { id: 'fork',    btn: '🔧 Fork Cam',  toast: '🔧 DOWNTUBE FORK CAM' },
+  { id: 'side',    btn: '🎥 Side',         toast: '🎥 SIDE CAMERA' },
+  { id: 'closeup', btn: '🔍 Close-Up',     toast: '🔍 BIKE CLOSE-UP CAM' },
+  { id: 'fork',    btn: '🔧 Fork Cam',     toast: '🔧 DOWNTUBE FORK CAM' },
+  { id: 'behind',  btn: '🚵 Behind',       toast: '🚵 BEHIND CHASE CAM — W/S Pitch • Hold A/D Whip!' },
   { id: 'fpv',     btn: '🪖 First Person', toast: '🪖 FIRST PERSON — W/S Pitch • Hold A/D Whip!' }
 ];
 
@@ -1183,10 +1184,10 @@ if (chkSlomoZoom) {
 // =========================================================================
 // 8B. SETTINGS MODAL (VSYNC, GRAPHICS QUALITY LOW/MED/HIGH, AUDIO & MISC)
 // =========================================================================
-const QUALITY_DESCS = {
-  low: 'Low: 0.78× render scale, shadows OFF, post-processing OFF, sunbeams & dust OFF for max FPS.',
-  medium: 'Medium: 1.0×–1.15× crisp scale, 1024px dynamic shadows, bloom post-pass & balanced particles.',
-  high: 'High: Native HiDPI (up to 2×), 2048px soft shadows, post-processing bloom, sunbeams & full particles.'
+  const QUALITY_DESCS = {
+  low: 'Low: 0.72× render scale, shadows OFF, post-processing OFF, sunbeams & dust OFF for max FPS.',
+  medium: 'Medium: 0.95× crisp scale, 768px shadows, direct fast rendering & balanced particles.',
+  high: 'High: 1.25× HiDPI, 1024px soft shadows, post-processing bloom, sunbeams & full particles.'
 };
 
 function syncSettingsUI() {
@@ -1672,31 +1673,32 @@ function stepAndRenderFrame(ts, quantizedDtSec = null) {
     SoundEngine.silence();
   }
 
-    // Render active graphics backend: 2.5D Three.js PBR OR classic 2D + WebGL sky
-  if (tuning.rendererMode === '2.5d' && typeof Scene3DAdapter !== 'undefined' && Scene3DAdapter.active) {
+    // Skip rendering the background 3D forest scene when a full-screen opaque menu/Showroom covers the viewport!
+  const bgCovered = (titleOverlay && !titleOverlay.classList.contains('hidden')) ||
+    (hubOverlay && !hubOverlay.classList.contains('hidden')) ||
+    (garageOverlay && !garageOverlay.classList.contains('hidden')) ||
+    (showroomOverlay && !showroomOverlay.classList.contains('hidden'));
+
+  // Render active graphics backend: 2.5D Three.js PBR OR classic 2D + WebGL sky
+  if (!bgCovered && tuning.rendererMode === '2.5d' && typeof Scene3DAdapter !== 'undefined' && Scene3DAdapter.active) {
     Scene3DAdapter.syncFrame(bike, camera, simTime, ragdoll);
     Scene3DAdapter.render();
-    // Flush WebGL command buffer promptly when VSync is ON so GPU presents cleanly inside VBlank!
-    if (gameSettings.vsync && Scene3DAdapter.renderer && Scene3DAdapter.renderer.getContext) {
-      const glCtx = Scene3DAdapter.renderer.getContext();
-      if (glCtx && glCtx.flush) glCtx.flush();
-    }
-  } else {
-    // Support Close-Up / Fork Cam / FPV zoom framing in classic 2D mode too!
+  } else if (!bgCovered) {
+    // Support Close-Up / Fork Cam / Behind / FPV zoom framing in classic 2D mode too!
     let rCamX = camera.x, rCamY = camera.y, rCamZoom = camera.zoom;
     if (bike && !isCrashed && tuning.cameraMode && tuning.cameraMode !== 'side') {
       if (tuning.cameraMode === 'closeup') {
-        rCamZoom = Math.max(camera.zoom, 1.75);
-        rCamX = bike.cx - (viewW / rCamZoom) * 0.45;
+        rCamZoom = Math.max(camera.zoom, 1.55);
+        rCamX = bike.cx - (viewW / rCamZoom) * 0.48;
         rCamY = bike.cy - (viewH / rCamZoom) * 0.52;
       } else if (tuning.cameraMode === 'fork') {
         const fW = localToWorld(bike, bike.front.mountX + 26, bike.front.mountY + 46);
-        rCamZoom = Math.max(camera.zoom, 2.55);
+        rCamZoom = Math.max(camera.zoom, 2.25);
         rCamX = fW.x - (viewW / rCamZoom) * 0.50;
         rCamY = fW.y - (viewH / rCamZoom) * 0.50;
-      } else if (tuning.cameraMode === 'fpv') {
+      } else if (tuning.cameraMode === 'behind' || tuning.cameraMode === 'fpv') {
         const fW = localToWorld(bike, bike.front.mountX + 45, bike.front.mountY + 10);
-        rCamZoom = Math.max(camera.zoom, 2.10);
+        rCamZoom = Math.max(camera.zoom, 1.85);
         rCamX = fW.x - (viewW / rCamZoom) * 0.25;
         rCamY = fW.y - (viewH / rCamZoom) * 0.50;
       }

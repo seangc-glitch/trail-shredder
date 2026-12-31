@@ -42,15 +42,20 @@ const Scene3DAdapter = {
   headlight: null,
   bikeRig: null,
   terrainMesh: null,
-  terrainSegs: 420,
+  terrainSegs: 280,
   terrainRows: 8,
-  _terrainStepPx: 16,
+  _terrainStepPx: 28,
   _lastTerrainKey: '',
   _pineBoughGeo: null,
   _mistTex: null,
   _sunbeamGroup: null,
   _dustPoints: null,
   _dustBase: null,
+  _sharedGeo: null,
+  _signTexCache: new Map(),
+  _vA: null,
+  _vB: null,
+  _colScratch: null,
   sectionCache: new Map(),
   worldGroup: null,
   mountainGroup: null,
@@ -563,8 +568,21 @@ const Scene3DAdapter = {
       this._fernMatB = new THREE.MeshStandardMaterial({ color: 0x35642a, roughness: 0.88, metalness: 0.02, side: THREE.DoubleSide });
 
       // Shared organic jagged conifer bough geometry (alternating protruding branch tips & notched valleys!)
-      this._pineBoughGeo = this._makeJaggedPineGeo(14);
+      this._pineBoughGeo = this._makeJaggedPineGeo(12);
       this._mistTex = this._makeMistTexture();
+
+      // Pre-allocated shared unit geometries for InstancedMesh batching (~50x fewer draw calls, zero GPU leaks!)
+      this._sharedGeo = {
+        trunk: new THREE.CylinderGeometry(0.42, 1.0, 1.0, 7),
+        cyl6: new THREE.CylinderGeometry(0.5, 0.5, 1.0, 6),
+        cyl8: new THREE.CylinderGeometry(0.5, 0.5, 1.0, 8),
+        box: new THREE.BoxGeometry(1, 1, 1),
+        dodeca: new THREE.DodecahedronGeometry(1, 0),
+        sphere: new THREE.SphereGeometry(1, 6, 5)
+      };
+      this._vA = new THREE.Vector3();
+      this._vB = new THREE.Vector3();
+      this._colScratch = new THREE.Color();
 
       // Multi-layer sculpted snow-capped alpine mountain ranges + valley mist (ZERO pyramids!)
       const mtnGrp = new THREE.Group();
@@ -691,8 +709,10 @@ const Scene3DAdapter = {
     if (!this.terrainMesh) return;
     const segs = this.terrainSegs;
     const rows = this.terrainRows;
-    const stepPx = this._terrainStepPx || 12;
-    const snapStart = Math.floor(startX / stepPx) * stepPx;
+    const stepPx = this._terrainStepPx || 28;
+    // Snap in 4-step chunks (~1.12m) so terrain only rebuilds once every ~10 frames instead of every single frame!
+    const snapChunk = stepPx * 4;
+    const snapStart = Math.floor(startX / snapChunk) * snapChunk;
     const tKey = `${snapStart}:${tuning.difficulty}:${typeof runSeed === 'number' ? runSeed : 0}:${tuning.timeOfDay}`;
     if (this._lastTerrainKey === tKey) return;
     this._lastTerrainKey = tKey;
@@ -704,10 +724,10 @@ const Scene3DAdapter = {
 
     const pal = (typeof TIME_PALETTES !== 'undefined' && TIME_PALETTES[tuning.timeOfDay]) || { isNight: false };
     const toLin = (r, g, b) => [r * r, g * g, b * b];
-    // 8 smooth mountainside rows: far ridge -> hillside -> back verge -> dirt tread -> front verge -> gentle foreground meadow sweeping under screen!
     const rowCols = pal.isNight
       ? [toLin(0.06, 0.13, 0.10), toLin(0.08, 0.16, 0.11), toLin(0.11, 0.22, 0.14), toLin(0.24, 0.16, 0.10), toLin(0.22, 0.15, 0.09), toLin(0.10, 0.20, 0.12), toLin(0.08, 0.16, 0.10), toLin(0.06, 0.12, 0.08)]
       : [toLin(0.15, 0.30, 0.17), toLin(0.19, 0.35, 0.18), toLin(0.24, 0.42, 0.20), toLin(0.54, 0.36, 0.20), toLin(0.49, 0.32, 0.18), toLin(0.23, 0.40, 0.18), toLin(0.18, 0.33, 0.15), toLin(0.13, 0.25, 0.12)];
+    const zRows = [-18.5, -6.0, -1.65, -0.82, 0.82, 1.95, 7.5, 20.0];
 
     for (let i = 0; i <= segs; i++) {
       const wx = snapStart + i * stepPx;
@@ -718,28 +738,30 @@ const Scene3DAdapter = {
       const xM = wx * S;
       const undulB = Math.sin(wx * 0.006) * 0.72;
       const undulF = Math.cos(wx * 0.009) * 0.35;
-      const rData = [
-        [xM, yHill + 2.35 + undulB, -18.5],
-        [xM, yHill + 0.65 + undulB * 0.4, -6.0],
-        [xM, yVerge + 0.06, -1.65],
-        [xM, ySurf, -0.82],
-        [xM, ySurf, 0.82],
-        [xM, yVerge - 0.14, 1.95],
-        [xM, yHill - 1.35 + undulF, 7.5],
-        [xM, yHill - 5.20, 20.0]
-      ];
+      const uvX = xM * 0.45;
+      const treadShade = 0.94 + Math.sin(wx * 0.07) * 0.06;
+
+      const baseV = i * rows;
       for (let r = 0; r < rows; r++) {
-        const vIdx = i * rows + r;
+        const vIdx = baseV + r;
         const idx = vIdx * 3;
-        pos[idx] = rData[r][0];
-        pos[idx + 1] = rData[r][1];
-        pos[idx + 2] = rData[r][2];
-        uv[vIdx * 2] = xM * 0.45;
+        pos[idx] = xM;
+        pos[idx + 1] =
+          r === 0 ? (yHill + 2.35 + undulB) :
+          r === 1 ? (yHill + 0.65 + undulB * 0.4) :
+          r === 2 ? (yVerge + 0.06) :
+          r === 3 || r === 4 ? ySurf :
+          r === 5 ? (yVerge - 0.14) :
+          r === 6 ? (yHill - 1.35 + undulF) :
+          (yHill - 5.20);
+        pos[idx + 2] = zRows[r];
+        uv[vIdx * 2] = uvX;
         uv[vIdx * 2 + 1] = r * 0.45;
-        const shade = (r === 2 || r === 3) ? (0.94 + Math.sin(wx * 0.07) * 0.06) : 1.0;
-        col[idx] = rowCols[r][0] * shade;
-        col[idx + 1] = rowCols[r][1] * shade;
-        col[idx + 2] = rowCols[r][2] * shade;
+        const sh = (r === 2 || r === 3) ? treadShade : 1.0;
+        const rc = rowCols[r];
+        col[idx] = rc[0] * sh;
+        col[idx + 1] = rc[1] * sh;
+        col[idx + 2] = rc[2] * sh;
       }
     }
     this.terrainMesh.geometry.attributes.position.needsUpdate = true;
@@ -749,6 +771,8 @@ const Scene3DAdapter = {
   },
 
   _makeSignTexture(text, bgHex = '#f59e0b', fgHex = '#111827', borderHex = '#451a03') {
+    const key = `${text}|${bgHex}|${fgHex}|${borderHex}`;
+    if (this._signTexCache.has(key)) return this._signTexCache.get(key);
     const c = document.createElement('canvas');
     c.width = 256; c.height = 64;
     const g = c.getContext('2d');
@@ -758,7 +782,9 @@ const Scene3DAdapter = {
     g.font = '900 22px Inter, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(text, 128, 33);
-    return new THREE.CanvasTexture(c);
+    const tex = new THREE.CanvasTexture(c);
+    this._signTexCache.set(key, tex);
+    return tex;
   },
 
   _makeJaggedPineGeo(points = 14) {
@@ -892,43 +918,70 @@ const Scene3DAdapter = {
     return m;
   },
 
-  _addPine3D(grp, xM, yGroundM, zM, hM, cwM, isFg = false) {
-    // Flared root trunk base + tapered cedar/fir trunk
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.085, 0.20, hM * 0.90, 8),
-      this._matCache.trunk
-    );
-    trunk.position.set(xM, yGroundM + hM * 0.45, zM);
-    trunk.castShadow = !isFg;
-    grp.add(trunk);
-    const flare = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.19, 0.34, 0.48, 7),
-      this._matCache.trunk
-    );
-    flare.position.set(xM, yGroundM + 0.18, zM);
-    grp.add(flare);
+  // InstancedMesh batch collector for _buildSection (~50x draw call reduction!)
+  _createBatcher() {
+    const buckets = new Map();
+    const dummy = this._dummy || new THREE.Object3D();
+    return {
+      push(key, geo, mat, cast, recv, px, py, pz, rx, ry, rz, sx, sy, sz, order = 'XYZ') {
+        let b = buckets.get(key);
+        if (!b) {
+          b = { geo, mat, cast: !!cast, recv: !!recv, mats: [] };
+          buckets.set(key, b);
+        }
+        dummy.position.set(px, py, pz);
+        dummy.rotation.order = order;
+        dummy.rotation.set(rx, ry, rz);
+        dummy.scale.set(sx, sy, sz);
+        dummy.updateMatrix();
+        b.mats.push(dummy.matrix.clone());
+      },
+      flushInto(grp) {
+        buckets.forEach((b) => {
+          const n = b.mats.length;
+          if (!n) return;
+          const im = new THREE.InstancedMesh(b.geo, b.mat, n);
+          for (let i = 0; i < n; i++) im.setMatrixAt(i, b.mats[i]);
+          im.instanceMatrix.needsUpdate = true;
+          im.castShadow = b.cast;
+          im.receiveShadow = b.recv;
+          im.frustumCulled = false;
+          grp.add(im);
+        });
+      }
+    };
+  },
 
-    const tiers = isFg ? 5 : 8;
+  _addPine3D(batch, xM, yGroundM, zM, hM, cwM, isFg = false) {
+    const sg = this._sharedGeo;
+    const cast = !isFg && zM > -8.0; // Only near-trail trees cast shadows -> cuts shadow pass by 75%!
+    batch.push(cast ? 'trC' : 'trN', sg.trunk, this._matCache.trunk, cast, false,
+      xM, yGroundM + hM * 0.45, zM, 0, 0, 0, 0.21, hM * 0.90, 0.21);
+    batch.push('trFlare', sg.trunk, this._matCache.trunk, false, false,
+      xM, yGroundM + 0.18, zM, 0, 0, 0, 0.34, 0.48, 0.34);
+
+    const tiers = isFg ? 4 : (zM < -10 ? 5 : 7);
     const baseY = yGroundM + hM * (isFg ? 0.48 : 0.20);
+    const bGeo = this._pineBoughGeo;
+    const mKeys = ['pD', 'pM', 'pL'];
     const mats = [this._matCache.pineDark, this._matCache.pineMid, this._matCache.pineLight];
-    const bGeo = this._pineBoughGeo || new THREE.ConeGeometry(1, 1, 8);
     for (let t = 0; t < tiers; t++) {
       const f = t / Math.max(1, tiers - 1);
       const rVar = 0.86 + Math.abs(Math.sin(xM * 1.7 + t * 2.3)) * 0.28;
       const r = cwM * 0.50 * (1.06 - f * 0.72) * rVar;
-      const th = hM * 0.26 * (1.02 - f * 0.28);
-      const bough = new THREE.Mesh(bGeo, isFg ? this._matCache.fgPine : mats[t % 3]);
-      bough.scale.set(r, th, r);
-      bough.position.set(xM + Math.sin(xM + t) * 0.06, baseY + f * hM * 0.68, zM);
-      bough.rotation.y = t * 0.9 + xM;
-      bough.rotation.z = Math.sin(xM * 0.8 + t * 1.9) * 0.04;
-      bough.castShadow = !isFg;
-      grp.add(bough);
+      const th = hM * 0.27 * (1.02 - f * 0.28);
+      const mk = isFg ? 'pFg' : (cast ? mKeys[t % 3] + 'C' : mKeys[t % 3] + 'N');
+      const mat = isFg ? this._matCache.fgPine : mats[t % 3];
+      batch.push(mk, bGeo, mat, cast, false,
+        xM + Math.sin(xM + t) * 0.06, baseY + f * hM * 0.68, zM,
+        0, t * 0.9 + xM, Math.sin(xM * 0.8 + t * 1.9) * 0.04,
+        r, th, r);
     }
   },
 
-  _addWoodDeck3D(grp, x0, x1, withBracing) {
+  _addWoodDeck3D(batch, x0, x1, withBracing) {
     const S = this.S;
+    const sg = this._sharedGeo;
     const step = 36;
     const deckW = 1.65;
     let prevPost = null;
@@ -941,37 +994,28 @@ const Scene3DAdapter = {
       const xB = Math.min(x1, x + step) * S, yB = -wy1 * S;
       const dx = xB - xA, dy = yB - yA;
       const len = Math.hypot(dx, dy) || 0.1;
-      const plank = new THREE.Mesh(new THREE.BoxGeometry(len + 0.03, 0.09, deckW), this._matCache.wood);
-      plank.position.set((xA + xB) * 0.5, (yA + yB) * 0.5 - 0.045, 0);
-      plank.rotation.z = Math.atan2(dy, dx);
-      plank.receiveShadow = true;
-      plank.castShadow = true;
-      grp.add(plank);
+      const ang = Math.atan2(dy, dx);
+      batch.push('wPlank', sg.box, this._matCache.wood, true, true,
+        (xA + xB) * 0.5, (yA + yB) * 0.5 - 0.045, 0, 0, 0, ang, len + 0.03, 0.09, deckW);
 
-      [-0.72, 0.72].forEach((sz) => {
-        const st = new THREE.Mesh(new THREE.BoxGeometry(len + 0.03, 0.12, 0.09), this._matCache.woodDark);
-        st.position.set((xA + xB) * 0.5, (yA + yB) * 0.5 - 0.13, sz);
-        st.rotation.z = Math.atan2(dy, dx);
-        grp.add(st);
-      });
+      batch.push('wStr', sg.box, this._matCache.woodDark, false, false,
+        (xA + xB) * 0.5, (yA + yB) * 0.5 - 0.13, -0.72, 0, 0, ang, len + 0.03, 0.12, 0.09);
+      batch.push('wStr', sg.box, this._matCache.woodDark, false, false,
+        (xA + xB) * 0.5, (yA + yB) * 0.5 - 0.13, 0.72, 0, 0, ang, len + 0.03, 0.12, 0.09);
 
       if (Math.floor((x - x0) / step) % 3 === 0 || x + step >= x1) {
         const dyGround = -getDirtHeight(x) * S;
         const postBot = Math.min(dyGround - 0.15, yA - 0.35);
         const postH = Math.max(0.4, (yA - 0.08) - postBot);
-        [-0.66, 0.66].forEach((pz) => {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.072, postH, 8), this._matCache.woodDark);
-          post.position.set(xA, postBot + postH * 0.5, pz);
-          post.castShadow = true;
-          grp.add(post);
-        });
+        batch.push('wPost', sg.cyl8, this._matCache.woodDark, true, false,
+          xA, postBot + postH * 0.5, -0.66, 0, 0, 0, 0.134, postH, 0.134);
+        batch.push('wPost', sg.cyl8, this._matCache.woodDark, true, false,
+          xA, postBot + postH * 0.5, 0.66, 0, 0, 0, 0.134, postH, 0.134);
         if (withBracing && prevPost) {
           const pMidY = (postBot + yA + prevPost.bot + prevPost.top) * 0.25;
           const bLen = Math.hypot(xA - prevPost.x, yA - prevPost.bot) * 0.85;
-          const brace = new THREE.Mesh(new THREE.BoxGeometry(bLen, 0.06, 0.06), this._matCache.woodDark);
-          brace.position.set((xA + prevPost.x) * 0.5, pMidY, 0.66);
-          brace.rotation.z = Math.atan2(yA - prevPost.bot, xA - prevPost.x);
-          grp.add(brace);
+          batch.push('wStr', sg.box, this._matCache.woodDark, false, false,
+            (xA + prevPost.x) * 0.5, pMidY, 0.66, 0, 0, Math.atan2(yA - prevPost.bot, xA - prevPost.x), bLen, 0.06, 0.06);
         }
         prevPost = { x: xA, top: yA - 0.1, bot: postBot };
       }
@@ -980,94 +1024,69 @@ const Scene3DAdapter = {
 
   _buildSection(secIdx) {
     const grp = new THREE.Group();
+    const batch = this._createBatcher();
+    const sg = this._sharedGeo;
     const S = this.S;
     const secLen = getSectionLen();
     const base = secIdx * secLen;
     const feats = getSectionFeatures(secIdx);
 
-    // Midground PNW Douglas fir / cedar forest
-    for (let tx = base + 80; tx < base + secLen; tx += 195) {
+    // Midground PNW Douglas fir / cedar forest (batched into InstancedMesh!)
+    for (let tx = base + 80; tx < base + secLen; tx += 210) {
       const hash = Math.sin(tx * 0.043 + secIdx * 1.7);
       const z = -3.2 - Math.abs(Math.cos(tx * 0.021)) * 7.2;
       const h = 5.0 + Math.abs(Math.sin(tx * 0.017)) * 4.4;
       const cw = 2.0 + Math.abs(Math.cos(tx * 0.031)) * 1.1;
       const yG = -getDirtHeight(tx) * S + (z < -2.0 ? (-z - 1.75) * 0.09 : 0);
-      this._addPine3D(grp, (tx + hash * 40) * S, yG, z, h, cw, false);
+      this._addPine3D(batch, (tx + hash * 40) * S, yG, z, h, cw, false);
     }
-    // Dense upper-hillside distant tree-line silhouettes for rich PNW depth
-    for (let tx = base + 60; tx < base + secLen; tx += 290) {
+    // Upper-hillside distant tree-line silhouettes
+    for (let tx = base + 60; tx < base + secLen; tx += 330) {
       const z = -12.0 - Math.abs(Math.sin(tx * 0.013 + secIdx)) * 5.0;
       const h = 6.2 + Math.abs(Math.cos(tx * 0.023)) * 3.8;
       const yG = -getDirtHeight(tx) * S + (-z - 1.75) * 0.11;
-      this._addPine3D(grp, tx * S, yG, z, h, 2.6, false);
+      this._addPine3D(batch, tx * S, yG, z, h, 2.6, false);
     }
-    // Rich PNW forest floor: soft tapered 7-frond sword ferns, mossy boulders, shrubs & fallen cedar logs!
-    for (let gx = base + 55; gx < base + secLen; gx += 120) {
+    // PNW sword ferns (ALL fronds batched into just 2 InstancedMesh draw calls!)
+    for (let gx = base + 55; gx < base + secLen; gx += 135) {
       const isFront = Math.sin(gx * 0.07) > 0;
       const gz = isFront ? (1.48 + Math.abs(Math.cos(gx * 0.05)) * 2.2) : (-1.45 - Math.abs(Math.sin(gx * 0.06)) * 2.0);
       const gy = -getDirtHeight(gx) * S - (gz > 0 ? Math.max(0, (gz - 1.2) * 0.14) : -Math.max(0, (-gz - 1.5) * 0.09));
-      const fern = new THREE.Group();
-      fern.position.set(gx * S, gy + 0.01, gz);
       const fScale = 0.72 + Math.abs(Math.sin(gx * 0.03)) * 0.38;
-      for (let fi = 0; fi < 7; fi++) {
-        const yaw = (fi / 7) * Math.PI * 2 + (gx * 0.01);
-        const frond = new THREE.Mesh(
-          this._fernGeo,
-          fi % 2 === 0 ? this._fernMatA : this._fernMatB
-        );
-        frond.scale.setScalar(fScale);
-        frond.rotation.order = 'YXZ';
-        frond.rotation.y = yaw;
-        frond.rotation.x = 1.05 + (fi % 2) * 0.18;
-        fern.add(frond);
+      for (let fi = 0; fi < 6; fi++) {
+        const yaw = (fi / 6) * Math.PI * 2 + (gx * 0.01);
+        batch.push(fi % 2 === 0 ? 'fernA' : 'fernB', this._fernGeo, fi % 2 === 0 ? this._fernMatA : this._fernMatB, false, false,
+          gx * S, gy + 0.01, gz, 1.05 + (fi % 2) * 0.18, yaw, 0, fScale, fScale, fScale, 'YXZ');
       }
-      grp.add(fern);
     }
-    // Trailside mossy granite boulders & organic forest shrubs
-    for (let bx = base + 140; bx < base + secLen; bx += 310) {
+    // Trailside mossy granite boulders, understory shrubs & wildflowers (ALL instanced!)
+    for (let bx = base + 140; bx < base + secLen; bx += 320) {
       const isBack = Math.cos(bx * 0.031 + secIdx) > -0.35;
       const bz = isBack ? (-2.2 - Math.abs(Math.sin(bx * 0.019)) * 3.4) : (2.1 + Math.abs(Math.cos(bx * 0.023)) * 1.8);
       const by = -getDirtHeight(bx) * S + (isBack ? (-bz - 1.75) * 0.09 : -(bz - 1.2) * 0.15);
       const br = 0.24 + Math.abs(Math.sin(bx * 0.041)) * 0.32;
-      const boulder = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(br, 0),
-        (Math.round(bx) % 2 === 0) ? this._matCache.rockA : this._matCache.rockB
-      );
-      boulder.scale.set(1.35, 0.68, 1.05);
-      boulder.position.set(bx * S, by + br * 0.18, bz);
-      boulder.rotation.set(Math.sin(bx) * 0.3, bx * 0.02, Math.cos(bx) * 0.2);
-      boulder.castShadow = isBack; boulder.receiveShadow = true;
-      grp.add(boulder);
+      const isA = Math.round(bx) % 2 === 0;
+      batch.push(isA ? 'bRockA' : 'bRockB', sg.dodeca, isA ? this._matCache.rockA : this._matCache.rockB, false, true,
+        bx * S, by + br * 0.18, bz, Math.sin(bx) * 0.3, bx * 0.02, Math.cos(bx) * 0.2, br * 1.35, br * 0.68, br * 1.05);
       if (isBack && (Math.round(bx) % 3 === 0)) {
-        // Layered Pacific NW understory bush cluster
-        const bGrp = new THREE.Group();
-        bGrp.position.set(bx * S + br * 1.6, by + br * 0.25, bz - 0.35);
         for (let bi = 0; bi < 3; bi++) {
-          const lobe = new THREE.Mesh(
-            new THREE.DodecahedronGeometry(br * (0.95 - bi * 0.14), 0),
-            bi % 2 === 0 ? this._matCache.pineDark : this._matCache.pineMid
-          );
-          lobe.scale.set(1.25, 0.72, 1.05);
-          lobe.position.set((bi - 1) * br * 0.8, bi === 1 ? br * 0.28 : 0, (bi - 1) * 0.12);
-          bGrp.add(lobe);
+          const rLobe = br * (0.95 - bi * 0.14);
+          batch.push(bi % 2 === 0 ? 'bushD' : 'bushM', sg.dodeca, bi % 2 === 0 ? this._matCache.pineDark : this._matCache.pineMid, false, false,
+            bx * S + br * 1.6 + (bi - 1) * br * 0.8, by + br * 0.25 + (bi === 1 ? br * 0.28 : 0), bz - 0.35 + (bi - 1) * 0.12,
+            0, 0, 0, rLobe * 1.25, rLobe * 0.72, rLobe * 1.05);
         }
-        grp.add(bGrp);
       }
-      // Subtle PNW wildflower clusters tucked near boulders & ferns
       if (Math.round(bx) % 2 === 0) {
-        const fMat = [this._matCache.flowerCream, this._matCache.flowerGold, this._matCache.flowerLav][Math.abs(Math.round(bx)) % 3];
-        for (let fl = 0; fl < 4; fl++) {
-          const blossom = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), fMat);
-          blossom.position.set(
-            bx * S + (fl - 1.5) * 0.16,
-            by + 0.08 + Math.abs(Math.sin(bx + fl)) * 0.09,
-            bz + (isBack ? 0.42 : -0.36) + Math.cos(fl * 2.1) * 0.12
-          );
-          grp.add(blossom);
+        const fIdx = Math.abs(Math.round(bx)) % 3;
+        const fMat = [this._matCache.flowerCream, this._matCache.flowerGold, this._matCache.flowerLav][fIdx];
+        for (let fl = 0; fl < 3; fl++) {
+          batch.push('fl' + fIdx, sg.sphere, fMat, false, false,
+            bx * S + (fl - 1) * 0.18, by + 0.08 + Math.abs(Math.sin(bx + fl)) * 0.09,
+            bz + (isBack ? 0.42 : -0.36) + Math.cos(fl * 2.1) * 0.12, 0, 0, 0, 0.032, 0.032, 0.032);
         }
       }
     }
-    // Weathered cedar split-rail trailside safety fencing behind scenic straightaways
+    // Weathered cedar split-rail trailside safety fencing (instanced!)
     for (let fx = base + 220; fx < base + secLen - 340; fx += 920) {
       const fz = -1.72;
       const posts = 4;
@@ -1075,54 +1094,41 @@ const Scene3DAdapter = {
       for (let pi = 0; pi < posts; pi++) {
         const wx = fx + pi * (spacing / S);
         const py = -getDirtHeight(wx) * S + 0.02;
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.78, 7), this._matCache.woodDark);
-        post.position.set(wx * S, py + 0.36, fz);
-        post.castShadow = true;
-        grp.add(post);
+        batch.push('fPost', sg.cyl6, this._matCache.woodDark, true, false,
+          wx * S, py + 0.36, fz, 0, 0, 0, 0.114, 0.78, 0.114);
         if (pi < posts - 1) {
           const wxN = fx + (pi + 1) * (spacing / S);
           const pyN = -getDirtHeight(wxN) * S + 0.02;
           const dx = (wxN - wx) * S, dy = pyN - py;
           const rLen = Math.hypot(dx, dy) + 0.08;
-          const rAng = Math.atan2(dy, dx);
-          [0.34, 0.62].forEach((rh) => {
-            const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, rLen, 6), this._matCache.wood);
-            rail.position.set((wx + wxN) * 0.5 * S, (py + pyN) * 0.5 + rh, fz + 0.03);
-            rail.rotation.z = rAng + Math.PI * 0.5;
-            rail.castShadow = true;
-            grp.add(rail);
-          });
+          const rAng = Math.atan2(dy, dx) + Math.PI * 0.5;
+          batch.push('fRail', sg.cyl6, this._matCache.wood, false, false,
+            (wx + wxN) * 0.5 * S, (py + pyN) * 0.5 + 0.34, fz + 0.03, 0, 0, rAng, 0.068, rLen, 0.068);
+          batch.push('fRail', sg.cyl6, this._matCache.wood, false, false,
+            (wx + wxN) * 0.5 * S, (py + pyN) * 0.5 + 0.62, fz + 0.03, 0, 0, rAng, 0.068, rLen, 0.068);
         }
       }
     }
-    // Cut Douglas fir tree stumps with ringed heartwood tops on the back slope
+    // Cut Douglas fir tree stumps (instanced!)
     for (let sx = base + 280; sx < base + secLen; sx += 640) {
       const sz = -2.4 - Math.abs(Math.cos(sx * 0.023)) * 2.8;
       const sy = -getDirtHeight(sx) * S + (-sz - 1.75) * 0.09;
       const sr = 0.22 + Math.abs(Math.sin(sx * 0.037)) * 0.14;
       const sh = 0.38 + Math.abs(Math.cos(sx * 0.019)) * 0.24;
-      const stump = new THREE.Mesh(new THREE.CylinderGeometry(sr * 0.85, sr * 1.18, sh, 9), this._matCache.trunk);
-      stump.position.set(sx * S, sy + sh * 0.45, sz);
-      stump.castShadow = true; stump.receiveShadow = true;
-      grp.add(stump);
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(sr * 0.84, sr * 0.84, 0.02, 9), this._matCache.stumpTop);
-      top.position.set(sx * S, sy + sh * 0.90, sz);
-      grp.add(top);
+      batch.push('stump', sg.cyl8, this._matCache.trunk, false, true,
+        sx * S, sy + sh * 0.45, sz, 0, 0, 0, sr * 2.0, sh, sr * 2.0);
+      batch.push('stumpTop', sg.cyl8, this._matCache.stumpTop, false, false,
+        sx * S, sy + sh * 0.90, sz, 0, 0, 0, sr * 1.68, 0.02, sr * 1.68);
     }
-    // Fallen mossy cedar logs resting on the forested back slope
+    // Fallen mossy cedar logs (instanced!)
     for (let lx = base + 380; lx < base + secLen; lx += 760) {
       const lz = -2.8 - Math.abs(Math.sin(lx * 0.017)) * 3.2;
       const ly = -getDirtHeight(lx) * S + (-lz - 1.75) * 0.09;
       const logLen = 2.4 + Math.abs(Math.cos(lx * 0.029)) * 1.8;
-      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, logLen, 8), this._matCache.trunk);
-      log.position.set(lx * S, ly + 0.10, lz);
-      log.rotation.set(Math.sin(lx) * 0.08, Math.cos(lx) * 0.35, Math.PI * 0.5 + 0.06);
-      log.castShadow = true;
-      grp.add(log);
-      const mossCap = new THREE.Mesh(new THREE.BoxGeometry(logLen * 0.65, 0.07, 0.18), this._matCache.moss);
-      mossCap.position.set(lx * S, ly + 0.23, lz);
-      mossCap.rotation.y = Math.cos(lx) * 0.35;
-      grp.add(mossCap);
+      batch.push('log', sg.cyl8, this._matCache.trunk, false, false,
+        lx * S, ly + 0.10, lz, Math.sin(lx) * 0.08, Math.cos(lx) * 0.35, Math.PI * 0.5 + 0.06, 0.32, logLen, 0.32);
+      batch.push('mossBox', sg.box, this._matCache.moss, false, false,
+        lx * S, ly + 0.23, lz, 0, Math.cos(lx) * 0.35, 0, logLen * 0.65, 0.07, 0.18);
     }
 
     for (let i = 0; i < feats.length; i++) {
@@ -1130,13 +1136,12 @@ const Scene3DAdapter = {
       if (f.label) {
         const sx = (f.x0 - 65) * S;
         const sy = -getDirtHeight(f.x0 - 65) * S;
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.82, 0.06), this._matCache.woodDark);
-        post.position.set(sx, sy + 0.41, -1.25);
-        grp.add(post);
+        batch.push('wStr', sg.box, this._matCache.woodDark, false, false, sx, sy + 0.41, -1.25, 0, 0, 0, 0.06, 0.82, 0.06);
         const board = new THREE.Mesh(
-          new THREE.BoxGeometry(1.55, 0.36, 0.05),
+          sg.box,
           new THREE.MeshBasicMaterial({ map: this._makeSignTexture(f.label, '#06b6d4', '#082f49', '#0e7490') })
         );
+        board.scale.set(1.55, 0.36, 0.05);
         board.position.set(sx, sy + 0.92, -1.25);
         grp.add(board);
       }
@@ -1173,66 +1178,61 @@ const Scene3DAdapter = {
           rShape.closePath();
 
           const rGeo = new THREE.ExtrudeGeometry(rShape, {
-            depth: 1.84, bevelEnabled: true, bevelThickness: 0.055, bevelSize: 0.032, bevelSegments: 2
+            depth: 1.84, bevelEnabled: true, bevelThickness: 0.055, bevelSize: 0.032, bevelSegments: 1
           });
           rGeo.translate(0, 0, -0.92);
-          const mat = sl.tone % 2 === 0 ? this._matCache.rockA : this._matCache.rockB;
-          const mainSlab = new THREE.Mesh(rGeo, mat);
+          const isA = sl.tone % 2 === 0;
+          const mainSlab = new THREE.Mesh(rGeo, isA ? this._matCache.rockA : this._matCache.rockB);
           mainSlab.castShadow = true; mainSlab.receiveShadow = true;
+          mainSlab.userData.ownGeo = true;
           grp.add(mainSlab);
 
-          // Flanking granite cobbles & moss patches cleanly anchored on the dirt bed
           const cx = (x0M + x1M) * 0.5;
           const yBase = (yBed0M + yBed1M) * 0.5;
-          const cobble = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14 + (j % 3) * 0.04, 0), mat);
-          cobble.scale.set(1.25, 0.62, 1.05);
-          cobble.position.set(cx + (j % 2 === 0 ? -0.18 : 0.18), yBase - 0.02, 0.96);
-          grp.add(cobble);
+          const cr = 0.14 + (j % 3) * 0.04;
+          batch.push(isA ? 'bRockA' : 'bRockB', sg.dodeca, isA ? this._matCache.rockA : this._matCache.rockB, false, false,
+            cx + (j % 2 === 0 ? -0.18 : 0.18), yBase - 0.02, 0.96, 0, 0, 0, cr * 1.25, cr * 0.62, cr * 1.05);
           if (j % 2 === 0) {
-            const moss = new THREE.Mesh(new THREE.SphereGeometry(0.11, 7, 5), this._matCache.moss);
-            moss.scale.set(1.5, 0.42, 0.9);
-            moss.position.set(cx - 0.22, yBase + 0.01, 0.90);
-            grp.add(moss);
+            batch.push('mossSph', sg.sphere, this._matCache.moss, false, false,
+              cx - 0.22, yBase + 0.01, 0.90, 0, 0, 0, 0.165, 0.046, 0.099);
           }
         }
       } else if (f.type === 'chatter') {
         for (let rx = f.x0 + 18; rx < f.x1 - 18; rx += 46) {
-          const root = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.056, 1.80, 7), this._matCache.root);
-          root.rotation.x = Math.PI * 0.5;
-          root.position.set(rx * S, -getDirtHeight(rx) * S - 0.015, 0);
-          grp.add(root);
+          batch.push('root', sg.cyl6, this._matCache.root, false, false,
+            rx * S, -getDirtHeight(rx) * S - 0.015, 0, Math.PI * 0.5, 0, 0, 0.102, 1.80, 0.102);
         }
       } else if (f.type === 'coaster' && f.throughTrees) {
         if (f.signLabel) {
           const sx = (f.x0 - 65) * S, sy = -getDirtHeight(f.x0 - 65) * S;
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.85, 0.06), this._matCache.woodDark);
-          post.position.set(sx, sy + 0.42, -1.25);
-          grp.add(post);
+          batch.push('wStr', sg.box, this._matCache.woodDark, false, false, sx, sy + 0.42, -1.25, 0, 0, 0, 0.06, 0.85, 0.06);
           const board = new THREE.Mesh(
-            new THREE.BoxGeometry(1.7, 0.36, 0.05),
+            sg.box,
             new THREE.MeshBasicMaterial({ map: this._makeSignTexture(f.signLabel, '#f59e0b', '#18181b', '#451a03') })
           );
+          board.scale.set(1.7, 0.36, 0.05);
           board.position.set(sx, sy + 0.94, -1.25);
           grp.add(board);
         }
-        for (let tx = f.x0 - 120; tx <= f.x1 + 120; tx += 190) {
-          this._addPine3D(grp, tx * S, -getDirtHeight(tx) * S, -2.5, 8.2 + Math.abs(Math.sin(tx * 0.02)) * 2.2, 2.5, false);
+        for (let tx = f.x0 - 120; tx <= f.x1 + 120; tx += 210) {
+          this._addPine3D(batch, tx * S, -getDirtHeight(tx) * S, -2.5, 8.2 + Math.abs(Math.sin(tx * 0.02)) * 2.2, 2.5, false);
         }
-        for (let tx = f.x0 + 120; tx <= f.x1 - 80; tx += 460) {
-          this._addPine3D(grp, tx * S, -getDirtHeight(tx) * S, 2.9, 8.8, 2.6, true);
+        for (let tx = f.x0 + 120; tx <= f.x1 - 80; tx += 480) {
+          this._addPine3D(batch, tx * S, -getDirtHeight(tx) * S, 2.9, 8.8, 2.6, true);
         }
-        this._addWoodDeck3D(grp, f.x0, f.x1, true);
+        this._addWoodDeck3D(batch, f.x0, f.x1, true);
       } else if (f.type === 'coaster' || f.type === 'huckFlat' || f.type === 'stairSet') {
-        this._addWoodDeck3D(grp, f.x0, f.x1, true);
+        this._addWoodDeck3D(batch, f.x0, f.x1, true);
       } else if (f.type === 'bridge' || f.type === 'tabletop' || f.type === 'kicker' || f.type === 'drop') {
-        this._addWoodDeck3D(grp, f.x0, f.x1, false);
+        this._addWoodDeck3D(batch, f.x0, f.x1, false);
       } else if (f.type === 'gap') {
-        this._addWoodDeck3D(grp, f.x1, f.landX1, false);
+        this._addWoodDeck3D(batch, f.x1, f.landX1, false);
       } else if (f.type === 'loop') {
         const ring = new THREE.Mesh(
-          new THREE.TorusGeometry((f.radius || 185) * S, 0.14, 8, 36),
+          new THREE.TorusGeometry((f.radius || 185) * S, 0.14, 8, 32),
           this._matCache.wood
         );
+        ring.userData.ownGeo = true;
         ring.position.set((f.cx || (f.x0 + f.x1) * 0.5) * S, -((f.cy || getDirtHeight(f.x0)) - (f.radius || 185)) * S, 0);
         grp.add(ring);
       }
@@ -1243,24 +1243,36 @@ const Scene3DAdapter = {
       const my = -getDirtHeight(mx) * S;
       const distM = Math.max(0, Math.round((mx - (typeof startXRef === 'number' ? startXRef : 120)) / PX_PER_METER));
       if (distM <= 0) continue;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.65, 6), this._matCache.metalPost);
-      post.position.set(mx * S, my + 0.32, -1.22);
-      grp.add(post);
+      batch.push('mPost', sg.cyl6, this._matCache.metalPost, false, false, mx * S, my + 0.32, -1.22, 0, 0, 0, 0.05, 0.65, 0.05);
       const plate = new THREE.Mesh(
-        new THREE.BoxGeometry(0.56, 0.24, 0.03),
+        sg.box,
         new THREE.MeshBasicMaterial({ map: this._makeSignTexture(`${distM} m`, '#1e293b', '#f8fafc', '#ef4444') })
       );
+      plate.scale.set(0.56, 0.24, 0.03);
       plate.position.set(mx * S, my + 0.68, -1.22);
       grp.add(plate);
     }
 
+    batch.flushInto(grp);
     return grp;
+  },
+
+  _disposeSection(grp) {
+    if (!grp) return;
+    grp.traverse((obj) => {
+      if (obj.isMesh && obj.userData && obj.userData.ownGeo && obj.geometry) {
+        obj.geometry.dispose();
+      }
+    });
   },
 
   invalidateWorld() {
     if (!this.worldGroup) return;
     this._lastTerrainKey = '';
-    this.sectionCache.forEach((grp) => this.worldGroup.remove(grp));
+    this.sectionCache.forEach((grp) => {
+      this._disposeSection(grp);
+      this.worldGroup.remove(grp);
+    });
     this.sectionCache.clear();
   },
 
@@ -1352,15 +1364,16 @@ const Scene3DAdapter = {
   applyQuality(level = 'high') {
     const q = (level === 'low' || level === 'medium' || level === 'high') ? level : 'high';
     this._qualityLevel = q;
-    this._usePost = (q !== 'low');
-    this.particleLimit = q === 'low' ? 60 : q === 'medium' ? 140 : this.particleMax;
+    // Direct render on Low & Medium (skips full-res offscreen FBO + bloom pass for huge FPS gain!)
+    this._usePost = (q === 'high');
+    this.particleLimit = q === 'low' ? 45 : q === 'medium' ? 110 : this.particleMax;
     if (!this.renderer) return;
 
     const shadowsOn = (q !== 'low');
     this.renderer.shadowMap.enabled = shadowsOn;
     if (this.sunLight) {
       this.sunLight.castShadow = shadowsOn;
-      const wantSz = q === 'high' ? 2048 : 1024;
+      const wantSz = q === 'high' ? 1024 : 768;
       if (this.sunLight.shadow.mapSize.x !== wantSz) {
         this.sunLight.shadow.mapSize.set(wantSz, wantSz);
         if (this.sunLight.shadow.map) {
@@ -1370,21 +1383,21 @@ const Scene3DAdapter = {
       }
     }
     this.renderer.shadowMap.needsUpdate = true;
-    if (this._sunbeamGroup) this._sunbeamGroup.visible = (q !== 'low');
+    if (this._sunbeamGroup) this._sunbeamGroup.visible = (q === 'high');
     if (this._dustPoints) {
       this._dustPoints.visible = (q !== 'low');
       if (this._dustPoints.material) {
         this._dustPoints.material.opacity = q === 'high' ? 0.45 : 0.22;
       }
     }
-    const maxDpr = q === 'low' ? 0.78 : q === 'medium' ? 1.15 : 2.0;
+    const maxDpr = q === 'low' ? 0.72 : q === 'medium' ? 0.95 : 1.25;
     this.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, maxDpr));
   },
 
   resize(viewW, viewH, dpr = 1) {
     if (!this.renderer || !this.camera) return;
     const q = this._qualityLevel || (typeof gameSettings !== 'undefined' ? gameSettings.quality : 'high');
-    const maxDpr = q === 'low' ? 0.78 : q === 'medium' ? 1.15 : 2.0;
+    const maxDpr = q === 'low' ? 0.72 : q === 'medium' ? 0.95 : 1.25;
     const effDpr = Math.min(dpr, maxDpr);
     this.renderer.setPixelRatio(effDpr);
     this.renderer.setSize(viewW, viewH, false);
@@ -1408,10 +1421,10 @@ const Scene3DAdapter = {
     const visH = viewH / Math.max(0.25, cam.zoom || 1);
     const visW = viewW / Math.max(0.25, cam.zoom || 1);
 
-    // Extend forward terrain & forest sections further ahead in Fork Cam & First Person views!
-    const aheadExtra = (camMode === 'fpv' || camMode === 'fork') ? 6800 : 4600;
-    const baseMinX = b ? Math.min(cam.x - 2100, b.cx - 1600) : (cam.x - 2100);
-    const baseMaxX = b ? Math.max(cam.x + visW + aheadExtra, b.cx + aheadExtra + 1800) : (cam.x + visW + aheadExtra);
+    // Extend forward terrain & forest sections further ahead in Fork Cam, Behind Chase & First Person views!
+    const aheadExtra = (camMode === 'fpv' || camMode === 'behind' || camMode === 'fork') ? 6800 : 4600;
+    const baseMinX = b ? Math.min(cam.x - 1900, b.cx - 1600) : (cam.x - 1900);
+    const baseMaxX = b ? Math.max(cam.x + visW + aheadExtra, b.cx + aheadExtra + 1600) : (cam.x + visW + aheadExtra);
     this._updateTerrainRibbon(baseMinX, baseMaxX);
 
     const secLen = getSectionLen();
@@ -1426,6 +1439,7 @@ const Scene3DAdapter = {
     }
     this.sectionCache.forEach((grp, s) => {
       if (s < firstSec - 1 || s > lastSec + 1) {
+        this._disposeSection(grp);
         this.worldGroup.remove(grp);
         this.sectionCache.delete(s);
       }
@@ -1506,8 +1520,8 @@ const Scene3DAdapter = {
         wantNear = 0.04;
         const dtX = bbX * 0.72 + htBotX * 0.28;
         const dtY = bbY * 0.65 + htBotY * 0.35;
-        const pCam = new THREE.Vector3(dtX - 0.14, dtY + 0.10, 0.74);
-        const pLook = new THREE.Vector3(
+        const pCam = this._vA.set(dtX - 0.14, dtY + 0.10, 0.74);
+        const pLook = this._vB.set(
           htTopX * 0.36 + fAxX * 0.64 + 0.03,
           htTopY * 0.40 + fAxY * 0.60 - 0.04,
           0.0
@@ -1522,6 +1536,33 @@ const Scene3DAdapter = {
         this.camera.up.set(ux / uLen, uy / uLen, 0);
         this.camera.position.copy(pCam);
         this.camera.lookAt(pLook);
+      } else if (camMode === 'behind') {
+        // 3rd-Person Behind Chase Cam: rides behind & above the rider looking straight down the 3D trail (same W/S pitch + A/D whip controls!)
+        wantFov = 68;
+        wantNear = 0.08;
+        const bx = b.cx * this.S;
+        const by = -b.cy * this.S;
+        if (this._bhY === undefined || Math.abs(this._bhY - by) > 6) {
+          this._bhY = by;
+        } else {
+          this._bhY += (by - this._bhY) * 0.28;
+        }
+        const pCam = this._vA.set(bx - 2.45, this._bhY + 1.28, 0.0);
+        let lookY = this._bhY + 0.22;
+        if (typeof getTerrainHeight === 'function') {
+          const aheadGroundY = -getTerrainHeight(b.cx + 520) * this.S;
+          lookY = lookY * 0.58 + (aheadGroundY + 0.55) * 0.42;
+        }
+        if (this._bhLookY === undefined || Math.abs(this._bhLookY - lookY) > 4) {
+          this._bhLookY = lookY;
+        } else {
+          this._bhLookY += (lookY - this._bhLookY) * 0.24;
+        }
+        const pLook = this._vB.set(bx + 4.80, this._bhLookY, 0.0);
+        const whipTilt = -(b.whipAngle || 0) * 0.09;
+        this.camera.up.set(0, Math.cos(whipTilt), Math.sin(whipTilt));
+        this.camera.position.copy(pCam);
+        this.camera.lookAt(pLook);
       } else if (camMode === 'fpv') {
         // Experimental First Person (Helmet POV): head stays aimed down the 3D trail while bike pitches (W/S) & whips sideways (A/D) beneath you!
         wantFov = 78;
@@ -1533,19 +1574,20 @@ const Scene3DAdapter = {
           this.camera.position.set(hx - 1.6, hy + 0.75, 1.35);
           this.camera.lookAt(hx + 0.5, hy, 0);
         } else {
-          // Compute helmet eye & forward look in pitch-only bike space (NO whip yaw/roll) so you watch the bars & bike whip dramatically left/right!
           const ca = -b.ca;
           const cosA = Math.cos(ca), sinA = Math.sin(ca);
           const bx = b.cx * this.S, by = -b.cy * this.S;
-          const toPitchWorld = (lx, ly) => new THREE.Vector3(
-            bx + lx * cosA - ly * sinA,
-            by + lx * sinA + ly * cosA,
+          const pEye = this._vA.set(
+            bx + (barX - 0.48) * cosA - (barY + 0.36) * sinA,
+            by + (barX - 0.48) * sinA + (barY + 0.36) * cosA,
             0
           );
-          const pEye = toPitchWorld(barX - 0.48, barY + 0.36);
-          const pLook = toPitchWorld(barX + 2.80, barY - 0.78);
+          const pLook = this._vB.set(
+            bx + (barX + 2.80) * cosA - (barY - 0.78) * sinA,
+            by + (barX + 2.80) * sinA + (barY - 0.78) * cosA,
+            0
+          );
 
-          // Gently look toward upcoming trail elevation ahead so steep drops & landings stay framed!
           if (typeof getTerrainHeight === 'function') {
             const aheadGroundY = -getTerrainHeight(b.cx + 480) * this.S;
             pLook.y = pLook.y * 0.68 + (aheadGroundY + 0.42) * 0.32;
@@ -1557,7 +1599,6 @@ const Scene3DAdapter = {
           }
           pLook.y = this._fpvLookY;
 
-          // Subtle head bank follow during big A/D moto whips for intense GoPro feel!
           const whipTilt = -(b.whipAngle || 0) * 0.14;
           this.camera.up.set(0, Math.cos(whipTilt), Math.sin(whipTilt));
           this.camera.position.copy(pEye);
@@ -1586,7 +1627,7 @@ const Scene3DAdapter = {
       const lim = this.particleLimit || this.particleMax;
       const count = Math.min(lim, this.particleMax, particles.length);
       this.particleMesh.count = count;
-      const colObj = new THREE.Color();
+      const colObj = this._colScratch || new THREE.Color();
       for (let i = 0; i < count; i++) {
         const p = particles[i];
         const sc = Math.max(0.25, ((p.size || 4) / 4.5) * Math.max(0, p.life / (p.maxLife || 0.5)));

@@ -885,9 +885,9 @@ function stepPhysics(b, dt) {
     b.front.vy += GRAVITY * subDt;
     b.rear.vy += GRAVITY * subDt;
 
-    // Rider pitch & manual balance (In First Person POV: W pitches UP, S pitches DOWN, A/D hold to Whip!)
+    // Rider pitch & manual balance (In Behind Chase & First Person POV: W pitches UP, S pitches DOWN, A/D hold to Whip!)
     const airborne = !b.front.grounded && !b.rear.grounded;
-    const isFpv = (typeof tuning !== 'undefined' && tuning.cameraMode === 'fpv');
+    const isFpv = (typeof tuning !== 'undefined' && (tuning.cameraMode === 'fpv' || tuning.cameraMode === 'behind'));
     const pitchUpInput = isFpv ? (keys.keyW || keys.keyQ) : keys.left;
     const pitchDownInput = isFpv ? (keys.keyS || keys.keyE) : keys.right;
     const pitchRate = (airborne ? 11.2 : (isFpv ? 3.2 : 6.4)) * (b.airPitchMul || 1.0);
@@ -985,9 +985,9 @@ function stepPhysics(b, dt) {
   // Update dynamic standing rider & secondary leg-suspension spring-damper
   updateRiderSuspension(b, dt);
 
-  // Progressive Moto Whip physics in First Person POV (hold A = Whip Left, hold D = Whip Right!)
+  // Progressive Moto Whip physics in Behind Chase & First Person POV (hold A = Whip Left, hold D = Whip Right!)
   // Longer you hold A/D in the air, the deeper and more sideways/laid-out the whip gets; releasing brings it smoothly back straight!
-  const isFpvNow = (typeof tuning !== 'undefined' && tuning.cameraMode === 'fpv');
+  const isFpvNow = (typeof tuning !== 'undefined' && (tuning.cameraMode === 'fpv' || tuning.cameraMode === 'behind'));
   const airborneForWhip = !b.front.grounded && !b.rear.grounded;
   const whipInput = isFpvNow ? ((keys.keyA ? 1 : 0) - (keys.keyD ? 1 : 0)) : 0;
   if (whipInput !== 0) {

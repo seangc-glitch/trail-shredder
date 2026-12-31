@@ -18,7 +18,7 @@ function resizeCanvas() {
   viewW = window.innerWidth;
   viewH = window.innerHeight;
   const q = (typeof gameSettings !== 'undefined' && gameSettings.quality) ? gameSettings.quality : 'high';
-  const maxDpr = q === 'low' ? 0.80 : q === 'medium' ? 1.15 : ((viewW * viewH > 2200000) ? 1.5 : 2.0);
+  const maxDpr = q === 'low' ? 0.72 : q === 'medium' ? 0.95 : 1.25;
   const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
   // Fluid UI scale responsive to window / fullscreen size + user UI Scale setting
   const baseUiScale = Math.max(0.95, Math.min(1.65, Math.min(viewW / 1280, viewH / 800)));
