@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trail Shredder</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game-canvas"></canvas>
+    <canvas id="canvas-25d"></canvas>
+
+    <!-- TOP HUD -->
+    <div class="hud-top">
+      <div class="hud-group">
+        <div class="hud-card">
+          <div class="stat">
+            <span class="stat-label">Distance</span>
+            <span id="stat-dist" class="stat-val">0 m</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Speed</span>
+            <span id="stat-speed" class="stat-val">0 mph</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Score</span>
+            <span id="stat-score" class="stat-val accent">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Gear</span>
+            <span id="stat-gear" class="stat-val">G2/7</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group" style="flex-direction: column; align-items: flex-end;">
+        <div class="telemetry-card">
+          <div class="telemetry-header">
+            <span class="telemetry-title">Live Travel</span>
+            <span id="telemetry-badge" class="telemetry-badge">V10 • 200mm</span>
+          </div>
+          <div class="vgauge-grid">
+            <div class="vgauge-col">
+              <span id="label-front" class="vgauge-label">FOX 40</span>
+              <div class="vgauge-track"><div id="bar-front" class="vgauge-fill"></div></div>
+              <span id="mm-front" class="vgauge-mm">0mm</span>
+            </div>
+            <div class="vgauge-col">
+              <span id="label-rear" class="vgauge-label">VPP COIL</span>
+              <div class="vgauge-track"><div id="bar-rear" class="vgauge-fill"></div></div>
+              <span id="mm-rear" class="vgauge-mm">0mm</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row-top">
+          <button id="btn-slomo" class="pill-btn" title="Slow Motion (F to toggle • Click to cycle)">⏱ Slomo</button>
+          <button id="btn-sound" class="pill-btn" title="Toggle Sound Effects">🔊 SFX</button>
+          <button id="btn-menu-hud" class="pill-btn" title="Back to Main Menu">☰ Menu</button>
+          <button id="btn-chatter" class="pill-btn" title="Jump to Long Trail Chatter">⚡ Chatter</button>
+          <button id="btn-tuning" class="pill-btn" title="Adjust Suspension &amp; Trail">⚙ Setup</button>
+          <button id="btn-restart-hud" class="pill-btn" title="Quick Restart (R)">↻ Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUSPENSION & GARAGE SETUP PANEL -->
+    <div id="tuning-panel" class="tuning-panel">
+      <div class="tuning-header">
+        <span class="telemetry-title" style="color: #f8fafc; font-size: 11px;">Garage &amp; Setup</span>
+        <button id="btn-close-tuning" class="close-btn" title="Close Setup">✕</button>
+      </div>
+
+      <div class="telemetry-title" style="margin-bottom: 6px;">Bike Model (A–Z)</div>
+      <div class="bike-group" style="margin-bottom: 8px;">
+        <button class="bike-btn" data-bike="metasx">META SX</button>
+        <button class="bike-btn" data-bike="commencal">Supreme DH</button>
+        <button class="bike-btn" data-bike="coop">DRT 1.1</button>
+        <button class="bike-btn" data-bike="coop33">DRT 3.3</button>
+        <button class="bike-btn" data-bike="monster">Monster</button>
+        <button class="bike-btn" data-bike="trickshot">Trickshot</button>
+        <button class="bike-btn" data-bike="tyee">Tyee</button>
+        <button class="bike-btn active" data-bike="v10">V10</button>
+        <button class="bike-btn" data-bike="capra">Capra</button>
+      </div>
+      <div class="telemetry-title legacy-drawer-title" style="margin-bottom: 5px;">Legacy Bikes</div>
+      <div class="bike-group" style="margin-bottom: 10px;">
+        <button class="bike-btn" data-bike="metasx_legacy">META SX Legacy</button>
+        <button class="bike-btn" data-bike="commencal_legacy">V5.2 Legacy</button>
+        <button class="bike-btn" data-bike="coop33_legacy">DRT 3.3 Legacy</button>
+        <button class="bike-btn" data-bike="tyee_legacy">Tyee Legacy</button>
+        <button class="bike-btn" data-bike="capra_legacy">Capra Legacy</button>
+      </div>
+
+      <div class="telemetry-title" style="margin-bottom: 6px;">Maps</div>
+      <div class="diff-group map-pane" data-drawer-pane="trails" style="margin-bottom: 10px;">
+        <button class="diff-btn" data-diff="green">● Green</button>
+        <button class="diff-btn active" data-diff="blue">■ Blue</button>
+        <button class="diff-btn" data-diff="black">◆ Black</button>
+        <button class="diff-btn" data-diff="aline">★ A-Line</button>
+        <button class="diff-btn" data-diff="dhpark">❖ DH Park</button>
+        <button class="diff-btn susp-test-nav" id="btn-open-tests-drawer">🧪 Susp. Test →</button>
+      </div>
+      <div class="map-pane hidden" data-drawer-pane="tests" style="margin-bottom: 10px;">
+        <button class="back-link-btn" id="btn-back-trails-drawer">← Back to Trails</button>
+        <div class="diff-group" style="margin-bottom: 0;">
+          <button class="diff-btn" data-diff="test_chatter">⚡ Chatter</button>
+          <button class="diff-btn" data-diff="test_whoops">〰 Whoops</button>
+          <button class="diff-btn" data-diff="test_stairs">▤ Stairs</button>
+          <button class="diff-btn" data-diff="test_huck">⬇ Huck Flat</button>
+          <button class="diff-btn" data-diff="test_rocks">🪨 Rocks</button>
+          <button class="diff-btn" data-diff="test_gout">◡ G-Out</button>
+        </div>
+      </div>
+
+      <div class="telemetry-title" style="margin-bottom: 6px;">Time of Day</div>
+      <div class="tod-group" style="margin-bottom: 10px;">
+        <button class="tod-btn" data-tod="sunrise">Sunrise</button>
+        <button class="tod-btn" data-tod="noon">Noon</button>
+        <button class="tod-btn active" data-tod="afternoon">Afternoon</button>
+        <button class="tod-btn" data-tod="sunset">Sunset</button>
+        <button class="tod-btn" data-tod="night">Night</button>
+      </div>
+
+      <div class="telemetry-title" style="margin-bottom: 6px;">Suspension Presets</div>
+      <div class="preset-row">
+        <button class="preset-btn" data-preset="plush">Plush</button>
+        <button class="preset-btn active" data-preset="trail">WC Race</button>
+        <button class="preset-btn" data-preset="stiff">Jump Park</button>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Spring Rate</span><span id="val-spring">100%</span></div>
+        <input id="sl-spring" type="range" min="65" max="150" value="100" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Compression</span><span id="val-comp">100%</span></div>
+        <input id="sl-comp" type="range" min="50" max="170" value="100" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Rebound</span><span id="val-reb">100%</span></div>
+        <input id="sl-reb" type="range" min="50" max="170" value="100" />
+      </div>
+
+      <div class="toggle-row">
+        <span>Speed Units</span>
+        <div style="display: flex; gap: 5px;">
+          <button id="unit-mph" class="preset-btn active" style="padding: 4px 10px;">MPH</button>
+          <button id="unit-kph" class="preset-btn" style="padding: 4px 10px;">KPH</button>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <span>Graphics Mode</span>
+        <div style="display: flex; gap: 5px;">
+          <button id="mode-25d" class="preset-btn gfx-mode-btn active" data-gfx-mode="2.5d" style="padding: 4px 10px;">2.5D</button>
+          <button id="mode-2d" class="preset-btn gfx-mode-btn" data-gfx-mode="2d" style="padding: 4px 10px;">2D</button>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <span>Show Rider</span>
+        <input id="chk-rider" type="checkbox" checked style="width: 17px; height: 17px; accent-color: #ef4444; cursor: pointer;" />
+      </div>
+
+      <div class="telemetry-title" style="margin-top: 10px; margin-bottom: 6px;">Time Speed (Slomo)</div>
+      <div class="preset-row" style="margin-bottom: 4px;">
+        <button class="preset-btn slomo-btn active" data-speed="1">1x</button>
+        <button class="preset-btn slomo-btn" data-speed="0.5">0.5x</button>
+        <button class="preset-btn slomo-btn" data-speed="0.25">0.25x</button>
+        <button class="preset-btn slomo-btn" data-speed="0.1">0.1x</button>
+      </div>
+
+      <div class="toggle-row">
+        <span>Slomo Auto-Zoom</span>
+        <input id="chk-slomo-zoom" type="checkbox" checked style="width: 17px; height: 17px; accent-color: #22d3ee; cursor: pointer;" />
+      </div>
+    </div>
+
+    <!-- SLOMO SPEED SELECTOR BAR -->
+    <div id="slomo-bar" class="slomo-bar hidden">
+      <span class="slomo-label">SLOMO</span>
+      <button class="slomo-chip" data-speed="1">1x</button>
+      <button class="slomo-chip" data-speed="0.5">0.5x</button>
+      <button class="slomo-chip active" data-speed="0.25">0.25x</button>
+      <button class="slomo-chip" data-speed="0.1">0.1x</button>
+    </div>
+
+    <!-- TRICK / EVENT TOAST -->
+    <div id="trick-toast">CLEAN LANDING!</div>
+
+    <!-- AIR TRICK BAR (ALL BIKES: BARSPIN/TAILWHIP ON SINGLE-CROWN ONLY) -->
+    <div id="trick-bar" class="trick-bar hidden">
+      <button class="trick-btn" data-trick="barspin" data-single-crown="true">🌀 BARSPIN<span class="sub">J</span></button>
+      <button class="trick-btn" data-trick="tailwhip" data-single-crown="true">⚡ TAILWHIP<span class="sub">U</span></button>
+      <button class="trick-btn" data-trick="superman">🦸 SUPERMAN<span class="sub">K</span></button>
+      <button class="trick-btn" data-trick="nohander">🙌 NO-HANDER<span class="sub">L</span></button>
+      <button class="trick-btn" data-trick="cancan">🦵 CAN-CAN<span class="sub">I</span></button>
+      <button class="trick-btn" data-trick="seatgrab">✋ SEAT GRAB<span class="sub">O</span></button>
+    </div>
+
+    <!-- ON-SCREEN TOUCH CONTROLS -->
+    <div class="controls-bar">
+      <div class="ctrl-cluster">
+        <button class="ctrl-btn" data-key="left">⟲ LEAN<span class="sub">Q / A</span></button>
+        <button class="ctrl-btn" data-key="right">⟳ LEAN<span class="sub">E / D</span></button>
+        <button class="ctrl-btn" data-key="manual">⤴ MANUAL<span class="sub">SHIFT</span></button>
+      </div>
+      <div class="ctrl-cluster">
+        <button class="ctrl-btn" data-key="down">BRAKE<span class="sub">S / ↓</span></button>
+        <button class="ctrl-btn hop" data-key="hop">HOP<span class="sub">SPACE</span></button>
+        <button class="ctrl-btn pedal" data-key="up">PEDAL<span class="sub">W / ↑</span></button>
+      </div>
+    </div>
+
+    <!-- COVER TITLE SCREEN -->
+    <div id="title-overlay" class="overlay cover-overlay">
+      <button class="cover-audio-btn" type="button" title="Toggle Music &amp; SFX">🔊 Audio</button>
+      <div class="cover-content">
+        <div class="cover-badge">DH • Enduro • Trail • Freeride • Slopestyle • XC</div>
+        <h1 class="cover-title">Trail Shredder</h1>
+        <p class="cover-sub">Physics-driven downhill trails, working suspension linkages, massive canopy rollercoasters, and chunky granite rock gardens.</p>
+        <div class="cover-actions">
+          <button id="btn-title-play" class="cover-play-btn" type="button">▶ PLAY</button>
+        </div>
+        <div class="menu-gfx-switcher cover-gfx-switcher">
+          <span class="menu-gfx-label">Graphics</span>
+          <div class="menu-gfx-pills">
+            <button class="menu-gfx-btn gfx-mode-btn active" data-gfx-mode="2.5d" type="button">🧊 2.5D</button>
+            <button class="menu-gfx-btn gfx-mode-btn" data-gfx-mode="2d" type="button">🎨 2D</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN HUB SCREEN (GARAGE / RIDE — SAME WHIP COVER BACKGROUND) -->
+    <div id="hub-overlay" class="overlay cover-overlay hidden">
+      <button class="cover-audio-btn" type="button" title="Toggle Music &amp; SFX">🔊 Audio</button>
+      <div class="cover-content hub-content">
+        <button id="btn-hub-back" class="cover-back-btn" type="button">← Back</button>
+        <div class="cover-badge">Choose Mode</div>
+        <h1 class="cover-title hub-title">Ready to Drop In?</h1>
+        <div class="hub-btn-grid">
+          <button id="btn-hub-garage" class="hub-card-btn" type="button">
+            <span class="hub-card-icon">🔧</span>
+            <span class="hub-card-label">GARAGE</span>
+            <span class="hub-card-sub">Customize &amp; Tune Your Bike</span>
+          </button>
+          <button id="btn-hub-ride" class="hub-card-btn hub-ride-btn" type="button">
+            <span class="hub-card-icon">🚵</span>
+            <span class="hub-card-label">RIDE</span>
+            <span class="hub-card-sub">Select Map &amp; Bike • Drop In</span>
+          </button>
+        </div>
+        <div class="menu-gfx-switcher hub-gfx-switcher">
+          <span class="menu-gfx-label">Graphics Mode</span>
+          <div class="menu-gfx-pills">
+            <button class="menu-gfx-btn gfx-mode-btn active" data-gfx-mode="2.5d" type="button">🧊 2.5D</button>
+            <button class="menu-gfx-btn gfx-mode-btn" data-gfx-mode="2d" type="button">🎨 2D</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GARAGE CUSTOMIZATION WORKSHOP -->
+    <div id="garage-overlay" class="overlay cover-overlay hidden">
+      <button class="cover-audio-btn" type="button" title="Toggle Music &amp; SFX">🔊 Audio</button>
+      <div class="modal garage-modal">
+        <div class="menu-modal-top">
+          <button id="btn-garage-back" class="menu-back-chip" type="button">← Back</button>
+          <div class="modal-badge" style="margin-bottom: 0; color: #fde68a; background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.45);">🔧 Bike Workshop</div>
+          <div class="menu-gfx-pills compact-gfx-pills">
+            <button class="menu-gfx-btn gfx-mode-btn active" data-gfx-mode="2.5d" type="button">2.5D</button>
+            <button class="menu-gfx-btn gfx-mode-btn" data-gfx-mode="2d" type="button">2D</button>
+          </div>
+        </div>
+        <h1>Garage</h1>
+
+        <!-- BIKE SELECTOR BAR (CHOOSE WHICH BIKE TO MODIFY) -->
+        <div class="garage-bike-bar">
+          <span class="garage-bar-label">Select Bike</span>
+          <div id="garage-bike-list" class="garage-bike-list"></div>
+        </div>
+        <div id="garage-legacy-bar" class="garage-bike-bar garage-legacy-bar">
+          <span class="garage-bar-label legacy-bar-label">Legacy Bikes</span>
+          <div id="garage-legacy-bike-list" class="garage-bike-list"></div>
+        </div>
+
+        <div class="garage-body">
+          <!-- LIVE STUDIO PREVIEW -->
+          <div class="garage-stage">
+            <canvas id="garage-bike-canvas" width="420" height="230" data-w="420" data-h="230"></canvas>
+            <div id="garage-current-bike" class="garage-stage-caption">Santa Cruz V10 8 • 200mm / 200mm</div>
+          </div>
+
+          <!-- WORKSHOP CATEGORIES + SUB-BUTTONS -->
+          <div class="garage-controls">
+            <div class="garage-tabs">
+              <button class="garage-tab-btn active" data-garage-tab="components" type="button">🔩 Components</button>
+              <button class="garage-tab-btn" data-garage-tab="paint" type="button">🎨 Paint &amp; Decals</button>
+              <button class="garage-tab-btn" data-garage-tab="wheels" type="button">🛞 Wheels &amp; Tires</button>
+              <button class="garage-tab-btn" data-garage-tab="cockpit" type="button">🧭 Cockpit &amp; Grips</button>
+            </div>
+            <div id="garage-cat-panel" class="garage-cat-panel">
+              <div id="garage-sub-btns" class="garage-sub-btns"></div>
+              <div id="garage-sub-detail" class="garage-sub-detail"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions" style="margin-top: 12px;">
+          <button id="btn-garage-reset-default" class="secondary-btn" type="button" title="Reset this bike to its factory default components">↺ Reset to Default</button>
+          <button id="btn-garage-ride" class="primary-btn" type="button">Go to Ride →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MANUAL INSTALL 3D-PROJECTED WORKBENCH OVERLAY -->
+    <div id="manual-install-overlay" class="overlay cover-overlay hidden" style="z-index: 60;">
+      <div class="modal wb-modal">
+        <div class="menu-modal-top">
+          <button id="wb-btn-cancel" class="menu-back-chip" type="button">✕ Cancel</button>
+          <div class="modal-badge" style="margin-bottom: 0; color: #fde68a; background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.45);">🔧 Manual Workbench</div>
+        </div>
+        <h2 id="wb-part-title" class="wb-title">Manual Install</h2>
+        <div class="wb-status-row">
+          <span id="wb-step-label" class="wb-step-label">Step 1/9: Unscrew Headset &amp; Stem</span>
+          <span id="wb-phase-pill" class="wb-phase-pill">BIKE VIEW — REMOVAL</span>
+          <span id="wb-prog-pct" class="wb-prog-pct">0%</span>
+        </div>
+        <div class="wb-prog-track"><div id="wb-prog-fill" class="wb-prog-fill"></div></div>
+        <div id="wb-step-hint" class="wb-hint">↺ Rotate mouse COUNTER-CLOCKWISE around the headset bolts to loosen bars.</div>
+
+        <canvas id="workbench-canvas" width="760" height="410"></canvas>
+
+        <div id="wb-controls-row" class="wb-controls-row">
+          <button id="wb-btn-rotate-mode" class="wb-rot-btn" type="button">🔄 Rotate View</button>
+          <label class="wb-slider-lbl">Yaw <input id="wb-rot-slider" type="range" min="0" max="360" value="334" /></label>
+          <label class="wb-slider-lbl">Tilt <input id="wb-tilt-slider" type="range" min="-60" max="60" value="14" /></label>
+          <span class="wb-tip">Right-click drag also orbits 360°</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIDE: MAP & BIKE SELECTION OVERLAY -->
+    <div id="start-overlay" class="overlay hidden">
+      <div class="modal menu-modal">
+        <div class="menu-modal-top">
+          <button id="btn-start-back-hub" class="menu-back-chip" type="button">← Back</button>
+          <div id="menu-badge" class="modal-badge" style="margin-bottom: 0;">DH • Enduro • Trail • Freeride • Slopestyle • XC</div>
+          <div class="menu-gfx-pills compact-gfx-pills">
+            <button class="menu-gfx-btn gfx-mode-btn active" data-gfx-mode="2.5d" type="button">2.5D</button>
+            <button class="menu-gfx-btn gfx-mode-btn" data-gfx-mode="2d" type="button">2D</button>
+          </div>
+        </div>
+        <h1>Trail Shredder</h1>
+
+        <!-- 2-TAB NAVIGATION: 1. MAPS FIRST -> 2. BIKES (A-Z) -->
+        <div class="menu-tabs">
+          <button class="menu-tab active" data-menu-tab="maps">1. Maps &amp; Time</button>
+          <button class="menu-tab" data-menu-tab="bikes">2. Bikes (A–Z)</button>
+        </div>
+
+        <!-- TAB 1: MAPS & TIME OF DAY -->
+        <div class="menu-pane" data-menu-pane="maps">
+          <div class="menu-section">
+            <div class="map-subtabs">
+              <button class="map-subtab active" data-map-cat="trails">Trails (5)</button>
+              <button class="map-subtab" data-map-cat="tests">🧪 Susp. Test (6)</button>
+            </div>
+            <div class="diff-group" data-map-grid="trails" style="margin-bottom: 4px;">
+              <button class="diff-btn" data-diff="green">
+                <span>● GREEN</span>
+                <span class="diff-sub">Smooth Flow</span>
+              </button>
+              <button class="diff-btn active" data-diff="blue">
+                <span>■ BLUE</span>
+                <span class="diff-sub">Long Chatter &amp; Gaps</span>
+              </button>
+              <button class="diff-btn" data-diff="black">
+                <span>◆ BLACK</span>
+                <span class="diff-sub">Pro DH Senders</span>
+              </button>
+              <button class="diff-btn" data-diff="aline">
+                <span>★ A-LINE</span>
+                <span class="diff-sub">Whistler Jump Park</span>
+              </button>
+              <button class="diff-btn" data-diff="dhpark">
+                <span>❖ DH PARK</span>
+                <span class="diff-sub">Flow, Drops &amp; Tech</span>
+              </button>
+            </div>
+            <div class="diff-group hidden" data-map-grid="tests" style="margin-bottom: 4px;">
+              <button class="diff-btn" data-diff="test_chatter">
+                <span>⚡ CHATTER</span>
+                <span class="diff-sub">Small-Bump &amp; Washboard</span>
+              </button>
+              <button class="diff-btn" data-diff="test_whoops">
+                <span>〰 WHOOPS</span>
+                <span class="diff-sub">Rebound Rollers</span>
+              </button>
+              <button class="diff-btn" data-diff="test_stairs">
+                <span>▤ STAIRCASE</span>
+                <span class="diff-sub">7-Step Square Edges</span>
+              </button>
+              <button class="diff-btn" data-diff="test_huck">
+                <span>⬇ HUCK TO FLAT</span>
+                <span class="diff-sub">Med &amp; Mega Drops</span>
+              </button>
+              <button class="diff-btn" data-diff="test_rocks">
+                <span>🪨 ROCK GARDEN</span>
+                <span class="diff-sub">High-Speed Boulders</span>
+              </button>
+              <button class="diff-btn" data-diff="test_gout">
+                <span>◡ G-OUT BOWLS</span>
+                <span class="diff-sub">Deep Compression</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="menu-section">
+            <div class="menu-section-title">Time of Day</div>
+            <div class="tod-group" style="margin-bottom: 4px;">
+              <button class="tod-btn" data-tod="sunrise">☀ Sunrise</button>
+              <button class="tod-btn" data-tod="noon">☀ Noon</button>
+              <button class="tod-btn active" data-tod="afternoon">⛅ Afternoon</button>
+              <button class="tod-btn" data-tod="sunset">🌇 Sunset</button>
+              <button class="tod-btn" data-tod="night">🌙 Night</button>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-next-bikes" class="secondary-btn">Next: Pick Bike →</button>
+            <button id="btn-start" class="primary-btn">Drop In</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: BIKES (SORTED A-Z BY BRAND + FILTER + SIDE PREVIEW POP-OUT) -->
+        <div class="menu-pane hidden" data-menu-pane="bikes">
+          <div class="bikes-split-layout">
+            <div class="bikes-list-col">
+              <div class="menu-section">
+                <div class="bike-header-row">
+                  <div class="menu-section-title" style="margin-bottom: 0;">Bikes (Sorted A–Z by Brand)</div>
+                  <button id="btn-toggle-bike-filter" class="filter-toggle-btn" type="button">
+                    🔍 Filter <span id="bike-filter-badge" class="filter-badge hidden">0</span>
+                  </button>
+                </div>
+
+                <div id="bike-filter-panel" class="bike-filter-panel hidden">
+                  <div class="filter-row">
+                    <span class="filter-label">Type</span>
+                    <div class="filter-chips" data-filter-group="type">
+                      <button class="filter-chip active" data-filter-val="all">All</button>
+                      <button class="filter-chip" data-filter-val="DH">DH</button>
+                      <button class="filter-chip" data-filter-val="Enduro">Enduro</button>
+                      <button class="filter-chip" data-filter-val="Trail">Trail</button>
+                      <button class="filter-chip" data-filter-val="Freeride">Freeride</button>
+                      <button class="filter-chip" data-filter-val="Slopestyle">Slopestyle</button>
+                      <button class="filter-chip" data-filter-val="XC Hardtail">XC Hardtail</button>
+                      <button class="filter-chip" data-filter-val="E-Bike">E-Bike</button>
+                    </div>
+                  </div>
+                  <div class="filter-row">
+                    <span class="filter-label">Brand</span>
+                    <div class="filter-chips" data-filter-group="brand">
+                      <button class="filter-chip active" data-filter-val="all">All</button>
+                      <button class="filter-chip" data-filter-val="Commencal">Commencal</button>
+                      <button class="filter-chip" data-filter-val="Co-op">Co-op</button>
+                      <button class="filter-chip" data-filter-val="Monster">Monster</button>
+                      <button class="filter-chip" data-filter-val="Propain">Propain</button>
+                      <button class="filter-chip" data-filter-val="Qlife">Qlife</button>
+                      <button class="filter-chip" data-filter-val="Santa Cruz">Santa Cruz</button>
+                      <button class="filter-chip" data-filter-val="YT">YT</button>
+                    </div>
+                  </div>
+                  <div class="filter-row">
+                    <span class="filter-label">Setup</span>
+                    <div class="filter-chips" data-filter-group="setup">
+                      <button class="filter-chip active" data-filter-val="all">All</button>
+                      <button class="filter-chip" data-filter-val="Full-Sus">Full-Sus</button>
+                      <button class="filter-chip" data-filter-val="Hardtail">Hardtail</button>
+                      <button class="filter-chip" data-filter-val="Single-Crown">Single-Crown</button>
+                      <button class="filter-chip" data-filter-val="Dual-Crown">Dual-Crown</button>
+                    </div>
+                  </div>
+                  <div class="filter-footer">
+                    <button id="btn-clear-bike-filters" class="clear-filters-btn" type="button">Clear Filters</button>
+                  </div>
+                </div>
+
+                <div id="menu-bike-list" class="bike-group menu-bike-grid" style="margin-bottom: 4px;"></div>
+              </div>
+              <div id="menu-legacy-section" class="menu-section legacy-bikes-section">
+                <div class="bike-header-row">
+                  <div class="menu-section-title legacy-section-title" style="margin-bottom: 0;">Legacy Bikes</div>
+                  <span class="legacy-section-pill">Original Models</span>
+                </div>
+                <div id="menu-legacy-bike-list" class="bike-group menu-bike-grid" style="margin-bottom: 4px;"></div>
+              </div>
+            </div>
+
+            <!-- SIDE BIKE PREVIEW POP-OUT CARD -->
+            <aside id="bike-preview-card" class="bike-preview-card hidden">
+              <div class="preview-header">
+                <div>
+                  <div id="preview-bike-brand" class="preview-brand">Santa Cruz</div>
+                  <div id="preview-bike-name" class="preview-name">V10 8</div>
+                  <div id="preview-bike-tags" class="preview-tags"></div>
+                </div>
+                <button id="btn-close-bike-preview" class="close-btn" type="button" title="Close Preview">✕</button>
+              </div>
+              <canvas id="bike-preview-canvas" width="320" height="158" data-w="320" data-h="158"></canvas>
+              <p id="preview-bike-desc" class="preview-desc"></p>
+              <div id="preview-bike-specs" class="preview-specs"></div>
+              <div id="preview-bike-stats" class="preview-stats"></div>
+            </aside>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-prev-maps" class="secondary-btn">← Maps</button>
+            <button id="btn-start-bikes" class="primary-btn">Drop In</button>
+          </div>
+        </div>
+
+        <div id="menu-selection-summary" class="menu-selection-summary">■ Blue Trail • Santa Cruz V10 8</div>
+
+        <div class="key-hints" style="margin-bottom: 0;">
+          <span><kbd>W</kbd>/<kbd>↑</kbd> Pedal</span>
+          <span><kbd>S</kbd>/<kbd>↓</kbd> Brake</span>
+          <span><kbd>Q</kbd>/<kbd>E</kbd> Lean</span>
+          <span><kbd>Shift</kbd> Manual</span>
+          <span><kbd>Space</kbd> Hop</span>
+          <span><kbd>F</kbd> Slomo</span>
+          <span><kbd>R</kbd> Reset</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUSPENSION TEST ZONES SUB-MENU OVERLAY -->
+    <div id="test-menu-overlay" class="overlay hidden">
+      <div class="modal">
+        <div class="modal-badge" style="color: #67e8f9; background: rgba(6, 182, 212, 0.18); border-color: rgba(34, 211, 238, 0.4);">🧪 Suspension Test Lab</div>
+        <h1>Select Test Zone</h1>
+        <p>Each zone is a flat-baseline proving ground built to isolate spring rate, compression, rebound, and bottom-out.</p>
+
+        <div class="menu-section">
+          <div class="menu-section-title">Dedicated Test Maps</div>
+          <div class="diff-group" style="margin-bottom: 4px;">
+            <button class="diff-btn" data-diff="test_chatter">
+              <span>⚡ CHATTER</span>
+              <span class="diff-sub">Small-Bump &amp; Washboard</span>
+            </button>
+            <button class="diff-btn" data-diff="test_whoops">
+              <span>〰 WHOOPS</span>
+              <span class="diff-sub">Rebound Rollers</span>
+            </button>
+            <button class="diff-btn" data-diff="test_stairs">
+              <span>▤ STAIRCASE</span>
+              <span class="diff-sub">7-Step Square Edges</span>
+            </button>
+            <button class="diff-btn" data-diff="test_huck">
+              <span>⬇ HUCK TO FLAT</span>
+              <span class="diff-sub">Med &amp; Mega Drops</span>
+            </button>
+            <button class="diff-btn" data-diff="test_rocks">
+              <span>🪨 ROCK GARDEN</span>
+              <span class="diff-sub">High-Speed Boulders</span>
+            </button>
+            <button class="diff-btn" data-diff="test_gout">
+              <span>◡ G-OUT BOWLS</span>
+              <span class="diff-sub">Deep Compression</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-start-test" class="primary-btn" style="background: linear-gradient(135deg, #06b6d4, #0284c7); box-shadow: 0 10px 26px rgba(6, 182, 212, 0.35);">Drop Into Test Zone</button>
+        <button id="btn-back-main" class="secondary-btn">← Back to Main Menu</button>
+      </div>
+    </div>
+
+    <!-- WIPEOUT OVERLAY -->
+    <div id="crash-overlay" class="overlay hidden">
+      <div class="modal">
+        <div class="modal-badge">Wipeout!</div>
+        <h1>Over The Bars</h1>
+        <p id="crash-summary">You went 0 m with a score of 0.</p>
+        <button id="btn-retry" class="primary-btn">Ride Again</button>
+        <button id="btn-menu-crash" class="secondary-btn">☰ Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="lib/three.min.js"></script>
+  <script src="lib/glb_loader.js"></script>
+  <script src="src/webgl.js"></script>
+  <script src="src/config.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/terrain.js"></script>
+  <script src="src/physics.js"></script>
+  <script src="src/crash.js"></script>
+  <script src="src/bikes.js"></script>
+  <script src="src/bikes3d.js"></script>
+  <script src="src/scene3d.js"></script>
+  <script src="src/garage.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
