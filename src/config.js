@@ -83,9 +83,18 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.1.0';
+const GAME_VERSION = 'v3.1.1';
 
 const GAME_CHANGELOG = [
+  {
+    version: 'v3.1.1',
+    title: 'Pop-Then-Progressive Manual & Nose-Wheelie Physics',
+    tag: 'Fix',
+    items: [
+      'Replaced the flat ground-tilt torque with a crisp initial pop off two wheels followed by progressively heavier pull resistance as manual / nose-wheelie angle gets steeper.',
+      'Added smooth viscous single-wheel tilt damping (eliminating the sudden slingshot-flip when lifting off) and gentle gravity while modulating balance — zero hard angle cap.'
+    ]
+  },
   {
     version: 'v3.1.0',
     title: 'Unrestricted Ground Tilt, Desktop/Mobile Mode & Proportional Touch Controls',

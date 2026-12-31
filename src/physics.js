@@ -1054,35 +1054,36 @@ function stepPhysics(b, dt) {
       : (keys.right || touchLeanFwd);
     const playerTilting = pitchUpInput || pitchDownInput;
 
-    // Strong, snappy player-modulated tilt (instant manuals & nose wheelies with ZERO angle cap!)
+    // Pop-then-progressive ground tilt physics (crisp initial pop -> harder to raise steeper, ZERO slingshot!)
+    const bothGrounded = b.front.grounded && b.rear.grounded;
+    const oneWheelGrounded = (b.rear.grounded !== b.front.grounded);
+    const refWheel = b.rear.grounded ? b.rear : b.front;
+    const gNorm = !airborne ? getTerrainNormal(refWheel.x, !!refWheel.onWood) : null;
+    const gSlope = gNorm ? Math.atan2(gNorm.ty, gNorm.tx) : 0;
+    let relPitch = (b.ca - gSlope) % (Math.PI * 2);
+    if (relPitch > Math.PI) relPitch -= Math.PI * 2;
+    if (relPitch < -Math.PI) relPitch += Math.PI * 2;
+    const noseUpRad = Math.max(0, -relPitch);
+    const noseDownRad = Math.max(0, relPitch);
+
     const airPitch = 11.8 * (b.airPitchMul || 1.0);
-    const groundPullRate = 46.0 * (b.airPitchMul || 1.0) * (b.manualMul || 1.0);
-    const stoppieBoost = (!airborne && keys.down) ? 1.25 : 1.0;
-    const groundNoseRate = 46.0 * (b.airPitchMul || 1.0) * stoppieBoost;
-
-    if (pitchUpInput) {
-      b.cva -= (airborne ? airPitch : groundPullRate) * subDt;
-      // Direct weight-transfer lift powers front wheel past suspension sag cleanly into any angle manual!
-      if (!airborne && b.rear.grounded) {
-        if (b.front.grounded) b.front.vy -= 360 * subDt;
-        else b.front.vy -= 140 * subDt;
-      }
-    }
-    if (pitchDownInput) {
-      b.cva += (airborne ? airPitch : groundNoseRate) * subDt;
-      // Direct weight-transfer lift pops rear wheel cleanly for nose wheelies / stoppies (even without brake!)
-      if (!airborne && b.front.grounded) {
-        if (b.rear.grounded) b.rear.vy -= 380 * subDt;
-        else b.rear.vy -= 140 * subDt;
+    if (airborne) {
+      if (pitchUpInput) b.cva -= airPitch * subDt;
+      if (pitchDownInput) b.cva += airPitch * subDt;
+    } else {
+      // Active counter-modulation when already on one wheel (e.g., tapping D during a manual or A during a nose wheelie)
+      if (b.rear.grounded && !b.front.grounded && pitchDownInput && !pitchUpInput) {
+        b.cva += 24.0 * (b.airPitchMul || 1.0) * subDt;
+      } else if (b.front.grounded && !b.rear.grounded && pitchUpInput && !pitchDownInput) {
+        b.cva -= 24.0 * (b.airPitchMul || 1.0) * subDt;
       }
     }
 
-    // Realistic gravity pivot torque (pauses while player actively tilts against gravity so ANY balance angle is reachable!)
+    // Gentle realistic gravity when hands-off; zero opposing pivot pull while actively modulating against gravity!
     if (b.rear.grounded && !b.front.grounded) {
       if (!pitchUpInput) {
         const lever = Math.max(-95, Math.min(95, b.cx - b.rear.x));
-        const gravScale = playerTilting ? 0.58 : 0.68;
-        b.cva += ((lever * b.mass * GRAVITY * gravScale) / b.inertia) * subDt;
+        b.cva += ((lever * b.mass * GRAVITY * 0.68) / b.inertia) * subDt;
         // Hands-off cliff-drop guard prevents involuntary backflips when rolling straight off ledges
         if (b.cva < -0.35) {
           b.cva += (-0.35 - b.cva) * Math.min(1, subDt * 22);
@@ -1091,10 +1092,9 @@ function stepPhysics(b, dt) {
     } else if (b.front.grounded && !b.rear.grounded) {
       if (!pitchDownInput) {
         const lever = Math.max(-95, Math.min(95, b.cx - b.front.x));
-        const gravScale = playerTilting ? 0.58 : 0.68;
-        b.cva += ((lever * b.mass * GRAVITY * gravScale) / b.inertia) * subDt;
+        b.cva += ((lever * b.mass * GRAVITY * 0.68) / b.inertia) * subDt;
       }
-    } else if (b.front.grounded && b.rear.grounded && !playerTilting) {
+    } else if (bothGrounded && !playerTilting) {
       // Smooth rider-body stabilization keeps frame dead-calm & planted like Stunt Bike Extreme (hands-off only!)
       const tNorm = getTerrainNormal(b.cx, !!(b.front.onWood || b.rear.onWood));
       const macroSlope = Math.atan2(tNorm.ty, tNorm.tx);
@@ -1102,22 +1102,42 @@ function stepPhysics(b, dt) {
       if (errS > Math.PI) errS -= Math.PI * 2;
       if (errS < -Math.PI) errS += Math.PI * 2;
       b.cva += (errS * 21.0 - b.cva * 14.5) * subDt;
-      // Gentle planted-traction settling over rolling dirt (never triggers on upward jump kickers/ramps or hops!)
       if (!b.front.onWood && !b.rear.onWood && !keys.hop && Math.hypot(b.cvx, b.cvy) > 120 && tNorm.ty >= -0.05) {
         b.cvy += 160 * subDt;
       }
     }
 
-    // Realistic air drag & angular damping
-    const oneWheelGrounded = (b.rear.grounded !== b.front.grounded);
+    // Standard air & ground angular drag
     const dragPerFrame = airborne ? 0.9994 : 0.9988;
-    const angDrag = airborne ? 0.985 : (oneWheelGrounded ? (playerTilting ? 0.96 : 0.982) : (playerTilting ? 0.965 : 0.93));
+    const angDrag = airborne ? 0.985 : (oneWheelGrounded ? 0.982 : 0.93);
     b.cvx *= Math.pow(dragPerFrame, subDt * 60);
     b.cva *= Math.pow(angDrag, subDt * 60);
 
     // Suspension forces
     solveSuspensionStrut(b, b.front, subDt);
     solveSuspensionStrut(b, b.rear, subDt);
+
+    // Pop-then-progressive ground tilt shaper AFTER suspension forces so rear/front shock sag never stalls or slingshots!
+    if (!airborne && pitchUpInput && !pitchDownInput && b.rear.grounded) {
+      const popZone = Math.exp(-noseUpRad * 4.8);
+      const progRise = 1.65 / (1.0 + noseUpRad * 2.1 + noseUpRad * noseUpRad * 0.9) + 0.32;
+      const targetUp = (popZone * 1.95 + progRise) * (0.85 + 0.15 * (b.manualMul || 1.0));
+      const trackRate = bothGrounded ? 26.0 : 18.0;
+      b.cva += (-targetUp - b.cva) * Math.min(1, subDt * trackRate);
+      if (bothGrounded && noseUpRad < 0.12) {
+        b.front.vy = Math.min(b.front.vy, -95);
+      }
+    } else if (!airborne && pitchDownInput && !pitchUpInput && b.front.grounded) {
+      const popZoneN = Math.exp(-noseDownRad * 4.8);
+      const progNose = 1.65 / (1.0 + noseDownRad * 2.1 + noseDownRad * noseDownRad * 0.9) + 0.32;
+      const stoppieMul = keys.down ? 1.15 : 1.0;
+      const targetDown = (popZoneN * 1.95 + progNose) * stoppieMul;
+      const trackRateN = bothGrounded ? 26.0 : 18.0;
+      b.cva += (targetDown - b.cva) * Math.min(1, subDt * trackRateN);
+      if (bothGrounded && noseDownRad < 0.12) {
+        b.rear.vy = Math.min(b.rear.vy, -95);
+      }
+    }
 
     // Integrate positions
     b.cx += b.cvx * subDt;
