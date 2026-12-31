@@ -164,12 +164,10 @@ function createBike(startX = 120) {
     rearTravelMm: rearMm,
     forkFlexing: false,
     forkFlexTimer: 0,
-    forkFlexDur: 0.21,
+    forkFlexDur: 0.085,
     forkFlexAmt: 0,
     forkSnapData: null,
     forkSnapped: false,
-    rearWheelTaco: false,
-    rearTacoAmt: 0,
     detachedFront: null,
     // Qlife CityOne 2.0: 5% chance of lithium battery thermal-runaway explosion!
     batteryWillExplode: isCityOne && (Math.random() < 0.05),
@@ -478,21 +476,9 @@ function solveWheelTerrain(b, w, isRear, dt) {
           if (typeof startForkSnapFlex === 'function') startForkSnapFlex(b, bestX, bestSurfY, n);
           else snapFork(b, bestX, bestSurfY, n);
           return;
-        } else if (!b.forkFlexing && -vn > 340) {
+        } else if (!b.forkFlexing && -vn > 360) {
           // Subtle elastic stanchion flex on big non-fatal hits
-          b.forkFlexAmt = Math.max(b.forkFlexAmt || 0, Math.min(0.22, (-vn - 320) / 1350));
-        }
-      }
-
-      // Hardtail rear wheel "taco" check: smashing the rigid rear wheel hard enough folds & breaks the rim!
-      if (isRear && w.isHardtail && !b.rearWheelTaco && !isCrashed) {
-        const isCityOneHT = (tuning.bikeModel === 'cityone' || tuning.bikeModel === 'cityone_legacy');
-        const tacoThresh = isCityOneHT ? 520 : 620;
-        if (-vn > tacoThresh || (w.compressionPct > 0.96 && -vn > tacoThresh - 55)) {
-          if (typeof tacoRearWheel === 'function') {
-            tacoRearWheel(b, bestX, bestSurfY, n);
-            return;
-          }
+          b.forkFlexAmt = Math.max(b.forkFlexAmt || 0, Math.min(0.28, (-vn - 340) / 1100));
         }
       }
 
@@ -1017,14 +1003,14 @@ function stepPhysics(b, dt) {
     }
   }
 
-  // Stanchion flex-before-snap progression (visibly bends stanchions backward over ~0.21s before shearing!)
+  // Fast, realistic stanchion flex-before-snap (~85ms sharp buckle right at the crown before shearing!)
   if (b.forkFlexing && !b.forkSnapped) {
     b.forkFlexTimer += dt;
-    const u = Math.min(1.0, b.forkFlexTimer / Math.max(0.05, b.forkFlexDur || 0.21));
-    b.forkFlexAmt = 0.18 + Math.pow(u, 1.5) * 0.82;
-    if (Math.random() < 0.45) {
+    const u = Math.min(1.0, b.forkFlexTimer / Math.max(0.04, b.forkFlexDur || 0.085));
+    b.forkFlexAmt = 0.25 + Math.pow(u, 1.35) * 0.75;
+    if (Math.random() < 0.65) {
       const cTop = localToWorld(b, b.front.mountX, b.front.mountY);
-      spawnSparks(cTop.x + (b.front.x - cTop.x) * 0.42, cTop.y + (b.front.y - cTop.y) * 0.42, 2);
+      spawnSparks(cTop.x + (b.front.x - cTop.x) * 0.36, cTop.y + (b.front.y - cTop.y) * 0.36, 2);
     }
     if (u >= 1.0) {
       const d = b.forkSnapData || { hitX: b.front.x, hitY: b.front.y, normal: { nx: 0, ny: -1 } };
@@ -1032,7 +1018,7 @@ function stepPhysics(b, dt) {
       return;
     }
   } else if (!b.forkSnapped && b.forkFlexAmt > 0) {
-    b.forkFlexAmt *= Math.pow(0.015, dt);
+    b.forkFlexAmt *= Math.pow(0.004, dt);
     if (b.forkFlexAmt < 0.003) b.forkFlexAmt = 0;
   }
 

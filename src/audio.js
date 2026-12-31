@@ -1095,7 +1095,7 @@ const SoundEngine = {
     } catch (e) {}
   },
 
-  // Metallic stanchion stress bend/creak right before a fork snaps!
+  // Crisp metallic stanchion stress bend/creak right before a fork snaps (~85ms)!
   playForkFlexCreak() {
     this.init();
     if (!this.initialized || !this.enabled || !this.ctx) return;
@@ -1104,93 +1104,21 @@ const SoundEngine = {
       const groan = this.ctx.createOscillator();
       const gFilt = this.ctx.createBiquadFilter();
       gFilt.type = 'bandpass';
-      gFilt.frequency.setValueAtTime(620, now);
-      gFilt.frequency.exponentialRampToValueAtTime(1650, now + 0.19);
-      gFilt.Q.value = 5.5;
+      gFilt.frequency.setValueAtTime(760, now);
+      gFilt.frequency.exponentialRampToValueAtTime(1820, now + 0.085);
+      gFilt.Q.value = 5.0;
       const gGain = this.ctx.createGain();
       groan.type = 'sawtooth';
-      groan.frequency.setValueAtTime(240, now);
-      groan.frequency.exponentialRampToValueAtTime(640, now + 0.19);
+      groan.frequency.setValueAtTime(320, now);
+      groan.frequency.exponentialRampToValueAtTime(740, now + 0.085);
       gGain.gain.setValueAtTime(0.001, now);
-      gGain.gain.linearRampToValueAtTime(0.22, now + 0.04);
-      gGain.gain.linearRampToValueAtTime(0.30, now + 0.18);
-      gGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      gGain.gain.linearRampToValueAtTime(0.24, now + 0.015);
+      gGain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
       groan.connect(gFilt);
       gFilt.connect(gGain);
       gGain.connect(this.masterGain);
       groan.start(now);
-      groan.stop(now + 0.23);
-    } catch (e) {}
-  },
-
-  // Hardtail rear wheel "taco" metallic rim buckle + snapping high-tension steel spoke pings!
-  playWheelTaco() {
-    this.init();
-    if (!this.initialized || !this.enabled || !this.ctx) return;
-    try {
-      const now = this.ctx.currentTime;
-      // 1. Hollow aluminum rim fold / crunch clang
-      const clang = this.ctx.createOscillator();
-      const clang2 = this.ctx.createOscillator();
-      const cFilt = this.ctx.createBiquadFilter();
-      cFilt.type = 'bandpass';
-      cFilt.frequency.setValueAtTime(980, now);
-      cFilt.frequency.exponentialRampToValueAtTime(340, now + 0.24);
-      cFilt.Q.value = 3.2;
-      const cGain = this.ctx.createGain();
-      clang.type = 'sawtooth';
-      clang.frequency.setValueAtTime(760, now);
-      clang.frequency.exponentialRampToValueAtTime(190, now + 0.18);
-      clang2.type = 'square';
-      clang2.frequency.setValueAtTime(1180, now);
-      clang2.frequency.exponentialRampToValueAtTime(290, now + 0.20);
-      cGain.gain.setValueAtTime(0.001, now);
-      cGain.gain.linearRampToValueAtTime(0.38, now + 0.006);
-      cGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
-      clang.connect(cFilt);
-      clang2.connect(cFilt);
-      cFilt.connect(cGain);
-      cGain.connect(this.masterGain);
-      clang.start(now);
-      clang2.start(now);
-      clang.stop(now + 0.30);
-      clang2.stop(now + 0.30);
-
-      // 2. Rapid burst of 5 snapping high-tension steel spokes ("PING-TWANG-PING!")
-      const spokeFreqs = [2950, 2380, 3420, 1980, 2740];
-      spokeFreqs.forEach((f, idx) => {
-        const t0 = now + idx * 0.024 + Math.random() * 0.01;
-        const sp = this.ctx.createOscillator();
-        const spG = this.ctx.createGain();
-        sp.type = 'triangle';
-        sp.frequency.setValueAtTime(f, t0);
-        sp.frequency.exponentialRampToValueAtTime(f * 0.54, t0 + 0.16);
-        spG.gain.setValueAtTime(0.001, t0);
-        spG.gain.linearRampToValueAtTime(0.20 * (1 - idx * 0.12), t0 + 0.003);
-        spG.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.18);
-        sp.connect(spG);
-        spG.connect(this.masterGain);
-        sp.start(t0);
-        sp.stop(t0 + 0.20);
-      });
-
-      // 3. Harsh metallic crunch noise burst
-      if (this.noiseBuffer) {
-        const cr = this.ctx.createBufferSource();
-        cr.buffer = this.noiseBuffer;
-        const crF = this.ctx.createBiquadFilter();
-        crF.type = 'bandpass';
-        crF.frequency.value = 1850;
-        crF.Q.value = 1.9;
-        const crG = this.ctx.createGain();
-        crG.gain.setValueAtTime(0.001, now);
-        crG.gain.linearRampToValueAtTime(0.32, now + 0.008);
-        crG.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
-        cr.connect(crF);
-        crF.connect(crG);
-        crG.connect(this.masterGain);
-        cr.start(now, Math.random() * 1.2, 0.25);
-      }
+      groan.stop(now + 0.10);
     } catch (e) {}
   },
 

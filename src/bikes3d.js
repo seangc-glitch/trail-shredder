@@ -4648,59 +4648,68 @@ const Bike3DBuilder = {
     }
   },
 
-  // Unified 3D damage deformation across ALL 9 GLBs + procedural bikes:
-  // 1. Stanchion flex-before-snap (bends lowers, stanchions & front wheel sharply backward toward downtube!)
-  // 2. Hardtail rear wheel "taco" (buckles & folds the 3D rear wheel sideways like a potato chip!)
+  // Realistic rigid-pivot stanchion flex-before-snap across ALL 9 GLBs + procedural bikes!
+  // Pivots stanchions, lowers, AND front wheel by the EXACT SAME angle around the EXACT lower-crown pivot -> ZERO floating lowers!
   _applyDamageDeformation(rig, b) {
     if (!rig || !b) return;
     const g = rig.glbV10 || rig.glbCommencal || rig.glbCoop33 || rig.glbTyee || rig.glbCapra ||
       rig.glbMetaSx || rig.glbCoop || rig.glbTrickshot || rig.glbCityOne;
 
-    // 1. Stanchion flex-before-snap
     const flex = (!b.forkSnapped && b.forkFlexAmt) ? Math.max(0, Math.min(1, b.forkFlexAmt)) : 0;
-    const flexRad = -flex * 0.44; // Clockwise = backward bend toward downtube!
+    const flexRad = -flex * 0.16; // Realistic ~9° sharp backward stanchion bend right before shearing!
     if (g) {
-      const pivX = g.htBotWX || 0.36;
-      const pivY = g.htBotWY || 0.16;
-      const pivGX = (pivX - g.offX) / g.sFrame;
-      const pivGY = (pivY - g.offY) / g.sFrame;
       if (flex > 0.002) {
         const cF = Math.cos(flexRad), sF = Math.sin(flexRad);
-        if (g.glbFrontWheel && g.glbFrontWheel.visible) {
-          const dx = g.glbFrontWheel.position.x - pivX;
-          const dy = g.glbFrontWheel.position.y - pivY;
-          g.glbFrontWheel.position.set(pivX + dx * cF - dy * sF, pivY + dx * sF + dy * cF, 0);
-        }
-        if (g.glbForkLowers && g.glbForkLowers.visible) {
-          const lx = g.glbForkLowers.position.x - pivGX;
-          const ly = g.glbForkLowers.position.y - pivGY;
-          g.glbForkLowers.position.set(pivGX + lx * cF - ly * sF, pivGY + lx * sF + ly * cF, g.glbForkLowers.position.z);
-          g.glbForkLowers.rotation.z = flexRad;
-        }
         if (g.glbStanchionTel) {
-          g.glbStanchionTel.rotation.z = Math.atan2(g.forkDir.y, g.forkDir.x) + flexRad * 0.72;
-        } else if (g.glbStockForkUpper && g.glbStockForkUpper.visible) {
-          g.glbStockForkUpper.rotation.z = flexRad * 0.42;
+          // V10 GLB: stanchion lower half is already anchored at exact crown point (0.3654, 0.3250) in glbChassis space
+          const pGX = 0.3654, pGY = 0.3250;
+          const pWX = pGX * g.sFrame + g.offX;
+          const pWY = pGY * g.sFrame + g.offY;
+          g.glbStanchionTel.rotation.z = Math.atan2(g.forkDir.y, g.forkDir.x) + flexRad;
+          if (g.glbForkLowers && g.glbForkLowers.visible) {
+            const lx = g.glbForkLowers.position.x - pGX;
+            const ly = g.glbForkLowers.position.y - pGY;
+            g.glbForkLowers.position.set(pGX + lx * cF - ly * sF, pGY + lx * sF + ly * cF, g.glbForkLowers.position.z);
+            g.glbForkLowers.rotation.z = flexRad;
+          }
+          if (g.glbFrontWheel && g.glbFrontWheel.visible) {
+            const wx = g.glbFrontWheel.position.x - pWX;
+            const wy = g.glbFrontWheel.position.y - pWY;
+            g.glbFrontWheel.position.set(pWX + wx * cF - wy * sF, pWY + wx * sF + wy * cF, 0);
+          }
+        } else {
+          // Custom GLBs (Commencal, Tyee, Capra, META SX, DRT 3.3, DRT 1.1, Trickshot, CityOne):
+          // StockForkUpper & FrontForkLowers BOTH live inside SteeringAssembly -> pivot BOTH around lower crown in SteeringAssembly-local space!
+          const pWX = g.htBotWX;
+          const pWY = g.htBotWY;
+          const pGX = (pWX - g.offX) / g.sFrame;
+          const pGY = (pWY - g.offY) / g.sFrame;
+          const stPos = g.glbSteering ? g.glbSteering.position : null;
+          const pSX = pGX - (stPos ? stPos.x : 0);
+          const pSY = pGY - (stPos ? stPos.y : 0);
+
+          if (g.glbStockForkUpper && g.glbStockForkUpper.visible) {
+            const ux = g.glbStockForkUpper.position.x - pSX;
+            const uy = g.glbStockForkUpper.position.y - pSY;
+            g.glbStockForkUpper.position.set(pSX + ux * cF - uy * sF, pSY + ux * sF + uy * cF, g.glbStockForkUpper.position.z);
+            g.glbStockForkUpper.rotation.z = flexRad;
+          }
+          if (g.glbForkLowers && g.glbForkLowers.visible) {
+            const lx = g.glbForkLowers.position.x - pSX;
+            const ly = g.glbForkLowers.position.y - pSY;
+            g.glbForkLowers.position.set(pSX + lx * cF - ly * sF, pSY + lx * sF + ly * cF, g.glbForkLowers.position.z);
+            g.glbForkLowers.rotation.z = flexRad;
+          }
+          if (g.glbFrontWheel && g.glbFrontWheel.visible) {
+            const wx = g.glbFrontWheel.position.x - pWX;
+            const wy = g.glbFrontWheel.position.y - pWY;
+            g.glbFrontWheel.position.set(pWX + wx * cF - wy * sF, pWY + wx * sF + wy * cF, 0);
+          }
         }
       } else {
         if (g.glbForkLowers) g.glbForkLowers.rotation.z = 0;
         if (g.glbStanchionTel && g.forkDir) g.glbStanchionTel.rotation.z = Math.atan2(g.forkDir.y, g.forkDir.x);
         else if (g.glbStockForkUpper) g.glbStockForkUpper.rotation.z = 0;
-      }
-    }
-
-    // 2. Hardtail rear wheel "taco" 3D buckle & fold!
-    const rw = (g && g.glbRearWheel) ? g.glbRearWheel : rig.rearWheel;
-    if (rw) {
-      if (b.rearWheelTaco) {
-        const t = Math.max(0.15, Math.min(1.0, b.rearTacoAmt || 1.0));
-        rw.rotation.order = 'XYZ';
-        rw.rotation.set(0.46 * t, 0.62 * t, -b.rear.spin);
-        rw.scale.set(1.0 - 0.24 * t, 1.0 - 0.14 * t, 1.0 + 2.15 * t);
-      } else {
-        rw.rotation.order = 'XYZ';
-        rw.rotation.set(0, 0, -b.rear.spin);
-        rw.scale.set(1, 1, 1);
       }
     }
   },
@@ -5599,9 +5608,9 @@ const Bike3DBuilder = {
 
     const cX = crownL.x * S, cY = -crownL.y * S;
     let wX = frontL.x * S, wY = -frontL.y * S;
-    // Procedural bikes: bend axle backward around crown during stanchion flex-before-snap!
+    // Procedural bikes: bend axle backward around crown during stanchion flex-before-snap (~9° realistic bend!)
     if (!b.forkSnapped && b.forkFlexAmt > 0.002) {
-      const fRad = -b.forkFlexAmt * 0.44;
+      const fRad = -b.forkFlexAmt * 0.16;
       const cF = Math.cos(fRad), sF = Math.sin(fRad);
       const dx0 = wX - cX, dy0 = wY - cY;
       wX = cX + dx0 * cF - dy0 * sF;

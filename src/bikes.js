@@ -306,12 +306,6 @@ function drawDHWheel(w, isFront, model) {
 
   ctx.save();
   ctx.translate(w.x, w.y);
-  // 2D Hardtail rear wheel "taco" buckle squash & crooked warp!
-  if (!isFront && typeof bike !== 'undefined' && bike && bike.rearWheelTaco) {
-    const t = Math.max(0.2, Math.min(1.0, bike.rearTacoAmt || 1.0));
-    ctx.rotate(0.42 * t);
-    ctx.scale(1.0 - 0.44 * t, 1.0 + 0.14 * t);
-  }
   ctx.rotate(w.spin);
 
   // Chunky knobby DH/Enduro/DJ tire carcass with radial rubber depth

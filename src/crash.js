@@ -1,18 +1,18 @@
 // =========================================================================
-// 5B. FORK-FLEX/SNAP DAMAGE, HARDTAIL WHEEL TACO & RAGDOLL CRASH PHYSICS
+// 5B. FORK-FLEX/SNAP DAMAGE & POSITION-BASED RAGDOLL CRASH PHYSICS
 // =========================================================================
 function startForkSnapFlex(b, hitX, hitY, normal) {
   if (!b || b.forkSnapped || b.forkFlexing) return;
   b.forkFlexing = true;
   b.forkFlexTimer = 0;
-  b.forkFlexDur = 0.21;
-  b.forkFlexAmt = 0.18;
+  b.forkFlexDur = 0.085;
+  b.forkFlexAmt = 0.25;
   b.forkSnapData = { hitX, hitY, normal: { nx: normal.nx, ny: normal.ny, tx: normal.tx, ty: normal.ty } };
-  // Initial stress jolt + metallic creak + warning sparks at the crown before the stanchions shear!
-  b.cvx *= 0.84;
-  b.cva = Math.max(-4.0, Math.min(4.0, b.cva + 0.85));
+  // Crisp stress jolt + metallic creak + sparks at the crown right before shearing!
+  b.cvx *= 0.88;
+  b.cva = Math.max(-4.0, Math.min(4.0, b.cva + 0.65));
   const crownTop = localToWorld(b, b.front.mountX, b.front.mountY);
-  spawnSparks(crownTop.x + (b.front.x - crownTop.x) * 0.38, crownTop.y + (b.front.y - crownTop.y) * 0.38, 6);
+  spawnSparks(crownTop.x + (b.front.x - crownTop.x) * 0.36, crownTop.y + (b.front.y - crownTop.y) * 0.36, 7);
   if (typeof SoundEngine !== 'undefined' && SoundEngine.playForkFlexCreak) {
     SoundEngine.playForkFlexCreak();
   }
@@ -54,25 +54,6 @@ function snapFork(b, hitX, hitY, normal) {
   spawnSparks(snapX, snapY, 18);
   spawnLandingDust(hitX, hitY, 550);
   triggerCrash('Fork Snapped!', true);
-}
-
-function tacoRearWheel(b, hitX, hitY, normal) {
-  if (!b || b.rearWheelTaco) return;
-  b.rearWheelTaco = true;
-  b.rearTacoAmt = 0.22;
-
-  // Metallic spoke-snap + rim-buckle sparks & dust explosion
-  spawnSparks(b.rear.x, b.rear.y, 18);
-  spawnLandingDust(hitX, hitY, 560);
-  if (typeof SoundEngine !== 'undefined' && SoundEngine.playWheelTaco) {
-    SoundEngine.playWheelTaco();
-  }
-
-  // Rear end collapses abruptly into the dirt as the rim folds sideways
-  b.cvx *= 0.56;
-  b.cva = Math.max(-5.0, Math.min(5.0, b.cva - 2.3));
-  b.rear.angularVel *= 0.12;
-  triggerCrash("Taco'd the Rear Wheel!", false, "💥 REAR WHEEL TACO'D!");
 }
 
 function explodeBattery(b) {
@@ -225,10 +206,6 @@ function stepCrashedBike(b, dt) {
   const SUBS = 4;
   const subDt = dt / SUBS;
   const GRAV = 940;
-
-  if (b.rearWheelTaco && (b.rearTacoAmt || 0) < 1.0) {
-    b.rearTacoAmt = Math.min(1.0, (b.rearTacoAmt || 0) + dt * 8.5);
-  }
 
   // Update detached front wheel & lower fork legs if snapped
   if (b.forkSnapped && b.detachedFront) {
