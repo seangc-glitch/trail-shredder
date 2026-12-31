@@ -2525,6 +2525,7 @@ canvas {
 }
 
 .showroom-filter-panel {
+  flex: 0 0 auto;
   background: rgba(2, 6, 23, 0.55);
   border: 1px solid rgba(148, 163, 184, 0.20);
   border-radius: 12px;
@@ -2532,7 +2533,7 @@ canvas {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 220px;
+  max-height: 270px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
