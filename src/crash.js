@@ -182,7 +182,7 @@ function stepRagdoll(dt) {
         const ivy = (n.y - n.py) / subDt;
         const vn = ivx * tn.nx + ivy * tn.ny;
         if (-vn > 210 && Math.random() < 0.25) {
-          spawnDirtSpray(n.x, surfY, -ivx * 0.2, -55, 2, 'rgba(160, 120, 80, 0.7)');
+          spawnDirtSpray(n.x, surfY, -ivx * 0.2, -55, 2, (typeof tuning !== 'undefined' && tuning.difficulty === 'black_extreme') ? '#a04b28' : '#6e4e2e');
         }
         const vt = ivx * tn.tx + ivy * tn.ty;
         const bounce = -vn > 160 ? -vn * 0.22 : 0;

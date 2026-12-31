@@ -331,12 +331,12 @@ function _computeSectionFeatures(secIdx) {
   }
 
   if (tuning.difficulty === 'black_extreme') {
-    // ◆◆ DEVIL'S SPINE: Steep alpine DH with smooth transitions, real cliff drops, rocky rollers & canyon gap
+    // ◆◆ DEVIL'S SPINE (Red-Rock Canyons): Steep desert DH with real cliff drops, rocky rollers & canyon gap
     features.push({
       type: 'chatter',
       x0: base + 420,
       x1: base + 1220,
-      amp: 1.10
+      amp: 0.62
     });
     features.push({
       type: 'chute',
@@ -350,7 +350,7 @@ function _computeSectionFeatures(secIdx) {
       x1: base + 3880,
       depth: 230
     });
-    // Rideable rocky rollers: smooth rolling waves + low embedded granite slabs
+    // Rideable rocky rollers: smooth rolling waves + low embedded sandstone slabs
     features.push({
       type: 'rollers',
       x0: base + 5300,
@@ -368,7 +368,7 @@ function _computeSectionFeatures(secIdx) {
       type: 'chatter',
       x0: base + 7750,
       x1: base + 8450,
-      amp: 1.05
+      amp: 0.58
     });
     features.push({
       type: 'kicker',
@@ -380,7 +380,7 @@ function _computeSectionFeatures(secIdx) {
       type: 'gap',
       x0: base + 9140,
       x1: base + 9140 + cfg.gapWidth,
-      landX1: base + 9140 + cfg.gapWidth + 710,
+      landX1: base + 9140 + cfg.gapWidth + 820,
       depth: cfg.gapDepth
     });
     features.push({
@@ -399,7 +399,7 @@ function _computeSectionFeatures(secIdx) {
       type: 'chatter',
       x0: base + 14250,
       x1: base + 15100,
-      amp: 1.0
+      amp: 0.55
     });
     return features;
   }
@@ -556,11 +556,11 @@ function getDirtHeight(x) {
         } else if (f.type === 'chatter' && x > f.x0 && x < f.x1) {
           const u = (x - f.x0) / (f.x1 - f.x0);
           const env = smoothstep(Math.min(u * 10, (1 - u) * 10));
-          // Smooth, rounded dirt braking bumps (1.1m-2.0m natural wave)
+          // Dedicated proving ground wave: smooth rounded ripples that clearly exercise suspension
           const ripple =
-            Math.sin(x * 0.054) * 3.6 +
-            Math.sin(x * 0.036 + 1.3) * 2.3 +
-            Math.cos(x * 0.023) * 1.7;
+            Math.sin(x * 0.046) * 2.4 +
+            Math.sin(x * 0.031 + 1.3) * 1.6 +
+            Math.cos(x * 0.019) * 1.1;
           y += ripple * env * f.amp;
         } else if (f.type === 'rocks' && x > f.x0 && x < f.x1) {
           y -= evalRockGardenHeight(f, x);
@@ -636,11 +636,11 @@ function getDirtHeight(x) {
           const landH = Math.round(Math.min(135, f.depth * 0.46));
           y -= (1 - smoothstep(u)) * landH;
         }
-      } else if (f.type === 'drop' && x > f.x0 + (f.x1 - f.x0) * 0.45 && x <= f.x1 + 1050) {
-        // Real cliff drop: hillside dives sharply under the elevated timber lip into a long smooth downhill catch!
-        const plungeStart = f.x0 + (f.x1 - f.x0) * 0.45;
-        const plungeEnd = f.x1 + 140;
-        const dropH = f.depth * 0.56;
+      } else if (f.type === 'drop' && x > f.x0 + (f.x1 - f.x0) * 0.30 && x <= f.x1 + 1050) {
+        // Real cliff drop: hillside dives sharply under the flat timber launch deck into a long smooth downhill catch!
+        const plungeStart = f.x0 + (f.x1 - f.x0) * 0.30;
+        const plungeEnd = f.x1 + 160;
+        const dropH = f.depth * 0.85;
         if (x < plungeEnd) {
           const u = (x - plungeStart) / Math.max(1, plungeEnd - plungeStart);
           y += smoothstep(u) * dropH;
@@ -654,13 +654,13 @@ function getDirtHeight(x) {
         const env = smoothstep(Math.min(1, u / 0.35)) * (1 - smoothstep(Math.max(0, (u - 0.52) / 0.48)));
         y += env * f.depth;
       } else if (f.type === 'chatter' && x > f.x0 && x < f.x1) {
-        // Smooth rounded braking bumps sculpted naturally into the dirt tread
+        // Subtle natural rounded braking bumps sculpted into the dirt tread (~60% gentler)
         const u = (x - f.x0) / (f.x1 - f.x0);
         const env = smoothstep(Math.min(u * 10, (1 - u) * 10));
         const ripple =
-          Math.sin(x * 0.054) * 3.6 +
-          Math.sin(x * 0.036 + 1.3) * 2.3 +
-          Math.cos(x * 0.023) * 1.7;
+          Math.sin(x * 0.038) * 1.45 +
+          Math.sin(x * 0.024 + 1.3) * 0.95 +
+          Math.cos(x * 0.015) * 0.65;
         y += ripple * env * f.amp;
       } else if (f.type === 'rocks' && x > f.x0 && x < f.x1) {
         y -= evalRockGardenHeight(f, x);
@@ -732,12 +732,12 @@ function getWoodSurfaceY(x) {
       return y0 - Math.pow(smoothstep(u), 1.45) * f.height;
     }
     if (f.type === 'drop' && x >= f.x0 && x <= f.x1) {
-      // Elevated timber drop-off platform rising smoothly to launch ledge height over the carved hillside drop!
+      // Real MTB cliff drop: timber deck extends smoothly out from natural trail grade over the plunging cliff!
       const y0 = getDirtHeight(f.x0);
+      const yPrev = getDirtHeight(f.x0 - 40);
+      const entrySlope = Math.max(0.0, Math.min(0.16, (y0 - yPrev) / 40));
       const u = (x - f.x0) / Math.max(1, f.x1 - f.x0);
-      const elev = f.depth * 0.44;
-      const ramp = u < 0.55 ? smoothstep(u / 0.55) : 1.0;
-      return y0 - ramp * elev + (u > 0.55 ? (u - 0.55) * 10 : 0);
+      return y0 + (x - f.x0) * entrySlope * (1 - 0.65 * smoothstep(u));
     }
     if (f.type === 'huckFlat' && x >= f.x0 && x <= f.x1) {
       // Smooth wooden ramp up to an elevated flat launch deck dropping straight to flat ground
@@ -816,7 +816,18 @@ function getTerrainNormal(x, onWood) {
 // 7. 3D-LOOK BACKGROUND, TERRAIN, WOODEN FEATURES & FOREGROUND RENDERERS
 // =========================================================================
 function drawBackground() {
-  const pal = TIME_PALETTES[tuning.timeOfDay] || TIME_PALETTES.afternoon;
+  const basePal = TIME_PALETTES[tuning.timeOfDay] || TIME_PALETTES.afternoon;
+  const isCanyon = (tuning.difficulty === 'black_extreme');
+  const pal = (isCanyon && !basePal.isNight)
+    ? Object.assign({}, basePal, {
+        skyTop: tuning.timeOfDay === 'sunset' ? '#281b48' : tuning.timeOfDay === 'sunrise' ? '#262554' : '#1b4f8a',
+        skyMid: tuning.timeOfDay === 'sunset' ? '#c44a3b' : tuning.timeOfDay === 'sunrise' ? '#c96254' : '#c88962',
+        skyBot: tuning.timeOfDay === 'sunset' ? '#f59b4c' : tuning.timeOfDay === 'sunrise' ? '#f0a868' : '#e5b384',
+        farMtn: '#9c4e32',
+        midMtn: '#733520',
+        trees: '#5e6b54'
+      })
+    : basePal;
   const useGL = (typeof WebGLRenderer !== 'undefined') && WebGLRenderer.active;
 
   if (useGL) {
@@ -967,8 +978,13 @@ function drawBackground() {
     }
   }
 
-  // Far misty PNW mountains with smooth 3D sunlit/shadow ridge shading & subtle snow caps
-  const farH = (wx) => viewH * 0.48 + Math.sin(wx * 0.0022) * 85 + Math.cos(wx * 0.005) * 42;
+  // Far misty PNW mountains OR flat-topped Utah red-rock mesas
+  const farH = isCanyon
+    ? (wx) => {
+        const w = Math.sin(wx * 0.0024) * 0.55 + Math.cos(wx * 0.0052 + 0.7) * 0.45;
+        return viewH * 0.52 - Math.min(0.62, Math.max(-0.55, w * 1.35)) * 105;
+      }
+    : (wx) => viewH * 0.48 + Math.sin(wx * 0.0022) * 85 + Math.cos(wx * 0.005) * 42;
   ctx.fillStyle = pal.farMtn;
   ctx.beginPath();
   ctx.moveTo(0, viewH);
@@ -1119,7 +1135,7 @@ function drawTerrain() {
   }
   ctx.lineTo(endX, getDirtHeight(endX) + 12);
   ctx.closePath();
-  ctx.fillStyle = tuning.difficulty === 'aline' ? '#523a22' : '#2d3b18';
+  ctx.fillStyle = isCanyon ? '#7c361d' : (tuning.difficulty === 'aline' ? '#523a22' : '#2d3b18');
   ctx.fill();
 
   // Main foreground dirt cut-away silhouette
@@ -1135,10 +1151,17 @@ function drawTerrain() {
 
   traceDirtPath();
   const dirtGrad = ctx.createLinearGradient(0, camera.y + visH * 0.38, 0, camera.y + visH + 220);
-  dirtGrad.addColorStop(0, '#5a361d');
-  dirtGrad.addColorStop(0.14, '#442815');
-  dirtGrad.addColorStop(0.35, '#2a180d');
-  dirtGrad.addColorStop(1, '#100905');
+  if (isCanyon) {
+    dirtGrad.addColorStop(0, '#a84b2a');
+    dirtGrad.addColorStop(0.14, '#87381f');
+    dirtGrad.addColorStop(0.35, '#592313');
+    dirtGrad.addColorStop(1, '#290f08');
+  } else {
+    dirtGrad.addColorStop(0, '#5a361d');
+    dirtGrad.addColorStop(0.14, '#442815');
+    dirtGrad.addColorStop(0.35, '#2a180d');
+    dirtGrad.addColorStop(1, '#100905');
+  }
   ctx.fillStyle = dirtGrad;
   ctx.fill();
 
@@ -1200,7 +1223,7 @@ function drawTerrain() {
     else ctx.lineTo(x, y + 2);
   }
   ctx.lineWidth = 13;
-  ctx.strokeStyle = tuning.difficulty === 'aline' ? '#563c22' : '#3a4a1b';
+  ctx.strokeStyle = isCanyon ? '#7d341c' : (tuning.difficulty === 'aline' ? '#563c22' : '#3a4a1b');
   ctx.stroke();
 
   // Sunlit riding tread top edge
@@ -1211,7 +1234,7 @@ function drawTerrain() {
     else ctx.lineTo(x, y);
   }
   ctx.lineWidth = 5;
-  ctx.strokeStyle = tuning.difficulty === 'aline' ? '#b88a56' : '#8c5a2b';
+  ctx.strokeStyle = isCanyon ? '#d98450' : (tuning.difficulty === 'aline' ? '#b88a56' : '#8c5a2b');
   ctx.stroke();
 
   // Deterministic grass tufts & small trailside pebbles along the edge
@@ -1271,10 +1294,16 @@ function drawTerrain() {
           ctx.ellipse((s.x0 + s.x1) * 0.5 + 2, Math.max(yBL, yBR) + 4, (s.x1 - s.x0) * 0.52, 7.5, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          // Blocky square-cut granite slab body extending down into dirt bed
-          const topCol = s.tone === 0 ? '#a8a29e' : s.tone === 1 ? '#94a3b8' : '#b8b2a6';
-          const frontCol = s.tone === 0 ? '#57534e' : s.tone === 1 ? '#475569' : '#6b655c';
-          const darkFace = s.tone === 0 ? '#292524' : s.tone === 1 ? '#1e293b' : '#332f2b';
+          // Blocky square-cut granite (or sandstone in Canyons) slab body extending down into dirt bed
+          const topCol = isCanyon
+            ? (s.tone === 0 ? '#d27848' : s.tone === 1 ? '#be6235' : '#de8f5c')
+            : (s.tone === 0 ? '#a8a29e' : s.tone === 1 ? '#94a3b8' : '#b8b2a6');
+          const frontCol = isCanyon
+            ? (s.tone === 0 ? '#8c3c22' : s.tone === 1 ? '#752f1b' : '#9c492a')
+            : (s.tone === 0 ? '#57534e' : s.tone === 1 ? '#475569' : '#6b655c');
+          const darkFace = isCanyon
+            ? (s.tone === 0 ? '#4d1f11' : s.tone === 1 ? '#3e180d' : '#592516')
+            : (s.tone === 0 ? '#292524' : s.tone === 1 ? '#1e293b' : '#332f2b');
 
           ctx.fillStyle = frontCol;
           ctx.beginPath();

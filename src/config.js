@@ -80,9 +80,20 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v2.9.0';
+const GAME_VERSION = 'v3.0.0';
 
 const GAME_CHANGELOG = [
+  {
+    version: 'v3.0.0',
+    title: 'Red-Rock Canyons Map, Major 3D Graphics Overhaul & Stunt Bike Extreme Suspension',
+    tag: 'Major',
+    items: [
+      "Moved ◆◆ Devil's Spine into a brand-new Utah Red-Rock Canyons biome with stratified sandstone mesas, towering canyon walls, spires, hoodoos, terracotta trails, warm desert skies, and sagebrush/yucca flora.",
+      'Major 3D graphics & trail realism overhaul: 512px procedural packed-loam & stratified sandstone textures, desaturated photorealistic PNW conifers, staggered natural boulder rock gardens, fixed earthy 3D dirt particles, 2048px shadows, and enhanced ACES filmic grading.',
+      'Reworked suspension to feel like Stunt Bike Extreme: ultra-smooth critically/over-damped oil-piston feel, zero pogo bounce, supple small-bump melt, planted traction, and level cliff drop-offs without involuntary backflips.',
+      'Toned down trail chatter by ~60% across all regular trails into subtle, natural rounded singletrack ripples.'
+    ]
+  },
   {
     version: 'v2.9.0',
     title: 'Rideable Rock Gardens, Traction Suspension, Real Drops/Gaps & Ground Chatter',
@@ -1089,7 +1100,7 @@ const DIFF_CONFIG = {
   green: {
     label: '● Mossy Meadow',
     grade: 0.055,
-    chatterAmp: 0.55,
+    chatterAmp: 0.35,
     rockAmp: 0.0,
     kickerH: 64,
     gapWidth: 0,
@@ -1099,7 +1110,7 @@ const DIFF_CONFIG = {
   blue: {
     label: '■ Pine Ridge',
     grade: 0.082,
-    chatterAmp: 1.0,
+    chatterAmp: 0.55,
     rockAmp: 0.9,
     kickerH: 112,
     gapWidth: 260,
@@ -1109,7 +1120,7 @@ const DIFF_CONFIG = {
   black: {
     label: '◆ Granite Gorge',
     grade: 0.115,
-    chatterAmp: 1.3,
+    chatterAmp: 0.72,
     rockAmp: 1.3,
     kickerH: 150,
     gapWidth: 350,
@@ -1119,17 +1130,17 @@ const DIFF_CONFIG = {
   black_extreme: {
     label: "◆◆ Devil's Spine",
     grade: 0.140,
-    chatterAmp: 1.15,
+    chatterAmp: 0.62,
     rockAmp: 1.18,
-    kickerH: 170,
-    gapWidth: 370,
-    gapDepth: 255,
+    kickerH: 155,
+    gapWidth: 420,
+    gapDepth: 265,
     dropDepth: 245
   },
   aline: {
     label: '◆ Whistler A-Line',
     grade: 0.092,
-    chatterAmp: 0.85,
+    chatterAmp: 0.45,
     rockAmp: 0.0,
     kickerH: 175,
     gapWidth: 340,
@@ -1139,7 +1150,7 @@ const DIFF_CONFIG = {
   dhpark: {
     label: '■ Timberline Park',
     grade: 0.095,
-    chatterAmp: 1.15,
+    chatterAmp: 0.60,
     rockAmp: 1.15,
     kickerH: 155,
     gapWidth: 320,
@@ -1149,7 +1160,7 @@ const DIFF_CONFIG = {
   test_chatter: {
     label: '🧪 Test: Trail Chatter',
     grade: 0.0,
-    chatterAmp: 1.25,
+    chatterAmp: 1.35,
     rockAmp: 0.0,
     kickerH: 0,
     gapWidth: 0,

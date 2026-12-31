@@ -59,6 +59,7 @@ const Scene3DAdapter = {
   sectionCache: new Map(),
   worldGroup: null,
   mountainGroup: null,
+  canyonMountainGroup: null,
   particleMesh: null,
   particleMax: 240,
   _dummy: null,
@@ -233,6 +234,131 @@ const Scene3DAdapter = {
     } catch (_e) {
       scene.environment = null;
     }
+  },
+
+  _makeDirtTexture() {
+    const sz = 512;
+    const c = document.createElement('canvas');
+    c.width = sz; c.height = sz;
+    const g = c.getContext('2d');
+    const img = g.createImageData(sz, sz);
+    const d = img.data;
+    for (let y = 0; y < sz; y++) {
+      // Subtle longitudinal tire-rut & soil flow streaking
+      const rut = Math.sin(y * 0.085) * 6 + Math.cos(y * 0.21) * 4;
+      for (let x = 0; x < sz; x++) {
+        const idx = (y * sz + x) * 4;
+        const coarse = Math.sin(x * 0.045 + y * 0.025) * 10 + Math.cos(x * 0.021 - y * 0.052) * 8;
+        const med = Math.sin(x * 0.19 + y * 0.11) * 9 + Math.cos(x * 0.09 - y * 0.24) * 7;
+        const fine = (Math.random() - 0.5) * 28;
+        const v = Math.max(115, Math.min(255, 224 + coarse + med + fine + rut));
+        d[idx]     = v;
+        d[idx + 1] = Math.max(105, Math.min(255, v * 0.97));
+        d[idx + 2] = Math.max(95, Math.min(255, v * 0.92));
+        d[idx + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    // Scattered damp organic specks, fine pebbles & soil clods
+    for (let i = 0; i < 480; i++) {
+      const px = Math.random() * sz, py = Math.random() * sz;
+      const pr = 1.2 + Math.random() * 5.2;
+      g.fillStyle = Math.random() > 0.42 ? 'rgba(28,20,14,0.24)' : 'rgba(245,235,218,0.18)';
+      g.beginPath(); g.ellipse(px, py, pr, pr * (0.45 + Math.random() * 0.4), Math.random() * 3.14, 0, Math.PI * 2); g.fill();
+    }
+    // Fine longitudinal tire tread & root scratches
+    g.strokeStyle = 'rgba(42,28,16,0.14)';
+    for (let i = 0; i < 55; i++) {
+      const sy = Math.random() * sz;
+      g.lineWidth = 1 + Math.random() * 2.2;
+      g.beginPath();
+      g.moveTo(0, sy);
+      g.bezierCurveTo(sz * 0.33, sy + (Math.random() - 0.5) * 14, sz * 0.66, sy + (Math.random() - 0.5) * 14, sz, sy);
+      g.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 1);
+    return tex;
+  },
+
+  _makeDirtBumpTexture() {
+    const sz = 512;
+    const c = document.createElement('canvas');
+    c.width = sz; c.height = sz;
+    const g = c.getContext('2d');
+    const img = g.createImageData(sz, sz);
+    const d = img.data;
+    for (let y = 0; y < sz; y++) {
+      for (let x = 0; x < sz; x++) {
+        const idx = (y * sz + x) * 4;
+        const n = Math.sin(x * 0.09 + y * 0.05) * 20 + Math.cos(x * 0.19 - y * 0.15) * 16 + (Math.random() - 0.5) * 46;
+        const v = Math.max(0, Math.min(255, 128 + n));
+        d[idx] = d[idx + 1] = d[idx + 2] = v;
+        d[idx + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    for (let i = 0; i < 360; i++) {
+      const px = Math.random() * sz, py = Math.random() * sz;
+      const pr = 1.5 + Math.random() * 5.8;
+      g.fillStyle = Math.random() > 0.5 ? 'rgba(240,240,240,0.34)' : 'rgba(25,25,25,0.36)';
+      g.beginPath(); g.ellipse(px, py, pr, pr * 0.65, Math.random() * 3, 0, Math.PI * 2); g.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 1);
+    return tex;
+  },
+
+  _makeSandstoneTexture() {
+    const sz = 512;
+    const c = document.createElement('canvas');
+    c.width = sz; c.height = sz;
+    const g = c.getContext('2d');
+    const img = g.createImageData(sz, sz);
+    const d = img.data;
+    for (let y = 0; y < sz; y++) {
+      // Sedimentary horizontal Utah Navajo sandstone bands
+      const strata =
+        Math.sin(y * 0.055) * 24 +
+        Math.sin(y * 0.17 + 0.9) * 14 +
+        Math.cos(y * 0.39) * 8;
+      for (let x = 0; x < sz; x++) {
+        const idx = (y * sz + x) * 4;
+        const warp = Math.sin(x * 0.025 + y * 0.03) * 9;
+        const grain = (Math.random() - 0.5) * 22 + Math.sin(x * 0.12 + warp) * 7;
+        const v = Math.max(90, Math.min(255, 205 + strata + grain));
+        d[idx]     = Math.min(255, v * 1.05);
+        d[idx + 1] = Math.max(70, Math.min(255, v * 0.88 + Math.sin(y * 0.11) * 12));
+        d[idx + 2] = Math.max(55, Math.min(255, v * 0.72));
+        d[idx + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    // Horizontal weathering fissures & vertical rock fractures
+    for (let i = 0; i < 28; i++) {
+      const fy = Math.random() * sz;
+      g.strokeStyle = Math.random() > 0.35 ? 'rgba(55,20,10,0.28)' : 'rgba(255,220,185,0.16)';
+      g.lineWidth = 1.5 + Math.random() * 4.5;
+      g.beginPath();
+      g.moveTo(0, fy);
+      g.bezierCurveTo(sz * 0.33, fy + (Math.random() - 0.5) * 10, sz * 0.66, fy + (Math.random() - 0.5) * 10, sz, fy);
+      g.stroke();
+    }
+    for (let i = 0; i < 40; i++) {
+      const fx = Math.random() * sz, fy = Math.random() * sz;
+      g.strokeStyle = 'rgba(35,12,6,0.26)';
+      g.lineWidth = 1.2 + Math.random() * 2.0;
+      g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + (Math.random() - 0.5) * 12, fy + 24 + Math.random() * 68); g.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(0.65, 0.65);
+    return tex;
   },
 
   _makeNoiseTexture(baseRgb, grainAmp, streakX, pebbleCount, repX = 4, repY = 4) {
@@ -424,10 +550,11 @@ const Scene3DAdapter = {
       // Procedural sky-to-forest PMREM environment reflection map (carbon, Kashima, rotors & aluminum!)
       this._initEnvironmentMap(r, scene);
 
-      // Procedural textures & rich PNW materials + bumpMaps
-      const dirtTex = this._makeNoiseTexture([232, 222, 206], 30, false, 85, 1, 1);
-      const dirtBump = this._makeNoiseTexture([128, 128, 128], 46, false, 90, 1, 1);
+      // Procedural 512px textures & realistic desaturated PNW + Utah Red-Rock Canyon materials
+      const dirtTex = this._makeDirtTexture();
+      const dirtBump = this._makeDirtBumpTexture();
       const woodTex = this._makeWoodPlankTexture();
+      const sandstoneTex = this._makeSandstoneTexture();
       const rockTex = this._makeNoiseTexture([154, 150, 144], 24, false, 36, 0.42, 0.42);
       const rockBump = this._makeNoiseTexture([128, 128, 128], 38, false, 44, 0.42, 0.42);
       const barkTex = this._makeBarkTexture();
@@ -450,27 +577,34 @@ const Scene3DAdapter = {
       this._matCache = {
         dirtTex,
         dirtBump,
-        wood: new THREE.MeshStandardMaterial({ map: woodTex, color: 0xd9bfa0, roughness: 0.88, metalness: 0.04 }),
-        woodDark: new THREE.MeshStandardMaterial({ map: barkTex, color: 0x5c3c24, roughness: 0.92, metalness: 0.03 }),
-        rockA: new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockBump, bumpScale: 0.065, color: 0xa8a29e, roughness: 0.92, metalness: 0.06, flatShading: true }),
-        rockB: new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockBump, bumpScale: 0.065, color: 0x7c8694, roughness: 0.90, metalness: 0.08, flatShading: true }),
-        moss: new THREE.MeshStandardMaterial({ color: 0x2f5420, roughness: 0.95, metalness: 0.02 }),
-        root: new THREE.MeshStandardMaterial({ map: barkTex, color: 0x6b3e1f, roughness: 0.94, metalness: 0.02 }),
-        trunk: new THREE.MeshStandardMaterial({ map: barkTex, bumpMap: barkTex, bumpScale: 0.07, color: 0x80604a, roughness: 0.95, metalness: 0.02 }),
-        stumpTop: new THREE.MeshStandardMaterial({ map: stumpTopTex, roughness: 0.88, metalness: 0.02 }),
-        pineDark: attachWindSway(new THREE.MeshStandardMaterial({ map: needleTex, color: 0x759980, roughness: 0.92, metalness: 0.02, flatShading: true })),
-        pineMid: attachWindSway(new THREE.MeshStandardMaterial({ map: needleTex, color: 0x99bfa2, roughness: 0.90, metalness: 0.02, flatShading: true })),
-        pineLight: attachWindSway(new THREE.MeshStandardMaterial({ map: needleTex, color: 0xb6d6b4, roughness: 0.88, metalness: 0.02, flatShading: true })),
-        fgPine: attachWindSway(new THREE.MeshStandardMaterial({ map: needleTex, color: 0x5c8068, roughness: 0.92, transparent: true, opacity: 0.45, flatShading: true })),
-        flowerCream: new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.82 }),
-        flowerGold: new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.80 }),
-        flowerLav: new THREE.MeshStandardMaterial({ color: 0xc4b5fd, roughness: 0.84 }),
+        wood: new THREE.MeshStandardMaterial({ map: woodTex, color: 0xb89672, roughness: 0.90, metalness: 0.03 }),
+        woodDark: new THREE.MeshStandardMaterial({ map: barkTex, color: 0x4d321e, roughness: 0.94, metalness: 0.02 }),
+        canyonWood: new THREE.MeshStandardMaterial({ map: woodTex, color: 0xc4a684, roughness: 0.92, metalness: 0.02 }),
+        rockA: new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockBump, bumpScale: 0.075, color: 0x82817e, roughness: 0.93, metalness: 0.05, flatShading: true }),
+        rockB: new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockBump, bumpScale: 0.075, color: 0x626b75, roughness: 0.91, metalness: 0.07, flatShading: true }),
+        canyonRed: new THREE.MeshStandardMaterial({ map: sandstoneTex, bumpMap: rockBump, bumpScale: 0.085, color: 0xb24a2b, roughness: 0.94, metalness: 0.02, flatShading: true }),
+        canyonOchre: new THREE.MeshStandardMaterial({ map: sandstoneTex, bumpMap: rockBump, bumpScale: 0.080, color: 0xcf723e, roughness: 0.92, metalness: 0.02, flatShading: true }),
+        canyonDark: new THREE.MeshStandardMaterial({ map: sandstoneTex, bumpMap: rockBump, bumpScale: 0.090, color: 0x6e2c1b, roughness: 0.95, metalness: 0.02, flatShading: true }),
+        sageA: new THREE.MeshStandardMaterial({ color: 0x687860, roughness: 0.95, metalness: 0.01, flatShading: true }),
+        sageB: new THREE.MeshStandardMaterial({ color: 0x7c8256, roughness: 0.94, metalness: 0.01, flatShading: true }),
+        yuccaMat: new THREE.MeshStandardMaterial({ color: 0x4d6b47, roughness: 0.86, metalness: 0.02, side: THREE.DoubleSide }),
+        moss: new THREE.MeshStandardMaterial({ color: 0x2c4a1e, roughness: 0.96, metalness: 0.01 }),
+        root: new THREE.MeshStandardMaterial({ map: barkTex, color: 0x57341b, roughness: 0.95, metalness: 0.02 }),
+        trunk: new THREE.MeshStandardMaterial({ map: barkTex, bumpMap: barkTex, bumpScale: 0.08, color: 0x5c4332, roughness: 0.96, metalness: 0.01 }),
+        stumpTop: new THREE.MeshStandardMaterial({ map: stumpTopTex, roughness: 0.90, metalness: 0.02 }),
+        pineDark: attachWindSway(new THREE.MeshStandardMaterial({ map: needleTex, color: 0x2d4732, roughness: 0.93, metalness: 0.01, flatShading: true })),
+        pineMid: attachWindSway(new THREE.MeshStandardMaterial({ map: needleTex, color: 0x3e5c3f, roughness: 0.91, metalness: 0.01, flatShading: true })),
+        pineLight: attachWindSway(new THREE.MeshStandardMaterial({ map: needleTex, color: 0x52724d, roughness: 0.89, metalness: 0.01, flatShading: true })),
+        fgPine: attachWindSway(new THREE.MeshStandardMaterial({ map: needleTex, color: 0x28402c, roughness: 0.93, transparent: true, opacity: 0.42, flatShading: true })),
+        flowerCream: new THREE.MeshStandardMaterial({ color: 0xe7dfc6, roughness: 0.85 }),
+        flowerGold: new THREE.MeshStandardMaterial({ color: 0xd9a124, roughness: 0.83 }),
+        flowerLav: new THREE.MeshStandardMaterial({ color: 0xa091c8, roughness: 0.86 }),
         metalPost: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.78 }),
         mtnFar: new THREE.MeshStandardMaterial({ color: 0x2c475e, roughness: 0.96, metalness: 0.02, flatShading: true }),
         mtnNear: new THREE.MeshStandardMaterial({ color: 0x1e363c, roughness: 0.95, metalness: 0.02, flatShading: true })
       };
 
-      // Initialize lightweight GLSL Post-Processing Compositor (Soft Bloom + Natural PNW Grade + Vignette)
+      // Initialize lightweight GLSL Post-Processing Compositor (Subtle Bloom + Filmic S-Curve Contrast + Warmth + Vignette)
       try {
         const w = Math.max(2, window.innerWidth), h = Math.max(2, window.innerHeight);
         this._postRT = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
@@ -493,16 +627,19 @@ const Scene3DAdapter = {
               vec3 base = texture2D(tDiffuse, vUv).rgb;
               vec2 tx = 1.8 / max(vec2(1.0), uRes);
               vec3 bSum = vec3(0.0);
-              bSum += max(vec3(0.0), texture2D(tDiffuse, vUv + vec2( tx.x, 0.0)).rgb - 0.78);
-              bSum += max(vec3(0.0), texture2D(tDiffuse, vUv + vec2(-tx.x, 0.0)).rgb - 0.78);
-              bSum += max(vec3(0.0), texture2D(tDiffuse, vUv + vec2(0.0,  tx.y)).rgb - 0.78);
-              bSum += max(vec3(0.0), texture2D(tDiffuse, vUv + vec2(0.0, -tx.y)).rgb - 0.78);
-              vec3 col = base + bSum * 0.16;
-              col = mix(col, col * vec3(1.04, 1.01, 0.96), 0.25);
-              col *= mix(vec3(1.0), vec3(1.08, 0.98, 0.87), max(0.0, uWarmth));
-              col *= uExposure;
-              float vig = smoothstep(0.98, 0.36, length(vUv - 0.5) * 1.12);
-              col *= mix(0.86, 1.0, vig);
+              bSum += max(vec3(0.0), texture2D(tDiffuse, vUv + vec2( tx.x, 0.0)).rgb - 0.84);
+              bSum += max(vec3(0.0), texture2D(tDiffuse, vUv + vec2(-tx.x, 0.0)).rgb - 0.84);
+              bSum += max(vec3(0.0), texture2D(tDiffuse, vUv + vec2(0.0,  tx.y)).rgb - 0.84);
+              bSum += max(vec3(0.0), texture2D(tDiffuse, vUv + vec2(0.0, -tx.y)).rgb - 0.84);
+              vec3 col = base + bSum * 0.13;
+              col = clamp(col * uExposure, 0.0, 1.0);
+              // Gentle filmic S-curve contrast + crisp sunlit highlight / cool shadow depth
+              vec3 scurve = col * col * (3.0 - 2.0 * col);
+              col = mix(col, scurve, 0.16);
+              col = mix(col, col * vec3(1.03, 1.005, 0.96), 0.28);
+              col *= mix(vec3(1.0), vec3(1.09, 0.98, 0.85), max(0.0, uWarmth));
+              float vig = smoothstep(1.02, 0.34, length(vUv - 0.5) * 1.12);
+              col *= mix(0.84, 1.0, vig);
               gl_FragColor = vec4(col, 1.0);
             }
           `
@@ -594,14 +731,31 @@ const Scene3DAdapter = {
       scene.add(mtnGrp);
       this.mountainGroup = mtnGrp;
 
+      // Dedicated Utah Red-Rock Stratified Mesa & Butte Canyon Range (for ◆◆ Devil's Spine)
+      const canyonMistTex = this._makeMistTexture('rgba(217,155,108,');
+      const canyonGrp = new THREE.Group();
+      canyonGrp.add(this._buildCanyonRange(360, 180, -98, -38.0, 72.0, 1.9, 0));
+      canyonGrp.add(this._buildMistBand(360, 28, -76, 2.5, 0.24, canyonMistTex));
+      canyonGrp.add(this._buildCanyonRange(360, 180, -64, -34.0, 54.0, 5.1, 1));
+      canyonGrp.add(this._buildMistBand(360, 20, -47, -0.5, 0.18, canyonMistTex));
+      canyonGrp.add(this._buildCanyonRange(360, 180, -34, -28.0, 38.0, 8.9, 2));
+      canyonGrp.visible = false;
+      scene.add(canyonGrp);
+      this.canyonMountainGroup = canyonGrp;
+
       this.worldGroup = new THREE.Group();
       scene.add(this.worldGroup);
 
-      // Instanced 3D particle pool (frustumCulled = false!)
-      const pGeo = new THREE.DodecahedronGeometry(0.055, 0);
-      const pMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+      // Instanced 3D dirt particle pool (pre-seed instanceColor so Three.js r128 compiles USE_INSTANCING_COLOR!)
+      const pGeo = new THREE.DodecahedronGeometry(0.042, 0);
+      const pMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, metalness: 0.0 });
       const pMesh = new THREE.InstancedMesh(pGeo, pMat, this.particleMax);
       pMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      const initCol = new THREE.Color(0x5c3d22);
+      for (let i = 0; i < this.particleMax; i++) {
+        pMesh.setColorAt(i, initCol);
+      }
+      if (pMesh.instanceColor) pMesh.instanceColor.needsUpdate = true;
       pMesh.frustumCulled = false;
       pMesh.count = 0;
       scene.add(pMesh);
@@ -655,7 +809,7 @@ const Scene3DAdapter = {
       vertexColors: true,
       map: dirtTex,
       bumpMap: dirtBump || null,
-      bumpScale: 0.08,
+      bumpScale: 0.14,
       roughness: 0.94,
       metalness: 0.02,
       side: THREE.DoubleSide
@@ -723,11 +877,16 @@ const Scene3DAdapter = {
     const uv = this.terrainMesh.geometry.attributes.uv.array;
     const S = this.S;
 
+    const isCanyon = (tuning.difficulty === 'black_extreme');
     const pal = (typeof TIME_PALETTES !== 'undefined' && TIME_PALETTES[tuning.timeOfDay]) || { isNight: false };
     const toLin = (r, g, b) => [r * r, g * g, b * b];
-    const rowCols = pal.isNight
-      ? [toLin(0.06, 0.13, 0.10), toLin(0.08, 0.16, 0.11), toLin(0.11, 0.22, 0.14), toLin(0.24, 0.16, 0.10), toLin(0.22, 0.15, 0.09), toLin(0.10, 0.20, 0.12), toLin(0.08, 0.16, 0.10), toLin(0.06, 0.12, 0.08)]
-      : [toLin(0.15, 0.30, 0.17), toLin(0.19, 0.35, 0.18), toLin(0.24, 0.42, 0.20), toLin(0.54, 0.36, 0.20), toLin(0.49, 0.32, 0.18), toLin(0.23, 0.40, 0.18), toLin(0.18, 0.33, 0.15), toLin(0.13, 0.25, 0.12)];
+    const rowCols = isCanyon
+      ? (pal.isNight
+          ? [toLin(0.20, 0.10, 0.07), toLin(0.24, 0.12, 0.08), toLin(0.29, 0.15, 0.09), toLin(0.32, 0.17, 0.10), toLin(0.29, 0.15, 0.09), toLin(0.24, 0.12, 0.08), toLin(0.18, 0.09, 0.06), toLin(0.14, 0.07, 0.05)]
+          : [toLin(0.42, 0.18, 0.10), toLin(0.56, 0.26, 0.14), toLin(0.66, 0.34, 0.18), toLin(0.64, 0.34, 0.18), toLin(0.58, 0.30, 0.16), toLin(0.56, 0.26, 0.14), toLin(0.44, 0.19, 0.10), toLin(0.34, 0.14, 0.08)])
+      : (pal.isNight
+          ? [toLin(0.05, 0.09, 0.06), toLin(0.06, 0.12, 0.07), toLin(0.09, 0.15, 0.09), toLin(0.17, 0.12, 0.08), toLin(0.15, 0.10, 0.07), toLin(0.08, 0.14, 0.08), toLin(0.06, 0.11, 0.06), toLin(0.04, 0.08, 0.05)]
+          : [toLin(0.09, 0.17, 0.09), toLin(0.12, 0.21, 0.11), toLin(0.14, 0.24, 0.12), toLin(0.38, 0.26, 0.16), toLin(0.32, 0.22, 0.13), toLin(0.15, 0.24, 0.11), toLin(0.11, 0.19, 0.09), toLin(0.08, 0.14, 0.07)]);
     const zRows = [-18.5, -6.0, -1.65, -0.82, 0.82, 1.95, 7.5, 20.0];
 
     for (let i = 0; i <= segs; i++) {
@@ -737,10 +896,11 @@ const Scene3DAdapter = {
       const yHill = -hillBaseY * S;
       const yVerge = (ySurf + yHill) * 0.5;
       const xM = wx * S;
-      const undulB = Math.sin(wx * 0.006) * 0.72;
+      const undulB = Math.sin(wx * 0.006) * (isCanyon ? 0.92 : 0.72);
       const undulF = Math.cos(wx * 0.009) * 0.35;
       const uvX = xM * 0.45;
-      const treadShade = 0.94 + Math.sin(wx * 0.07) * 0.06;
+      const patchShade = 0.88 + Math.sin(wx * 0.021) * 0.07 + Math.cos(wx * 0.067) * 0.05;
+      const strataShade = isCanyon ? (0.90 + 0.12 * Math.sin(yHill * 2.2 + wx * 0.008)) : 1.0;
 
       const baseV = i * rows;
       for (let r = 0; r < rows; r++) {
@@ -758,7 +918,7 @@ const Scene3DAdapter = {
         pos[idx + 2] = zRows[r];
         uv[vIdx * 2] = uvX;
         uv[vIdx * 2 + 1] = r * 0.45;
-        const sh = (r === 2 || r === 3) ? treadShade : 1.0;
+        const sh = (r === 3 || r === 4) ? patchShade : (isCanyon ? strataShade : (0.96 + Math.sin(wx * 0.03 + r) * 0.04));
         const rc = rowCols[r];
         col[idx] = rc[0] * sh;
         col[idx + 1] = rc[1] * sh;
@@ -825,27 +985,90 @@ const Scene3DAdapter = {
     return geo;
   },
 
-  _makeMistTexture() {
+  _makeMistTexture(prefix = 'rgba(220,235,248,') {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 128;
     const g = c.getContext('2d');
     const grad = g.createLinearGradient(0, 0, 0, 128);
-    grad.addColorStop(0.0, 'rgba(220,235,248,0)');
-    grad.addColorStop(0.45, 'rgba(220,235,248,0.68)');
-    grad.addColorStop(0.75, 'rgba(205,224,240,0.45)');
-    grad.addColorStop(1.0, 'rgba(205,224,240,0)');
+    grad.addColorStop(0.0, prefix + '0)');
+    grad.addColorStop(0.45, prefix + '0.68)');
+    grad.addColorStop(0.75, prefix + '0.42)');
+    grad.addColorStop(1.0, prefix + '0)');
     g.fillStyle = grad;
     g.fillRect(0, 0, 256, 128);
-    const tex = new THREE.CanvasTexture(c);
-    return tex;
+    return new THREE.CanvasTexture(c);
   },
 
-  _buildMistBand(widthM, heightM, zDepth, yOffset, opacity = 0.28) {
+  _buildMistBand(widthM, heightM, zDepth, yOffset, opacity = 0.28, customTex = null) {
     const mat = new THREE.MeshBasicMaterial({
-      map: this._mistTex, transparent: true, opacity, depthWrite: false, fog: false
+      map: customTex || this._mistTex, transparent: true, opacity, depthWrite: false, fog: false
     });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(widthM, heightM), mat);
     m.position.set(0, yOffset, zDepth);
+    m.frustumCulled = false;
+    return m;
+  },
+
+  _buildCanyonRange(widthM, segs, zDepth, baseY, peakAmp, seed, tier) {
+    // Periodic 110m Utah Red-Rock stratified flat-topped mesas, sheer cliffs & canyon notches!
+    const W = (Math.PI * 2) / 110;
+    const evalMesa = (xM) => {
+      const m1 = 0.5 + 0.5 * Math.sin(xM * W * 1.0 + seed * 1.3);
+      const m2 = 0.5 + 0.5 * Math.cos(xM * W * 2.0 + seed * 2.1 + 0.5);
+      const m3 = 0.5 + 0.5 * Math.sin(xM * W * 4.0 + seed * 3.4);
+      const raw = m1 * 0.48 + m2 * 0.34 + m3 * 0.18;
+      // Sculpt crisp canyon notches & flat-topped plateau mesas
+      const mesa = raw > 0.62 ? 0.88 : raw > 0.40 ? (0.40 + (raw - 0.40) * 2.18) : raw * 0.72;
+      return Math.max(2.5, (0.20 + Math.min(0.88, mesa)) * peakAmp * 0.86);
+    };
+
+    const rows = 12;
+    const verts = new Float32Array((segs + 1) * rows * 3);
+    const cols = new Float32Array((segs + 1) * rows * 3);
+    const indices = [];
+    const toLin = (r, g, b) => [r * r, g * g, b * b];
+
+    for (let i = 0; i <= segs; i++) {
+      const xM = -widthM * 0.5 + (i / segs) * widthM;
+      const hPeak = evalMesa(xM);
+      for (let r = 0; r < rows; r++) {
+        const f = r / (rows - 1);
+        // Stepped cliff wall terrace profile (talus apron -> vertical cliff -> narrow bench -> flat mesa cap)
+        const hFrac = f < 0.25 ? f * 0.95 : f < 0.60 ? (0.2375 + (f - 0.25) * 1.55) : f < 0.78 ? (0.78 + (f - 0.60) * 0.25) : Math.min(1.0, 0.825 + (f - 0.78) * 0.80);
+        const zOff = (1 - f) * (tier === 0 ? 18 : tier === 1 ? 13 : 9) + (f > 0.55 && f < 0.72 ? -1.4 : 0);
+        const y = baseY + hFrac * hPeak;
+        const vIdx = (i * rows + r) * 3;
+        verts[vIdx] = xM;
+        verts[vIdx + 1] = y;
+        verts[vIdx + 2] = zDepth + zOff;
+
+        // Horizontal sedimentary Navajo sandstone strata bands!
+        const band = Math.sin(y * 0.72 + Math.sin(xM * 0.04) * 1.4);
+        const depthFade = tier === 0 ? 0.82 : tier === 1 ? 0.94 : 1.05;
+        let col;
+        if (f > 0.92) col = toLin(0.46 * depthFade, 0.19 * depthFade, 0.11 * depthFade); // dark ironstone caprock
+        else if (band > 0.52) col = toLin(0.82 * depthFade, 0.52 * depthFade, 0.30 * depthFade); // pale ochre sandstone
+        else if (band > 0.0) col = toLin(0.72 * depthFade, 0.34 * depthFade, 0.19 * depthFade); // Navajo terracotta
+        else if (band > -0.52) col = toLin(0.56 * depthFade, 0.24 * depthFade, 0.14 * depthFade); // burnt sienna
+        else col = toLin(0.42 * depthFade, 0.18 * depthFade, 0.11 * depthFade); // deep ironstone band
+        cols[vIdx] = col[0]; cols[vIdx + 1] = col[1]; cols[vIdx + 2] = col[2];
+      }
+    }
+    for (let i = 0; i < segs; i++) {
+      for (let r = 0; r < rows - 1; r++) {
+        const a = i * rows + r, b = a + 1, c = (i + 1) * rows + r, d = c + 1;
+        indices.push(a, c, b, b, c, d);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.95, metalness: 0.02, flatShading: true
+    });
+    const m = new THREE.Mesh(geo, mat);
     m.frustumCulled = false;
     return m;
   },
@@ -980,12 +1203,14 @@ const Scene3DAdapter = {
     }
   },
 
-  _addWoodDeck3D(batch, x0, x1, withBracing) {
+  _addWoodDeck3D(batch, x0, x1, withBracing, isCanyon = false) {
     const S = this.S;
     const sg = this._sharedGeo;
     const step = 36;
     const deckW = 1.65;
     let prevPost = null;
+    const plankMat = isCanyon ? this._matCache.canyonWood : this._matCache.wood;
+    const postMat = isCanyon ? this._matCache.woodDark : this._matCache.woodDark;
 
     for (let x = x0; x <= x1; x += step) {
       const wy0 = getWoodSurfaceY(x);
@@ -996,29 +1221,77 @@ const Scene3DAdapter = {
       const dx = xB - xA, dy = yB - yA;
       const len = Math.hypot(dx, dy) || 0.1;
       const ang = Math.atan2(dy, dx);
-      batch.push('wPlank', sg.box, this._matCache.wood, true, true,
+      batch.push('wPlank', sg.box, plankMat, true, true,
         (xA + xB) * 0.5, (yA + yB) * 0.5 - 0.045, 0, 0, 0, ang, len + 0.03, 0.09, deckW);
 
-      batch.push('wStr', sg.box, this._matCache.woodDark, false, false,
+      batch.push('wStr', sg.box, postMat, false, false,
         (xA + xB) * 0.5, (yA + yB) * 0.5 - 0.13, -0.72, 0, 0, ang, len + 0.03, 0.12, 0.09);
-      batch.push('wStr', sg.box, this._matCache.woodDark, false, false,
+      batch.push('wStr', sg.box, postMat, false, false,
         (xA + xB) * 0.5, (yA + yB) * 0.5 - 0.13, 0.72, 0, 0, ang, len + 0.03, 0.12, 0.09);
 
       if (Math.floor((x - x0) / step) % 3 === 0 || x + step >= x1) {
         const dyGround = -getDirtHeight(x) * S;
         const postBot = Math.min(dyGround - 0.15, yA - 0.35);
         const postH = Math.max(0.4, (yA - 0.08) - postBot);
-        batch.push('wPost', sg.cyl8, this._matCache.woodDark, true, false,
+        batch.push('wPost', sg.cyl8, postMat, true, false,
           xA, postBot + postH * 0.5, -0.66, 0, 0, 0, 0.134, postH, 0.134);
-        batch.push('wPost', sg.cyl8, this._matCache.woodDark, true, false,
+        batch.push('wPost', sg.cyl8, postMat, true, false,
           xA, postBot + postH * 0.5, 0.66, 0, 0, 0, 0.134, postH, 0.134);
         if (withBracing && prevPost) {
           const pMidY = (postBot + yA + prevPost.bot + prevPost.top) * 0.25;
           const bLen = Math.hypot(xA - prevPost.x, yA - prevPost.bot) * 0.85;
-          batch.push('wStr', sg.box, this._matCache.woodDark, false, false,
+          batch.push('wStr', sg.box, postMat, false, false,
             (xA + prevPost.x) * 0.5, pMidY, 0.66, 0, 0, Math.atan2(yA - prevPost.bot, xA - prevPost.x), bLen, 0.06, 0.06);
         }
         prevPost = { x: xA, top: yA - 0.1, bot: postBot };
+      }
+    }
+  },
+
+  _addCanyonSpire3D(batch, xM, yGroundM, zM, hM, wM, cast = false) {
+    // Solid grounded tapered sandstone plinths/buttes (monotonically shrinking tiers, deeply sunk -1.6m!)
+    const sg = this._sharedGeo;
+    const tiers = 3;
+    const sink = 1.6;
+    const tierMats = [this._matCache.canyonDark, this._matCache.canyonRed, this._matCache.canyonOchre];
+    const tierKeys = ['cDarkB', 'cRedB', 'cOchB'];
+    const scales = [1.0, 0.78, 0.56];
+    const totalH = hM + sink;
+    const segH = (totalH / tiers) * 1.45;
+    let curBot = yGroundM - sink;
+
+    for (let t = 0; t < tiers; t++) {
+      const geo = (t % 2 === 0) ? sg.cyl6 : sg.cyl8;
+      const sx = wM * scales[t] * (0.94 + Math.abs(Math.sin(xM * 1.3 + t)) * 0.24);
+      const sz = wM * scales[t] * (0.76 + Math.abs(Math.cos(xM * 1.7 + t)) * 0.22);
+      const hStep = segH * (t === 0 ? 1.12 : t === 1 ? 1.0 : 0.78);
+      const mk = tierKeys[t] + (cast ? 'C' : 'N');
+      const ox = Math.sin(xM * 1.7 + t * 2.1) * (wM * 0.06);
+      batch.push(mk, geo, tierMats[t], cast, true,
+        xM + ox, curBot + hStep * 0.5, zM,
+        0, xM * 0.35 + t * 0.65, 0,
+        sx, hStep, sz);
+      // Deep overlap by ~0.55 so zero horizontal gaps or floating slabs can ever appear!
+      curBot += hStep * 0.52;
+    }
+  },
+
+  _addDesertFlora3D(batch, xM, yGroundM, zM, scale = 1.0) {
+    const sg = this._sharedGeo;
+    if (Math.abs(Math.round(xM * 13)) % 2 === 0) {
+      // Dusty sagebrush cluster
+      for (let bi = 0; bi < 3; bi++) {
+        const br = (0.20 + (bi === 1 ? 0.08 : 0.02)) * scale;
+        batch.push(bi % 2 === 0 ? 'sageA' : 'sageB', sg.dodeca, bi % 2 === 0 ? this._matCache.sageA : this._matCache.sageB, false, false,
+          xM + (bi - 1) * 0.22 * scale, yGroundM + br * 0.42, zM + (bi === 1 ? 0.08 : -0.05),
+          bi * 0.4, xM + bi, 0, br * 1.35, br * 0.82, br * 1.15);
+      }
+    } else {
+      // Spiky desert agave / yucca rosette using tapered blade geometry
+      for (let fi = 0; fi < 7; fi++) {
+        const yaw = (fi / 7) * Math.PI * 2 + xM;
+        batch.push('yucca', this._fernGeo, this._matCache.yuccaMat, false, false,
+          xM, yGroundM + 0.02, zM, 0.55 + (fi % 2) * 0.35, yaw, 0, 0.72 * scale, 0.88 * scale, 0.72 * scale, 'YXZ');
       }
     }
   },
@@ -1031,105 +1304,164 @@ const Scene3DAdapter = {
     const secLen = getSectionLen();
     const base = secIdx * secLen;
     const feats = getSectionFeatures(secIdx);
+    const isCanyon = (tuning.difficulty === 'black_extreme');
 
-    // Midground PNW Douglas fir / cedar forest (batched into InstancedMesh!)
-    for (let tx = base + 80; tx < base + secLen; tx += 210) {
-      const hash = Math.sin(tx * 0.043 + secIdx * 1.7);
-      const z = -3.2 - Math.abs(Math.cos(tx * 0.021)) * 7.2;
-      const h = 5.0 + Math.abs(Math.sin(tx * 0.017)) * 4.4;
-      const cw = 2.0 + Math.abs(Math.cos(tx * 0.031)) * 1.1;
-      const yG = -getDirtHeight(tx) * S + (z < -2.0 ? (-z - 1.75) * 0.09 : 0);
-      this._addPine3D(batch, (tx + hash * 40) * S, yG, z, h, cw, false);
-    }
-    // Upper-hillside distant tree-line silhouettes
-    for (let tx = base + 60; tx < base + secLen; tx += 330) {
-      const z = -12.0 - Math.abs(Math.sin(tx * 0.013 + secIdx)) * 5.0;
-      const h = 6.2 + Math.abs(Math.cos(tx * 0.023)) * 3.8;
-      const yG = -getDirtHeight(tx) * S + (-z - 1.75) * 0.11;
-      this._addPine3D(batch, tx * S, yG, z, h, 2.6, false);
-    }
-    // PNW sword ferns (ALL fronds batched into just 2 InstancedMesh draw calls!)
-    for (let gx = base + 55; gx < base + secLen; gx += 135) {
-      const isFront = Math.sin(gx * 0.07) > 0;
-      const gz = isFront ? (1.48 + Math.abs(Math.cos(gx * 0.05)) * 2.2) : (-1.45 - Math.abs(Math.sin(gx * 0.06)) * 2.0);
-      const gy = -getDirtHeight(gx) * S - (gz > 0 ? Math.max(0, (gz - 1.2) * 0.14) : -Math.max(0, (-gz - 1.5) * 0.09));
-      const fScale = 0.72 + Math.abs(Math.sin(gx * 0.03)) * 0.38;
-      for (let fi = 0; fi < 6; fi++) {
-        const yaw = (fi / 6) * Math.PI * 2 + (gx * 0.01);
-        batch.push(fi % 2 === 0 ? 'fernA' : 'fernB', this._fernGeo, fi % 2 === 0 ? this._fernMatA : this._fernMatB, false, false,
-          gx * S, gy + 0.01, gz, 1.05 + (fi % 2) * 0.18, yaw, 0, fScale, fScale, fScale, 'YXZ');
+    // Helper: prevent fences, logs, boulders, shrubs & edge trees from ever floating over deep gaps or cliff drops!
+    const isOverChasm = (wx) => {
+      for (let fi = 0; fi < feats.length; fi++) {
+        const f = feats[fi];
+        if (f.type === 'gap' && wx > f.x0 - 80 && wx < f.x1 + 80) return true;
+        if (f.type === 'drop' && wx > f.x0 + 80 && wx < f.x1 + 220) return true;
       }
-    }
-    // Trailside mossy granite boulders, understory shrubs & wildflowers (ALL instanced!)
-    for (let bx = base + 140; bx < base + secLen; bx += 320) {
-      const isBack = Math.cos(bx * 0.031 + secIdx) > -0.35;
-      const bz = isBack ? (-2.2 - Math.abs(Math.sin(bx * 0.019)) * 3.4) : (2.1 + Math.abs(Math.cos(bx * 0.023)) * 1.8);
-      const by = -getDirtHeight(bx) * S + (isBack ? (-bz - 1.75) * 0.09 : -(bz - 1.2) * 0.15);
-      const br = 0.24 + Math.abs(Math.sin(bx * 0.041)) * 0.32;
-      const isA = Math.round(bx) % 2 === 0;
-      batch.push(isA ? 'bRockA' : 'bRockB', sg.dodeca, isA ? this._matCache.rockA : this._matCache.rockB, false, true,
-        bx * S, by + br * 0.18, bz, Math.sin(bx) * 0.3, bx * 0.02, Math.cos(bx) * 0.2, br * 1.35, br * 0.68, br * 1.05);
-      if (isBack && (Math.round(bx) % 3 === 0)) {
-        for (let bi = 0; bi < 3; bi++) {
-          const rLobe = br * (0.95 - bi * 0.14);
-          batch.push(bi % 2 === 0 ? 'bushD' : 'bushM', sg.dodeca, bi % 2 === 0 ? this._matCache.pineDark : this._matCache.pineMid, false, false,
-            bx * S + br * 1.6 + (bi - 1) * br * 0.8, by + br * 0.25 + (bi === 1 ? br * 0.28 : 0), bz - 0.35 + (bi - 1) * 0.12,
-            0, 0, 0, rLobe * 1.25, rLobe * 0.72, rLobe * 1.05);
+      return false;
+    };
+
+    if (isCanyon) {
+      // UTAH RED-ROCK CANYONS: Low trailside outcrops framing open desert sky + distant flat-topped sandstone buttes!
+      for (let tx = base + 140; tx < base + secLen; tx += 520) {
+        if (isOverChasm(tx)) continue;
+        const hash = Math.sin(tx * 0.043 + secIdx * 1.7);
+        const z = -3.8 - Math.abs(Math.cos(tx * 0.021)) * 3.4;
+        const h = 1.1 + Math.abs(Math.sin(tx * 0.017)) * 1.5;
+        const w = 1.5 + Math.abs(Math.cos(tx * 0.031)) * 1.3;
+        const yG = -getDirtHeight(tx) * S + Math.max(0, (-z - 1.75) * 0.09);
+        this._addCanyonSpire3D(batch, (tx + hash * 45) * S, yG, z, h, w, z > -6.5);
+      }
+      // Spaced monumental flat-topped sandstone buttes on distant canyon rim (wide sky windows to show mesas!)
+      for (let tx = base + 220; tx < base + secLen; tx += 1180) {
+        const z = -14.0 - Math.abs(Math.sin(tx * 0.013 + secIdx)) * 5.5;
+        const h = 4.2 + Math.abs(Math.cos(tx * 0.023)) * 3.4;
+        const w = 2.6 + Math.abs(Math.sin(tx * 0.029)) * 1.8;
+        const yG = -getDirtHeight(tx) * S + (-z - 1.75) * 0.10;
+        this._addCanyonSpire3D(batch, tx * S, yG, z, h, w, false);
+      }
+      // Desert sagebrush & yucca rosettes framing the terracotta singletrack
+      for (let gx = base + 65; gx < base + secLen; gx += 175) {
+        if (isOverChasm(gx)) continue;
+        const isFront = Math.sin(gx * 0.07) > 0;
+        const gz = isFront ? (1.58 + Math.abs(Math.cos(gx * 0.05)) * 2.2) : (-1.58 - Math.abs(Math.sin(gx * 0.06)) * 2.2);
+        const gy = -getDirtHeight(gx) * S - (gz > 0 ? Math.max(0, (gz - 1.2) * 0.14) : -Math.max(0, (-gz - 1.5) * 0.09));
+        const sc = 0.78 + Math.abs(Math.sin(gx * 0.03)) * 0.48;
+        this._addDesertFlora3D(batch, gx * S, gy, gz, sc);
+      }
+      // Sandstone talus boulders
+      for (let bx = base + 140; bx < base + secLen; bx += 290) {
+        if (isOverChasm(bx)) continue;
+        const isBack = Math.cos(bx * 0.031 + secIdx) > -0.35;
+        const bz = isBack ? (-2.1 - Math.abs(Math.sin(bx * 0.019)) * 3.4) : (2.1 + Math.abs(Math.cos(bx * 0.023)) * 1.9);
+        const by = -getDirtHeight(bx) * S + (isBack ? (-bz - 1.75) * 0.09 : -(bz - 1.2) * 0.15);
+        const br = 0.28 + Math.abs(Math.sin(bx * 0.041)) * 0.40;
+        const matKey = Math.abs(Math.round(bx)) % 3;
+        const bMat = [this._matCache.canyonRed, this._matCache.canyonOchre, this._matCache.canyonDark][matKey];
+        batch.push('cTal' + matKey, sg.dodeca, bMat, false, true,
+          bx * S, by + br * 0.16, bz, Math.sin(bx) * 0.25, bx * 0.03, Math.cos(bx) * 0.2, br * 1.48, br * 0.72, br * 1.12);
+      }
+    } else {
+      // Midground PNW Douglas fir / cedar forest (batched into InstancedMesh!)
+      for (let tx = base + 80; tx < base + secLen; tx += 210) {
+        if (isOverChasm(tx)) continue;
+        const hash = Math.sin(tx * 0.043 + secIdx * 1.7);
+        const z = -3.2 - Math.abs(Math.cos(tx * 0.021)) * 7.2;
+        const h = 5.0 + Math.abs(Math.sin(tx * 0.017)) * 4.4;
+        const cw = 2.0 + Math.abs(Math.cos(tx * 0.031)) * 1.1;
+        const yG = -getDirtHeight(tx) * S + (z < -2.0 ? (-z - 1.75) * 0.09 : 0);
+        this._addPine3D(batch, (tx + hash * 40) * S, yG, z, h, cw, false);
+      }
+      // Upper-hillside distant tree-line silhouettes
+      for (let tx = base + 60; tx < base + secLen; tx += 330) {
+        const z = -12.0 - Math.abs(Math.sin(tx * 0.013 + secIdx)) * 5.0;
+        const h = 6.2 + Math.abs(Math.cos(tx * 0.023)) * 3.8;
+        const yG = -getDirtHeight(tx) * S + (-z - 1.75) * 0.11;
+        this._addPine3D(batch, tx * S, yG, z, h, 2.6, false);
+      }
+      // PNW sword ferns (ALL fronds batched into just 2 InstancedMesh draw calls!)
+      for (let gx = base + 55; gx < base + secLen; gx += 135) {
+        if (isOverChasm(gx)) continue;
+        const isFront = Math.sin(gx * 0.07) > 0;
+        const gz = isFront ? (1.48 + Math.abs(Math.cos(gx * 0.05)) * 2.2) : (-1.45 - Math.abs(Math.sin(gx * 0.06)) * 2.0);
+        const gy = -getDirtHeight(gx) * S - (gz > 0 ? Math.max(0, (gz - 1.2) * 0.14) : -Math.max(0, (-gz - 1.5) * 0.09));
+        const fScale = 0.72 + Math.abs(Math.sin(gx * 0.03)) * 0.38;
+        for (let fi = 0; fi < 6; fi++) {
+          const yaw = (fi / 6) * Math.PI * 2 + (gx * 0.01);
+          batch.push(fi % 2 === 0 ? 'fernA' : 'fernB', this._fernGeo, fi % 2 === 0 ? this._fernMatA : this._fernMatB, false, false,
+            gx * S, gy + 0.01, gz, 1.05 + (fi % 2) * 0.18, yaw, 0, fScale, fScale, fScale, 'YXZ');
         }
       }
-      if (Math.round(bx) % 2 === 0) {
-        const fIdx = Math.abs(Math.round(bx)) % 3;
-        const fMat = [this._matCache.flowerCream, this._matCache.flowerGold, this._matCache.flowerLav][fIdx];
-        for (let fl = 0; fl < 3; fl++) {
-          batch.push('fl' + fIdx, sg.sphere, fMat, false, false,
-            bx * S + (fl - 1) * 0.18, by + 0.08 + Math.abs(Math.sin(bx + fl)) * 0.09,
-            bz + (isBack ? 0.42 : -0.36) + Math.cos(fl * 2.1) * 0.12, 0, 0, 0, 0.032, 0.032, 0.032);
+      // Trailside mossy granite boulders, bank outcrops, understory shrubs & wildflowers
+      for (let bx = base + 140; bx < base + secLen; bx += 300) {
+        if (isOverChasm(bx)) continue;
+        const isBack = Math.cos(bx * 0.031 + secIdx) > -0.35;
+        const bz = isBack ? (-1.78 - Math.abs(Math.sin(bx * 0.019)) * 3.6) : (2.1 + Math.abs(Math.cos(bx * 0.023)) * 1.8);
+        const by = -getDirtHeight(bx) * S + (isBack ? Math.max(0, (-bz - 1.75) * 0.09) : -(bz - 1.2) * 0.15);
+        const br = 0.24 + Math.abs(Math.sin(bx * 0.041)) * 0.34;
+        const isA = Math.round(bx) % 2 === 0;
+        batch.push(isA ? 'bRockA' : 'bRockB', sg.dodeca, isA ? this._matCache.rockA : this._matCache.rockB, false, true,
+          bx * S, by + br * 0.18, bz, Math.sin(bx) * 0.3, bx * 0.02, Math.cos(bx) * 0.2, br * 1.38, br * 0.68, br * 1.08);
+        if (isBack && (Math.round(bx) % 3 === 0)) {
+          for (let bi = 0; bi < 3; bi++) {
+            const rLobe = br * (0.95 - bi * 0.14);
+            batch.push(bi % 2 === 0 ? 'bushD' : 'bushM', sg.dodeca, bi % 2 === 0 ? this._matCache.pineDark : this._matCache.pineMid, false, false,
+              bx * S + br * 1.6 + (bi - 1) * br * 0.8, by + br * 0.25 + (bi === 1 ? br * 0.28 : 0), bz - 0.35 + (bi - 1) * 0.12,
+              0, 0, 0, rLobe * 1.25, rLobe * 0.72, rLobe * 1.05);
+          }
+        }
+        if (Math.round(bx) % 2 === 0) {
+          const fIdx = Math.abs(Math.round(bx)) % 3;
+          const fMat = [this._matCache.flowerCream, this._matCache.flowerGold, this._matCache.flowerLav][fIdx];
+          for (let fl = 0; fl < 3; fl++) {
+            batch.push('fl' + fIdx, sg.sphere, fMat, false, false,
+              bx * S + (fl - 1) * 0.18, by + 0.08 + Math.abs(Math.sin(bx + fl)) * 0.09,
+              bz + (isBack ? 0.42 : -0.36) + Math.cos(fl * 2.1) * 0.12, 0, 0, 0, 0.032, 0.032, 0.032);
+          }
         }
       }
-    }
-    // Weathered cedar split-rail trailside safety fencing (instanced!)
-    for (let fx = base + 220; fx < base + secLen - 340; fx += 920) {
-      const fz = -1.72;
-      const posts = 4;
-      const spacing = 1.65;
-      for (let pi = 0; pi < posts; pi++) {
-        const wx = fx + pi * (spacing / S);
-        const py = -getDirtHeight(wx) * S + 0.02;
-        batch.push('fPost', sg.cyl6, this._matCache.woodDark, true, false,
-          wx * S, py + 0.36, fz, 0, 0, 0, 0.114, 0.78, 0.114);
-        if (pi < posts - 1) {
-          const wxN = fx + (pi + 1) * (spacing / S);
-          const pyN = -getDirtHeight(wxN) * S + 0.02;
-          const dx = (wxN - wx) * S, dy = pyN - py;
-          const rLen = Math.hypot(dx, dy) + 0.08;
-          const rAng = Math.atan2(dy, dx) + Math.PI * 0.5;
-          batch.push('fRail', sg.cyl6, this._matCache.wood, false, false,
-            (wx + wxN) * 0.5 * S, (py + pyN) * 0.5 + 0.34, fz + 0.03, 0, 0, rAng, 0.068, rLen, 0.068);
-          batch.push('fRail', sg.cyl6, this._matCache.wood, false, false,
-            (wx + wxN) * 0.5 * S, (py + pyN) * 0.5 + 0.62, fz + 0.03, 0, 0, rAng, 0.068, rLen, 0.068);
+      // Weathered cedar split-rail trailside safety fencing (skip across gap/drop chasms!)
+      for (let fx = base + 220; fx < base + secLen - 340; fx += 920) {
+        if (isOverChasm(fx) || isOverChasm(fx + 520)) continue;
+        const fz = -1.72;
+        const posts = 4;
+        const spacing = 1.65;
+        for (let pi = 0; pi < posts; pi++) {
+          const wx = fx + pi * (spacing / S);
+          const py = -getDirtHeight(wx) * S + 0.02;
+          batch.push('fPost', sg.cyl6, this._matCache.woodDark, true, false,
+            wx * S, py + 0.36, fz, 0, 0, 0, 0.114, 0.78, 0.114);
+          if (pi < posts - 1) {
+            const wxN = fx + (pi + 1) * (spacing / S);
+            const pyN = -getDirtHeight(wxN) * S + 0.02;
+            const dx = (wxN - wx) * S, dy = pyN - py;
+            const rLen = Math.hypot(dx, dy) + 0.08;
+            const rAng = Math.atan2(dy, dx) + Math.PI * 0.5;
+            batch.push('fRail', sg.cyl6, this._matCache.wood, false, false,
+              (wx + wxN) * 0.5 * S, (py + pyN) * 0.5 + 0.34, fz + 0.03, 0, 0, rAng, 0.068, rLen, 0.068);
+            batch.push('fRail', sg.cyl6, this._matCache.wood, false, false,
+              (wx + wxN) * 0.5 * S, (py + pyN) * 0.5 + 0.62, fz + 0.03, 0, 0, rAng, 0.068, rLen, 0.068);
+          }
         }
       }
-    }
-    // Cut Douglas fir tree stumps (instanced!)
-    for (let sx = base + 280; sx < base + secLen; sx += 640) {
-      const sz = -2.4 - Math.abs(Math.cos(sx * 0.023)) * 2.8;
-      const sy = -getDirtHeight(sx) * S + (-sz - 1.75) * 0.09;
-      const sr = 0.22 + Math.abs(Math.sin(sx * 0.037)) * 0.14;
-      const sh = 0.38 + Math.abs(Math.cos(sx * 0.019)) * 0.24;
-      batch.push('stump', sg.cyl8, this._matCache.trunk, false, true,
-        sx * S, sy + sh * 0.45, sz, 0, 0, 0, sr * 2.0, sh, sr * 2.0);
-      batch.push('stumpTop', sg.cyl8, this._matCache.stumpTop, false, false,
-        sx * S, sy + sh * 0.90, sz, 0, 0, 0, sr * 1.68, 0.02, sr * 1.68);
-    }
-    // Fallen mossy cedar logs (instanced!)
-    for (let lx = base + 380; lx < base + secLen; lx += 760) {
-      const lz = -2.8 - Math.abs(Math.sin(lx * 0.017)) * 3.2;
-      const ly = -getDirtHeight(lx) * S + (-lz - 1.75) * 0.09;
-      const logLen = 2.4 + Math.abs(Math.cos(lx * 0.029)) * 1.8;
-      batch.push('log', sg.cyl8, this._matCache.trunk, false, false,
-        lx * S, ly + 0.10, lz, Math.sin(lx) * 0.08, Math.cos(lx) * 0.35, Math.PI * 0.5 + 0.06, 0.32, logLen, 0.32);
-      batch.push('mossBox', sg.box, this._matCache.moss, false, false,
-        lx * S, ly + 0.23, lz, 0, Math.cos(lx) * 0.35, 0, logLen * 0.65, 0.07, 0.18);
+      // Cut Douglas fir tree stumps
+      for (let sx = base + 280; sx < base + secLen; sx += 640) {
+        if (isOverChasm(sx)) continue;
+        const sz = -2.4 - Math.abs(Math.cos(sx * 0.023)) * 2.8;
+        const sy = -getDirtHeight(sx) * S + (-sz - 1.75) * 0.09;
+        const sr = 0.22 + Math.abs(Math.sin(sx * 0.037)) * 0.14;
+        const sh = 0.38 + Math.abs(Math.cos(sx * 0.019)) * 0.24;
+        batch.push('stump', sg.cyl8, this._matCache.trunk, false, true,
+          sx * S, sy + sh * 0.45, sz, 0, 0, 0, sr * 2.0, sh, sr * 2.0);
+        batch.push('stumpTop', sg.cyl8, this._matCache.stumpTop, false, false,
+          sx * S, sy + sh * 0.90, sz, 0, 0, 0, sr * 1.68, 0.02, sr * 1.68);
+      }
+      // Fallen mossy cedar logs
+      for (let lx = base + 380; lx < base + secLen; lx += 760) {
+        if (isOverChasm(lx)) continue;
+        const lz = -2.8 - Math.abs(Math.sin(lx * 0.017)) * 3.2;
+        const ly = -getDirtHeight(lx) * S + (-lz - 1.75) * 0.09;
+        const logLen = 2.4 + Math.abs(Math.cos(lx * 0.029)) * 1.8;
+        batch.push('log', sg.cyl8, this._matCache.trunk, false, false,
+          lx * S, ly + 0.10, lz, Math.sin(lx) * 0.08, Math.cos(lx) * 0.35, Math.PI * 0.5 + 0.06, 0.32, logLen, 0.32);
+        batch.push('mossBox', sg.box, this._matCache.moss, false, false,
+          lx * S, ly + 0.23, lz, 0, Math.cos(lx) * 0.35, 0, logLen * 0.65, 0.07, 0.18);
+      }
     }
 
     for (let i = 0; i < feats.length; i++) {
@@ -1148,61 +1480,60 @@ const Scene3DAdapter = {
       }
 
       if (f.type === 'rocks') {
+        // Staggered natural irregular faceted embedded boulders (NO uniform concrete speed-bump bars!)
         const slabs = getRockGardenSlabs(f);
         const spanF = Math.max(1, f.x1 - f.x0);
         const getEnv = (wx) => {
           const u = (wx - f.x0) / spanF;
           return smoothstep(Math.min(1, Math.min(u * 8, (1 - u) * 8)));
         };
+        const rMats = isCanyon
+          ? [this._matCache.canyonRed, this._matCache.canyonOchre, this._matCache.canyonDark]
+          : [this._matCache.rockA, this._matCache.rockB];
+        const rKeys = isCanyon ? ['rgCR', 'rgCO', 'rgCD'] : ['rgGA', 'rgGB'];
+
         for (let j = 0; j < slabs.length; j++) {
           const sl = slabs[j];
-          const span = Math.max(1, sl.x1 - sl.x0);
-          const bev = Math.min(sl.bevel, span * 0.35);
-          const bed0 = getDirtHeight(sl.x0) + evalRockGardenHeight(f, sl.x0);
-          const bed1 = getDirtHeight(sl.x1) + evalRockGardenHeight(f, sl.x1);
-          const bedL = getDirtHeight(sl.x0 + bev) + evalRockGardenHeight(f, sl.x0 + bev);
-          const bedR = getDirtHeight(sl.x1 - bev) + evalRockGardenHeight(f, sl.x1 - bev);
-          const yBotM = -Math.max(bed0, bed1) * S - 0.38;
-          const x0M = sl.x0 * S, x1M = sl.x1 * S;
-          const xLM = (sl.x0 + bev) * S, xRM = (sl.x1 - bev) * S;
-          const yBed0M = -bed0 * S - 0.02, yBed1M = -bed1 * S - 0.02;
-          const yTopLM = -(bedL - sl.hL * getEnv(sl.x0 + bev)) * S;
-          const yTopRM = -(bedR - sl.hR * getEnv(sl.x1 - bev)) * S;
-
-          const rShape = new THREE.Shape();
-          rShape.moveTo(x0M, yBotM);
-          rShape.lineTo(x0M, yBed0M);
-          rShape.lineTo(xLM, yTopLM);
-          rShape.lineTo(xRM, yTopRM);
-          rShape.lineTo(x1M, yBed1M);
-          rShape.lineTo(x1M, yBotM);
-          rShape.closePath();
-
-          const rGeo = new THREE.ExtrudeGeometry(rShape, {
-            depth: 1.84, bevelEnabled: true, bevelThickness: 0.055, bevelSize: 0.032, bevelSegments: 1
-          });
-          rGeo.translate(0, 0, -0.92);
-          const isA = sl.tone % 2 === 0;
-          const mainSlab = new THREE.Mesh(rGeo, isA ? this._matCache.rockA : this._matCache.rockB);
-          mainSlab.castShadow = true; mainSlab.receiveShadow = true;
-          mainSlab.userData.ownGeo = true;
-          grp.add(mainSlab);
-
-          const cx = (x0M + x1M) * 0.5;
-          const yBase = (yBed0M + yBed1M) * 0.5;
-          const cr = 0.14 + (j % 3) * 0.04;
-          batch.push(isA ? 'bRockA' : 'bRockB', sg.dodeca, isA ? this._matCache.rockA : this._matCache.rockB, false, false,
-            cx + (j % 2 === 0 ? -0.18 : 0.18), yBase - 0.02, 0.96, 0, 0, 0, cr * 1.25, cr * 0.62, cr * 1.05);
-          if (j % 2 === 0) {
+          const midX = (sl.x0 + sl.x1) * 0.5;
+          const spanM = Math.max(0.32, (sl.x1 - sl.x0) * S);
+          const bedMid = getDirtHeight(midX) + evalRockGardenHeight(f, midX);
+          const topH = (sl.hL + sl.hR) * 0.5 * getEnv(midX) * S;
+          const yTopM = -(bedMid * S) + topH;
+          const zCount = 3 + (j % 2);
+          for (let zi = 0; zi < zCount; zi++) {
+            const zFrac = (zi / Math.max(1, zCount - 1)) * 2 - 1;
+            const jSeed = j * 7.3 + zi * 3.1;
+            const bz = zFrac * 0.66 + Math.sin(jSeed) * 0.14;
+            const bx = midX * S + Math.cos(jSeed * 1.4) * spanM * 0.16;
+            const rLen = spanM * (0.48 + Math.abs(Math.sin(jSeed * 1.9)) * 0.30);
+            const rWid = (0.36 + Math.abs(Math.cos(jSeed * 1.1)) * 0.24);
+            const rH = Math.max(0.14, topH * 1.65 + 0.18);
+            const mIdx = (sl.tone + zi) % rMats.length;
+            batch.push(rKeys[mIdx], sg.dodeca, rMats[mIdx], true, true,
+              bx, yTopM - rH * 0.42, bz,
+              Math.sin(jSeed) * 0.12, jSeed * 0.7, Math.cos(jSeed * 1.3) * 0.08,
+              rLen * 0.68, rH * 0.64, rWid * 0.85);
+          }
+          // Trailside apron cobbles blending rock garden naturally into dirt shoulders
+          for (let si = -1; si <= 1; si += 2) {
+            const cr = 0.14 + ((j + (si > 0 ? 1 : 0)) % 3) * 0.05;
+            const cmIdx = (sl.tone + (si > 0 ? 1 : 0)) % rMats.length;
+            batch.push(rKeys[cmIdx], sg.dodeca, rMats[cmIdx], false, true,
+              midX * S + Math.sin(j * 3.1 + si) * 0.22, -(bedMid * S) + cr * 0.14, si * (0.94 + Math.abs(Math.cos(j)) * 0.18),
+              Math.sin(j) * 0.2, j * 0.8, Math.cos(j) * 0.2, cr * 1.38, cr * 0.58, cr * 1.08);
+          }
+          if (!isCanyon && j % 2 === 0) {
             batch.push('mossSph', sg.sphere, this._matCache.moss, false, false,
-              cx - 0.22, yBase + 0.01, 0.90, 0, 0, 0, 0.165, 0.046, 0.099);
+              midX * S - 0.18, -(bedMid * S) + 0.02, 0.88, 0, 0, 0, 0.16, 0.045, 0.10);
           }
         }
       } else if (f.type === 'chatter') {
         // Braking bumps are sculpted right into the dirt ribbon — scatter only subtle trailside pebbles off the main tread
+        const pebMat = isCanyon ? this._matCache.canyonRed : this._matCache.rockA;
+        const pebKey = isCanyon ? 'cPeb' : 'bRockA';
         for (let rx = f.x0 + 55; rx < f.x1 - 40; rx += 165) {
           const sideZ = (Math.round(rx) % 2 === 0 ? 1 : -1) * 0.94;
-          batch.push('bRockA', sg.dodeca, this._matCache.rockA, false, false,
+          batch.push(pebKey, sg.dodeca, pebMat, false, false,
             rx * S, -getDirtHeight(rx) * S + 0.015, sideZ, 0.2, rx * 0.03, 0.1, 0.10, 0.045, 0.085);
         }
       } else if (f.type === 'coaster' && f.throughTrees) {
@@ -1223,11 +1554,11 @@ const Scene3DAdapter = {
         for (let tx = f.x0 + 120; tx <= f.x1 - 80; tx += 480) {
           this._addPine3D(batch, tx * S, -getDirtHeight(tx) * S, 2.9, 8.8, 2.6, true);
         }
-        this._addWoodDeck3D(batch, f.x0, f.x1, true);
+        this._addWoodDeck3D(batch, f.x0, f.x1, true, isCanyon);
       } else if (f.type === 'coaster' || f.type === 'huckFlat' || f.type === 'stairSet' || f.type === 'drop') {
-        this._addWoodDeck3D(batch, f.x0, f.x1, true);
+        this._addWoodDeck3D(batch, f.x0, f.x1, true, isCanyon);
       } else if (f.type === 'bridge' || f.type === 'tabletop' || f.type === 'kicker') {
-        this._addWoodDeck3D(batch, f.x0, f.x1, false);
+        this._addWoodDeck3D(batch, f.x0, f.x1, false, isCanyon);
       } else if (f.type === 'loop') {
         const ring = new THREE.Mesh(
           new THREE.TorusGeometry((f.radius || 185) * S, 0.14, 8, 32),
@@ -1256,7 +1587,7 @@ const Scene3DAdapter = {
 
     batch.flushInto(grp);
 
-    // RIGHT-SIDE (+Z) PNW FOREST SCENERY FOR BEHIND CHASE & FIRST PERSON VIEWS!
+    // RIGHT-SIDE (+Z) SCENERY FOR CHASE & FIRST PERSON VIEWS!
     // Automatically hidden in Side / Close-Up / Fork Cam so it NEVER blocks the side camera!
     const rightGrp = new THREE.Group();
     const rBatch = this._createBatcher();
@@ -1265,67 +1596,94 @@ const Scene3DAdapter = {
       const slopeLift = rz > 1.95 ? ((rz - 1.95) * 0.095) : 0;
       return baseH + slopeLift;
     };
-    // Near & midground right-side Douglas fir pines (+Z = +3.1 to +10.2, lush solid multi-tone foliage!)
-    for (let tx = base + 110; tx < base + secLen; tx += 220) {
-      const hash = Math.cos(tx * 0.037 + secIdx * 2.1);
-      const rz = 3.1 + Math.abs(Math.sin(tx * 0.019 + secIdx)) * 6.8;
-      const h = 5.2 + Math.abs(Math.cos(tx * 0.015)) * 4.2;
-      const cw = 2.0 + Math.abs(Math.sin(tx * 0.029)) * 1.1;
-      this._addPine3D(rBatch, (tx + hash * 45) * S, rightYAt(tx, rz), rz, h, cw, false, true);
-    }
-    // Outer right-side ridge pines (+Z = +11.2 to +16.5)
-    for (let tx = base + 90; tx < base + secLen; tx += 360) {
-      const rz = 11.2 + Math.abs(Math.cos(tx * 0.017 + secIdx)) * 5.2;
-      const h = 6.4 + Math.abs(Math.sin(tx * 0.021)) * 3.4;
-      this._addPine3D(rBatch, tx * S, rightYAt(tx, rz), rz, h, 2.6, false, true);
-    }
-    // Right-side trailside split-rail cedar safety fencing along +Z = +1.80
-    for (let fx = base + 560; fx < base + secLen - 360; fx += 980) {
-      const fz = 1.80;
-      const posts = 4;
-      const spacing = 1.65;
-      for (let pi = 0; pi < posts; pi++) {
-        const wx = fx + pi * (spacing / S);
-        const py = -getDirtHeight(wx) * S + 0.02;
-        rBatch.push('rfPost', sg.cyl6, this._matCache.woodDark, false, false,
-          wx * S, py + 0.36, fz, 0, 0, 0, 0.114, 0.78, 0.114);
-        if (pi < posts - 1) {
-          const wxN = fx + (pi + 1) * (spacing / S);
-          const pyN = -getDirtHeight(wxN) * S + 0.02;
-          const dx = (wxN - wx) * S, dy = pyN - py;
-          const rLen = Math.hypot(dx, dy) + 0.08;
-          const rAng = Math.atan2(dy, dx) + Math.PI * 0.5;
-          rBatch.push('rfRail', sg.cyl6, this._matCache.wood, false, false,
-            (wx + wxN) * 0.5 * S, (py + pyN) * 0.5 + 0.34, fz - 0.03, 0, 0, rAng, 0.068, rLen, 0.068);
-          rBatch.push('rfRail', sg.cyl6, this._matCache.wood, false, false,
-            (wx + wxN) * 0.5 * S, (py + pyN) * 0.5 + 0.62, fz - 0.03, 0, 0, rAng, 0.068, rLen, 0.068);
+    if (isCanyon) {
+      // Dramatic right-side canyon walls framing Chase & FPV (hidden in Side Cam!)
+      for (let tx = base + 150; tx < base + secLen; tx += 460) {
+        if (isOverChasm(tx)) continue;
+        const hash = Math.cos(tx * 0.037 + secIdx * 2.1);
+        const rz = 3.8 + Math.abs(Math.sin(tx * 0.019 + secIdx)) * 5.8;
+        const h = 2.6 + Math.abs(Math.cos(tx * 0.015)) * 2.8;
+        const w = 1.6 + Math.abs(Math.sin(tx * 0.029)) * 1.6;
+        this._addCanyonSpire3D(rBatch, (tx + hash * 45) * S, rightYAt(tx, rz), rz, h, w, false);
+      }
+      for (let tx = base + 180; tx < base + secLen; tx += 760) {
+        const rz = 11.4 + Math.abs(Math.cos(tx * 0.017 + secIdx)) * 4.6;
+        const h = 4.4 + Math.abs(Math.sin(tx * 0.021)) * 3.0;
+        const w = 2.4 + Math.abs(Math.cos(tx * 0.027)) * 1.8;
+        this._addCanyonSpire3D(rBatch, tx * S, rightYAt(tx, rz), rz, h, w, false);
+      }
+      for (let gx = base + 180; gx < base + secLen; gx += 320) {
+        if (isOverChasm(gx)) continue;
+        const bz = 2.2 + Math.abs(Math.sin(gx * 0.023 + secIdx)) * 3.4;
+        this._addDesertFlora3D(rBatch, gx * S, rightYAt(gx, bz), bz, 0.85 + Math.abs(Math.cos(gx)) * 0.35);
+      }
+    } else {
+      // Near & midground right-side Douglas fir pines (+Z = +3.1 to +10.2, lush solid multi-tone foliage!)
+      for (let tx = base + 110; tx < base + secLen; tx += 220) {
+        if (isOverChasm(tx)) continue;
+        const hash = Math.cos(tx * 0.037 + secIdx * 2.1);
+        const rz = 3.1 + Math.abs(Math.sin(tx * 0.019 + secIdx)) * 6.8;
+        const h = 5.2 + Math.abs(Math.cos(tx * 0.015)) * 4.2;
+        const cw = 2.0 + Math.abs(Math.sin(tx * 0.029)) * 1.1;
+        this._addPine3D(rBatch, (tx + hash * 45) * S, rightYAt(tx, rz), rz, h, cw, false, true);
+      }
+      // Outer right-side ridge pines (+Z = +11.2 to +16.5)
+      for (let tx = base + 90; tx < base + secLen; tx += 360) {
+        const rz = 11.2 + Math.abs(Math.cos(tx * 0.017 + secIdx)) * 5.2;
+        const h = 6.4 + Math.abs(Math.sin(tx * 0.021)) * 3.4;
+        this._addPine3D(rBatch, tx * S, rightYAt(tx, rz), rz, h, 2.6, false, true);
+      }
+      // Right-side trailside split-rail cedar safety fencing along +Z = +1.80
+      for (let fx = base + 560; fx < base + secLen - 360; fx += 980) {
+        if (isOverChasm(fx) || isOverChasm(fx + 520)) continue;
+        const fz = 1.80;
+        const posts = 4;
+        const spacing = 1.65;
+        for (let pi = 0; pi < posts; pi++) {
+          const wx = fx + pi * (spacing / S);
+          const py = -getDirtHeight(wx) * S + 0.02;
+          rBatch.push('rfPost', sg.cyl6, this._matCache.woodDark, false, false,
+            wx * S, py + 0.36, fz, 0, 0, 0, 0.114, 0.78, 0.114);
+          if (pi < posts - 1) {
+            const wxN = fx + (pi + 1) * (spacing / S);
+            const pyN = -getDirtHeight(wxN) * S + 0.02;
+            const dx = (wxN - wx) * S, dy = pyN - py;
+            const rLen = Math.hypot(dx, dy) + 0.08;
+            const rAng = Math.atan2(dy, dx) + Math.PI * 0.5;
+            rBatch.push('rfRail', sg.cyl6, this._matCache.wood, false, false,
+              (wx + wxN) * 0.5 * S, (py + pyN) * 0.5 + 0.34, fz - 0.03, 0, 0, rAng, 0.068, rLen, 0.068);
+            rBatch.push('rfRail', sg.cyl6, this._matCache.wood, false, false,
+              (wx + wxN) * 0.5 * S, (py + pyN) * 0.5 + 0.62, fz - 0.03, 0, 0, rAng, 0.068, rLen, 0.068);
+          }
         }
       }
-    }
-    // Right-side mossy boulders, bushes, stumps & fallen logs
-    for (let bx = base + 190; bx < base + secLen; bx += 340) {
-      const bz = 2.4 + Math.abs(Math.sin(bx * 0.023 + secIdx)) * 3.8;
-      const by = rightYAt(bx, bz);
-      const br = 0.25 + Math.abs(Math.cos(bx * 0.039)) * 0.30;
-      const isA = Math.round(bx) % 2 === 0;
-      rBatch.push(isA ? 'rRockA' : 'rRockB', sg.dodeca, isA ? this._matCache.rockA : this._matCache.rockB, false, true,
-        bx * S, by + br * 0.20, bz, Math.sin(bx) * 0.25, bx * 0.02, Math.cos(bx) * 0.2, br * 1.35, br * 0.68, br * 1.05);
-      if (Math.round(bx) % 3 === 0) {
-        for (let bi = 0; bi < 3; bi++) {
-          const rLobe = br * (0.92 - bi * 0.14);
-          rBatch.push(bi % 2 === 0 ? 'rBushD' : 'rBushM', sg.dodeca, bi % 2 === 0 ? this._matCache.pineDark : this._matCache.pineMid, false, false,
-            bx * S + br * 1.5 + (bi - 1) * br * 0.8, by + br * 0.26 + (bi === 1 ? br * 0.24 : 0), bz + 0.35 + (bi - 1) * 0.12,
-            0, 0, 0, rLobe * 1.25, rLobe * 0.72, rLobe * 1.05);
+      // Right-side mossy boulders, bushes & stumps
+      for (let bx = base + 190; bx < base + secLen; bx += 340) {
+        if (isOverChasm(bx)) continue;
+        const bz = 2.4 + Math.abs(Math.sin(bx * 0.023 + secIdx)) * 3.8;
+        const by = rightYAt(bx, bz);
+        const br = 0.25 + Math.abs(Math.cos(bx * 0.039)) * 0.30;
+        const isA = Math.round(bx) % 2 === 0;
+        rBatch.push(isA ? 'rRockA' : 'rRockB', sg.dodeca, isA ? this._matCache.rockA : this._matCache.rockB, false, true,
+          bx * S, by + br * 0.20, bz, Math.sin(bx) * 0.25, bx * 0.02, Math.cos(bx) * 0.2, br * 1.35, br * 0.68, br * 1.05);
+        if (Math.round(bx) % 3 === 0) {
+          for (let bi = 0; bi < 3; bi++) {
+            const rLobe = br * (0.92 - bi * 0.14);
+            rBatch.push(bi % 2 === 0 ? 'rBushD' : 'rBushM', sg.dodeca, bi % 2 === 0 ? this._matCache.pineDark : this._matCache.pineMid, false, false,
+              bx * S + br * 1.5 + (bi - 1) * br * 0.8, by + br * 0.26 + (bi === 1 ? br * 0.24 : 0), bz + 0.35 + (bi - 1) * 0.12,
+              0, 0, 0, rLobe * 1.25, rLobe * 0.72, rLobe * 1.05);
+          }
         }
       }
-    }
-    for (let sx = base + 340; sx < base + secLen; sx += 720) {
-      const sz = 2.7 + Math.abs(Math.sin(sx * 0.029)) * 3.0;
-      const sy = rightYAt(sx, sz);
-      const sr = 0.22 + Math.abs(Math.cos(sx * 0.031)) * 0.14;
-      const sh = 0.38 + Math.abs(Math.sin(sx * 0.021)) * 0.24;
-      rBatch.push('rStump', sg.cyl8, this._matCache.trunk, false, true, sx * S, sy + sh * 0.45, sz, 0, 0, 0, sr * 2.0, sh, sr * 2.0);
-      rBatch.push('rStumpT', sg.cyl8, this._matCache.stumpTop, false, false, sx * S, sy + sh * 0.90, sz, 0, 0, 0, sr * 1.68, 0.02, sr * 1.68);
+      for (let sx = base + 340; sx < base + secLen; sx += 720) {
+        if (isOverChasm(sx)) continue;
+        const sz = 2.7 + Math.abs(Math.sin(sx * 0.029)) * 3.0;
+        const sy = rightYAt(sx, sz);
+        const sr = 0.22 + Math.abs(Math.cos(sx * 0.031)) * 0.14;
+        const sh = 0.38 + Math.abs(Math.sin(sx * 0.021)) * 0.24;
+        rBatch.push('rStump', sg.cyl8, this._matCache.trunk, false, true, sx * S, sy + sh * 0.45, sz, 0, 0, 0, sr * 2.0, sh, sr * 2.0);
+        rBatch.push('rStumpT', sg.cyl8, this._matCache.stumpTop, false, false, sx * S, sy + sh * 0.90, sz, 0, 0, 0, sr * 1.68, 0.02, sr * 1.68);
+      }
     }
     rBatch.flushInto(rightGrp);
     const curMode = (typeof tuning !== 'undefined' && tuning.cameraMode) ? tuning.cameraMode : 'side';
@@ -1358,45 +1716,78 @@ const Scene3DAdapter = {
   _syncLighting(pal, bike, cam, timeSec) {
     if (!pal || !this.scene) return;
     const tod = tuning.timeOfDay;
+    const isCanyon = (tuning.difficulty === 'black_extreme');
+    const envKey = `${tod}:${isCanyon ? 'canyon' : 'pnw'}`;
     this._windUniforms.uTime.value = timeSec || 0;
     const u = this.skyMesh.material.uniforms;
     if (u && u.uTime) u.uTime.value = timeSec || 0;
-    if (this._lastTod !== tod) {
-      this._lastTod = tod;
-      u.uTop.value.set(pal.skyTop);
-      u.uMid.value.set(pal.skyMid);
-      u.uBot.value.set(pal.skyBot);
-      if (u.uSunCol) u.uSunCol.value.set(pal.sunColor || '#fff5cc');
-      if (u.uIsNight) u.uIsNight.value = pal.isNight ? 1.0 : 0.0;
-      this.scene.fog.color.set(pal.skyMid);
-      this.scene.fog.density = pal.isNight ? 0.020 : 0.009;
-      this.sunDisc.material.color.set(pal.sunColor || '#fff5cc');
-      if (this._postMat) {
-        this._postMat.uniforms.uWarmth.value = (tod === 'sunset' || tod === 'sunrise') ? 0.72 : 0.0;
-        this._postMat.uniforms.uExposure.value = pal.isNight ? 0.94 : 1.04;
-      }
-      if (pal.isNight) {
-        this.hemiLight.intensity = 0.28;
-        this.sunLight.intensity = 0.44;
-        this.sunLight.color.set(0x93c5fd);
-      } else if (tod === 'sunset' || tod === 'sunrise') {
-        this.hemiLight.intensity = 0.65;
-        this.sunLight.intensity = 1.40;
-        this.sunLight.color.set(0xffc994);
+    if (this._lastTod !== envKey) {
+      this._lastTod = envKey;
+      if (isCanyon && !pal.isNight) {
+        const cTop = tod === 'sunset' ? '#281b48' : tod === 'sunrise' ? '#262554' : tod === 'noon' ? '#155094' : '#1b4f8a';
+        const cMid = tod === 'sunset' ? '#c44a3b' : tod === 'sunrise' ? '#c96254' : tod === 'noon' ? '#9ab9cc' : '#c88962';
+        const cBot = tod === 'sunset' ? '#f59b4c' : tod === 'sunrise' ? '#f0a868' : tod === 'noon' ? '#dfb48c' : '#e5b384';
+        const cSun = tod === 'noon' ? '#fff4d4' : '#ffe4a8';
+        u.uTop.value.set(cTop);
+        u.uMid.value.set(cMid);
+        u.uBot.value.set(cBot);
+        if (u.uSunCol) u.uSunCol.value.set(cSun);
+        if (u.uIsNight) u.uIsNight.value = 0.0;
+        this.scene.fog.color.set(tod === 'sunset' ? '#bd6348' : '#c98c63');
+        this.scene.fog.density = 0.0072;
+        this.sunDisc.material.color.set(cSun);
+        if (this._postMat) {
+          this._postMat.uniforms.uWarmth.value = (tod === 'sunset' || tod === 'sunrise') ? 0.68 : 0.42;
+          this._postMat.uniforms.uExposure.value = 1.05;
+        }
+        this.hemiLight.color.set(0xd8ecff);
+        this.hemiLight.groundColor.set(0x824020);
+        this.hemiLight.intensity = 0.74;
+        this.sunLight.intensity = (tod === 'sunset' || tod === 'sunrise') ? 1.56 : 1.72;
+        this.sunLight.color.set(tod === 'sunset' || tod === 'sunrise' ? 0xffc688 : 0xffdfa8);
       } else {
-        this.hemiLight.intensity = 0.78;
-        this.sunLight.intensity = 1.55;
-        this.sunLight.color.set(0xfff1d0);
+        u.uTop.value.set(pal.skyTop);
+        u.uMid.value.set(pal.skyMid);
+        u.uBot.value.set(pal.skyBot);
+        if (u.uSunCol) u.uSunCol.value.set(pal.sunColor || '#fff5cc');
+        if (u.uIsNight) u.uIsNight.value = pal.isNight ? 1.0 : 0.0;
+        this.scene.fog.color.set(pal.skyMid);
+        this.scene.fog.density = pal.isNight ? 0.020 : 0.009;
+        this.sunDisc.material.color.set(pal.sunColor || '#fff5cc');
+        if (this._postMat) {
+          this._postMat.uniforms.uWarmth.value = (tod === 'sunset' || tod === 'sunrise') ? 0.72 : 0.0;
+          this._postMat.uniforms.uExposure.value = pal.isNight ? 0.94 : 1.04;
+        }
+        this.hemiLight.color.set(0xdbeafe);
+        this.hemiLight.groundColor.set(0x2e2418);
+        if (pal.isNight) {
+          this.hemiLight.intensity = 0.28;
+          this.sunLight.intensity = 0.44;
+          this.sunLight.color.set(0x93c5fd);
+        } else if (tod === 'sunset' || tod === 'sunrise') {
+          this.hemiLight.intensity = 0.65;
+          this.sunLight.intensity = 1.40;
+          this.sunLight.color.set(0xffc994);
+        } else {
+          this.hemiLight.intensity = 0.78;
+          this.sunLight.intensity = 1.55;
+          this.sunLight.color.set(0xfff1d0);
+        }
       }
+      if (this.mountainGroup) this.mountainGroup.visible = !isCanyon;
+      if (this.canyonMountainGroup) this.canyonMountainGroup.visible = isCanyon;
     }
 
     const cxM = (cam.focusX || (bike ? bike.cx : 0)) * this.S;
     const cyM = -(cam.focusY || (bike ? bike.cy : 0)) * this.S;
     this.skyMesh.position.set(cxM, cyM, 0);
-    // Seamless 110m-periodic parallax wrapping so snow-capped alpine peaks never end!
+    // Seamless 110m-periodic parallax wrapping so alpine peaks / red-rock mesas never end!
     const mTile = 110;
     const mWrapX = (((cxM * 0.14) % mTile) + mTile) % mTile - mTile * 0.5;
     this.mountainGroup.position.set(cxM - mWrapX, cyM * 0.30 - 1.2, 0);
+    if (this.canyonMountainGroup) {
+      this.canyonMountainGroup.position.copy(this.mountainGroup.position);
+    }
     this.sunDisc.position.set(cxM + 32, cyM + 22, -62);
     if (this.cloudGroup) {
       this.cloudGroup.position.set(cxM * 0.92 + ((timeSec || 0) * 0.22) % 30, cyM * 0.45, 0);
@@ -1408,7 +1799,7 @@ const Scene3DAdapter = {
     }
     if (this._dustPoints && this._dustBase) {
       this._dustPoints.visible = !pal.isNight && (this._qualityLevel !== 'low');
-      this._dustPoints.material.color.set(tod === 'sunset' || tod === 'sunrise' ? 0xffd199 : 0xfff5d6);
+      this._dustPoints.material.color.set(isCanyon ? 0xf5b982 : (tod === 'sunset' || tod === 'sunrise' ? 0xffd199 : 0xfff5d6));
       if (this._dustPoints.visible) {
         const t = timeSec || 0;
         const dPos = this._dustPoints.geometry.attributes.position.array;
@@ -1452,7 +1843,7 @@ const Scene3DAdapter = {
     this.renderer.shadowMap.enabled = shadowsOn;
     if (this.sunLight) {
       this.sunLight.castShadow = shadowsOn;
-      const wantSz = q === 'high' ? 1024 : 768;
+      const wantSz = q === 'high' ? 2048 : 768;
       if (this.sunLight.shadow.mapSize.x !== wantSz) {
         this.sunLight.shadow.mapSize.set(wantSz, wantSz);
         if (this.sunLight.shadow.map) {

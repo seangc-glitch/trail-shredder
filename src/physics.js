@@ -336,10 +336,10 @@ function lockWheelToRail(b, w) {
 
     const vAlong = (w.vx - mvx) * ax + (w.vy - mvy) * ay;
     if (vAlong < 0) {
-      if (w.grounded && -vAlong > 95) {
+      if (w.grounded && -vAlong > 165) {
         const isRearWheel = (w === b.rear);
         if (!(isRearWheel && (tuning.bikeModel === 'trickshot' || tuning.bikeModel === 'trickshot_legacy' || tuning.bikeModel === 'coop' || tuning.bikeModel === 'coop_legacy' || tuning.bikeModel === 'cityone' || tuning.bikeModel === 'cityone_legacy'))) {
-          w.bottomOutFlash = 0.42;
+          w.bottomOutFlash = 0.22;
           SoundEngine.playBottomOut(-vAlong, isRearWheel);
         }
       }
@@ -415,35 +415,37 @@ function solveSuspensionStrut(b, w, dt) {
   const rvy = w.vy - mvy;
   const velAlong = rvx * ax + rvy * ay;
 
-  // Supple initial small-bump zone + early progressive air/coil ramp so bikes float over chatter without bottoming out!
+  // Extra supple initial stroke + early silky progressive air/coil ramp (Stunt Bike Extreme glide!)
   const k = w.kSpring * tuning.springMul;
-  const smallBumpMul = (!w.isHardtail && w.compressionPct < 0.25)
-    ? (0.86 + (w.compressionPct / 0.25) * 0.14)
+  const smallBumpMul = (!w.isHardtail && w.compressionPct < 0.30)
+    ? (0.80 + (w.compressionPct / 0.30) * 0.20)
     : 1.0;
   let springForce = comp * k * smallBumpMul;
-  if (!w.isHardtail && w.compressionPct > 0.58) {
-    const over = (w.compressionPct - 0.58) / 0.42;
-    springForce += (over * over * 1.45 + over * over * over * 2.85) * k * travel;
+  if (!w.isHardtail && w.compressionPct > 0.50) {
+    const over = (w.compressionPct - 0.50) / 0.50;
+    springForce += (over * over * 1.75 + over * over * over * 3.10) * k * travel;
   }
 
-  // 2-stage High-Speed Compression (HSC) blow-off + Hydraulic Bottom-Out (HBO) above 70% travel
+  // 2-stage High-Speed Compression (HSC) blow-off + Hydraulic Bottom-Out (HBO) above 68% travel
+  // Critically/slightly over-damped oil-piston feel: zero pogo bounce, planted tires!
   // Cavitated RockShox 35 Gold RL loses ~42% hydraulic damping due to aerated damper oil!
   const cavDampMul = (w === b.front && b.forkCavitated) ? 0.58 : 1.0;
   let dampForce = 0;
   let wheelDampScale = 1.0;
   if (velAlong < 0) {
     const speed = -velAlong;
-    const digressive = speed / (1 + speed * 0.0068);
-    const hboMul = (!w.isHardtail && w.compressionPct > 0.70)
-      ? 1 + Math.pow((w.compressionPct - 0.70) / 0.30, 1.5) * 3.8
+    const digressive = speed / (1 + speed * 0.0115);
+    const compSupport = w.isHardtail ? 1.0 : 1.18;
+    const hboMul = (!w.isHardtail && w.compressionPct > 0.68)
+      ? 1 + Math.pow((w.compressionPct - 0.68) / 0.32, 1.5) * 4.2
       : 1.0;
-    dampForce = digressive * w.cComp * tuning.compMul * hboMul * cavDampMul;
+    dampForce = digressive * w.cComp * compSupport * tuning.compMul * hboMul * cavDampMul;
   } else {
-    // Critically-damped chassis rebound kills rocking/hop; light wheel extension damping drives tires INTO troughs for traction!
-    const rebMul = w.isHardtail ? 1.15 : (w === b.rear ? 2.45 : 2.15);
+    // Over-damped chassis rebound kills pogo/oscillation; light wheel extension drives tires INTO troughs!
+    const rebMul = w.isHardtail ? 1.25 : (w === b.rear ? 3.15 : 2.80);
     dampForce = -velAlong * w.cReb * tuning.rebMul * rebMul * cavDampMul;
-    if (!w.isHardtail && w.compressionPct > 0.08) {
-      wheelDampScale = 0.32;
+    if (!w.isHardtail && w.compressionPct > 0.04) {
+      wheelDampScale = 0.22;
     }
   }
 
@@ -464,7 +466,7 @@ function solveSuspensionStrut(b, w, dt) {
   // Isolate high-frequency bump spikes from rocking the frame when both wheels are grounded
   const bothGrounded = b.front.grounded && b.rear.grounded;
   const pitchRaw = bothGrounded
-    ? (springForce + dampForce * (velAlong < 0 ? 0.34 : 0.55)) * 0.62
+    ? (springForce + dampForce * (velAlong < 0 ? 0.24 : 0.48)) * 0.48
     : (springForce + dampForce);
   const totalForcePitch = Math.max(fMin, Math.min(fMax, pitchRaw));
   const fxP = ax * totalForcePitch;
@@ -664,13 +666,15 @@ function solveWheelTerrain(b, w, isRear, dt) {
         : 1.0;
       const driveAccel = 2650 * (b.pedalMul || 1.0) * gearEff * ssSpinTaper;
       if (vt < 1420) {
+        const driveChassisShare = b.front.grounded ? 0.68 : 0.92;
         w.vx += tx * driveAccel * dt;
         w.vy += ty * driveAccel * dt;
-        b.cvx += tx * driveAccel * 0.68 * dt;
-        b.cvy += ty * driveAccel * 0.68 * dt;
+        b.cvx += tx * driveAccel * driveChassisShare * dt;
+        b.cvy += ty * driveAccel * driveChassisShare * dt;
       }
       if (Math.random() < 0.25) {
-        spawnDirtSpray(bestX, bestSurfY, -tx * 70, -40, 1, '#78350f');
+        const dirtCol = (tuning.difficulty === 'black_extreme') ? '#a04b28' : '#5c3d22';
+        spawnDirtSpray(bestX, bestSurfY, -tx * 70, -40, 1, dirtCol);
       }
     } else if (keys.down) {
       const isCityOneBrake = (tuning.bikeModel === 'cityone' || tuning.bikeModel === 'cityone_legacy');
@@ -1076,17 +1080,24 @@ function stepPhysics(b, dt) {
     if (b.rear.grounded && !b.front.grounded && !manualActive) {
       const lever = Math.max(-95, Math.min(95, b.cx - b.rear.x));
       b.cva += ((lever * b.mass * GRAVITY * 0.68) / b.inertia) * subDt;
+      if (!pitchUpInput && b.cva < -0.35) {
+        b.cva += (-0.35 - b.cva) * Math.min(1, subDt * 22);
+      }
     } else if (b.front.grounded && !b.rear.grounded) {
       const lever = Math.max(-95, Math.min(95, b.cx - b.front.x));
       b.cva += ((lever * b.mass * GRAVITY * 0.68) / b.inertia) * subDt;
     } else if (b.front.grounded && b.rear.grounded && !manualActive) {
-      // Smooth rider-body stabilization keeps frame calm over bumps while fork & shock do the work
+      // Smooth rider-body stabilization keeps frame dead-calm & planted like Stunt Bike Extreme
       const tNorm = getTerrainNormal(b.cx, !!(b.front.onWood || b.rear.onWood));
       const macroSlope = Math.atan2(tNorm.ty, tNorm.tx);
       let errS = (macroSlope - b.ca) % (Math.PI * 2);
       if (errS > Math.PI) errS -= Math.PI * 2;
       if (errS < -Math.PI) errS += Math.PI * 2;
-      b.cva += (errS * 14.0 - b.cva * 9.5) * subDt;
+      b.cva += (errS * 21.0 - b.cva * 14.5) * subDt;
+      // Gentle planted-traction settling over rolling dirt (never triggers on upward jump kickers/ramps or hops!)
+      if (!b.front.onWood && !b.rear.onWood && !keys.hop && Math.hypot(b.cvx, b.cvy) > 120 && tNorm.ty >= -0.05) {
+        b.cvy += 160 * subDt;
+      }
     }
 
     // Realistic air drag & angular damping (low damping on one wheel lets wheel slams hit sharply!)
@@ -1423,6 +1434,8 @@ function spawnDirtSpray(x, y, vx, vy, count, color) {
 
 function spawnLandingDust(x, y, impact) {
   const count = Math.min(14, Math.floor(impact / 52));
+  const isCanyon = (typeof tuning !== 'undefined' && tuning.difficulty === 'black_extreme');
+  const col = isCanyon ? '#b86842' : '#7a593a';
   for (let i = 0; i < count; i++) {
     const maxLife = 0.48 + Math.random() * 0.42;
     particles.push({
@@ -1432,9 +1445,10 @@ function spawnLandingDust(x, y, impact) {
       vx: (Math.random() - 0.5) * 135,
       vy: -22 - Math.random() * 65,
       r: 6 + Math.random() * 7,
+      size: 3.6 + Math.random() * 2.2,
       life: maxLife,
       maxLife,
-      color: 'rgba(186, 152, 108, 0.45)'
+      color: col
     });
   }
 }
