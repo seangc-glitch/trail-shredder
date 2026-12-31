@@ -2,6 +2,7 @@
 // 3A. INPUTS, HUD ELEMENTS & GARAGE/MENU LISTENERS
 // =========================================================================
 const titleOverlay = document.getElementById('title-overlay');
+const platformOverlay = document.getElementById('platform-overlay');
 const hubOverlay = document.getElementById('hub-overlay');
 const garageOverlay = document.getElementById('garage-overlay');
 const showroomOverlay = document.getElementById('showroom-overlay');
@@ -89,6 +90,7 @@ function cycleSlomoSpeed() {
 
 function menusHidden() {
   return (!titleOverlay || titleOverlay.classList.contains('hidden')) &&
+    (!platformOverlay || platformOverlay.classList.contains('hidden')) &&
     (!hubOverlay || hubOverlay.classList.contains('hidden')) &&
     (!garageOverlay || garageOverlay.classList.contains('hidden')) &&
     (!showroomOverlay || showroomOverlay.classList.contains('hidden')) &&
@@ -100,6 +102,7 @@ function menusHidden() {
 
 function hideAllOverlays() {
   if (titleOverlay) titleOverlay.classList.add('hidden');
+  if (platformOverlay) platformOverlay.classList.add('hidden');
   if (hubOverlay) hubOverlay.classList.add('hidden');
   if (garageOverlay) garageOverlay.classList.add('hidden');
   if (showroomOverlay) showroomOverlay.classList.add('hidden');
@@ -401,6 +404,16 @@ window.addEventListener('keydown', (e) => {
       if (hubOverlay) hubOverlay.classList.remove('hidden');
       return;
     }
+    if (hubOverlay && !hubOverlay.classList.contains('hidden')) {
+      hideAllOverlays();
+      if (platformOverlay) platformOverlay.classList.remove('hidden');
+      return;
+    }
+    if (platformOverlay && !platformOverlay.classList.contains('hidden')) {
+      hideAllOverlays();
+      if (titleOverlay) titleOverlay.classList.remove('hidden');
+      return;
+    }
     if (menusHidden()) {
       openMainMenu();
     }
@@ -415,33 +428,70 @@ window.addEventListener('keydown', (e) => {
   handleKey(e.code, true);
 });
 window.addEventListener('keyup', (e) => handleKey(e.code, false));
-window.addEventListener('blur', () => {
+function clearAllInputs() {
   keys.up = keys.down = keys.left = keys.right = keys.hop = keys.manual = false;
+  keys.touchLeft = keys.touchRight = false;
   keys.keyW = keys.keyS = keys.keyA = keys.keyD = keys.keyQ = keys.keyE = false;
-});
+  document.querySelectorAll('.ctrl-btn[data-key]').forEach((btn) => {
+    btn.classList.remove('pressed');
+    if (btn._activePointers) btn._activePointers.clear();
+  });
+}
 
-// On-screen touch/mouse buttons
+window.addEventListener('blur', clearAllInputs);
+
+// Rock-solid multi-touch controls with Pointer Capture (thumb drift never drops input!)
 document.querySelectorAll('.ctrl-btn[data-key]').forEach((btn) => {
   const k = btn.dataset.key;
-  const setOn = (e) => {
-    e.preventDefault();
-    keys[k] = true;
-    btn.classList.add('pressed');
+  const activePointers = new Set();
+  btn._activePointers = activePointers;
+  const syncKey = (on) => {
+    keys[k] = on;
+    if (k === 'left') keys.touchLeft = on;
+    else if (k === 'right') keys.touchRight = on;
+    btn.classList.toggle('pressed', on);
   };
-  const setOff = (e) => {
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    keys[k] = false;
-    btn.classList.remove('pressed');
+    activePointers.add(e.pointerId);
+    try { btn.setPointerCapture(e.pointerId); } catch (_err) {}
+    syncKey(true);
+  });
+  const release = (e) => {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size === 0) syncKey(false);
   };
-  btn.addEventListener('pointerdown', setOn);
-  btn.addEventListener('pointerup', setOff);
-  btn.addEventListener('pointercancel', setOff);
-  btn.addEventListener('pointerleave', setOff);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+  btn.addEventListener('lostpointercapture', release);
 });
+
+function setPlatformMode(mode) {
+  const norm = (mode === 'mobile') ? 'mobile' : 'desktop';
+  const isMobile = (norm === 'mobile');
+  gameSettings.platformMode = norm;
+  gameSettings.touchControls = isMobile ? 'show' : 'hide';
+  saveGameSettings();
+  document.body.classList.toggle('platform-mobile', isMobile);
+  document.body.classList.toggle('platform-desktop', !isMobile);
+  const ctrlBar = document.querySelector('.controls-bar');
+  if (ctrlBar) ctrlBar.classList.toggle('user-hidden', !isMobile);
+  clearAllInputs();
+  syncTrickBarVisibility();
+  resizeCanvas();
+  syncSettingsUI();
+}
+
+function detectRecommendedPlatform() {
+  const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  return (isCoarse || Math.min(window.innerWidth, window.innerHeight) < 760) ? 'mobile' : 'desktop';
+}
 
 function syncTrickBarVisibility() {
   if (!trickBar) return;
-  const showTricks = isRunning && !isCrashed;
+  const isMobile = (typeof gameSettings !== 'undefined' && gameSettings.platformMode === 'mobile');
+  const showTricks = isMobile && isRunning && !isCrashed;
   trickBar.classList.toggle('hidden', !showTricks);
   const single = (typeof isSingleCrownBike === 'function')
     ? isSingleCrownBike(tuning.bikeModel)
@@ -612,12 +662,36 @@ function selectDifficulty(diff) {
 const btnTitlePlay = document.getElementById('btn-title-play');
 if (btnTitlePlay) btnTitlePlay.addEventListener('click', () => {
   hideAllOverlays();
+  const rec = detectRecommendedPlatform();
+  const recDesk = document.getElementById('rec-desktop');
+  const recMob = document.getElementById('rec-mobile');
+  if (recDesk) recDesk.classList.toggle('hidden', rec !== 'desktop');
+  if (recMob) recMob.classList.toggle('hidden', rec !== 'mobile');
+  if (platformOverlay) platformOverlay.classList.remove('hidden');
+  else if (hubOverlay) hubOverlay.classList.remove('hidden');
+});
+const btnPlatformBack = document.getElementById('btn-platform-back');
+if (btnPlatformBack) btnPlatformBack.addEventListener('click', () => {
+  hideAllOverlays();
+  if (titleOverlay) titleOverlay.classList.remove('hidden');
+});
+const btnPlatformDesktop = document.getElementById('btn-platform-desktop');
+if (btnPlatformDesktop) btnPlatformDesktop.addEventListener('click', () => {
+  setPlatformMode('desktop');
+  hideAllOverlays();
+  if (hubOverlay) hubOverlay.classList.remove('hidden');
+});
+const btnPlatformMobile = document.getElementById('btn-platform-mobile');
+if (btnPlatformMobile) btnPlatformMobile.addEventListener('click', () => {
+  setPlatformMode('mobile');
+  hideAllOverlays();
   if (hubOverlay) hubOverlay.classList.remove('hidden');
 });
 const btnHubBack = document.getElementById('btn-hub-back');
 if (btnHubBack) btnHubBack.addEventListener('click', () => {
   hideAllOverlays();
-  if (titleOverlay) titleOverlay.classList.remove('hidden');
+  if (platformOverlay) platformOverlay.classList.remove('hidden');
+  else if (titleOverlay) titleOverlay.classList.remove('hidden');
 });
 const showroomFilters = { type: 'all', brand: 'all', setup: 'all' };
 let showroomBikeKey = null;
@@ -1221,7 +1295,7 @@ function syncSettingsUI() {
   setSeg('speedUnit', tuning.speedUnit || 'mph');
   setSeg('showRider', tuning.showRider ? 'on' : 'off');
   setSeg('slomoZoom', slomoZoom ? 'on' : 'off');
-  setSeg('touchControls', gameSettings.touchControls || 'show');
+  setSeg('platformMode', gameSettings.platformMode || 'desktop');
   setSeg('uiScale', gameSettings.uiScale || 'auto');
 
   const rowVsRate = document.getElementById('row-vsync-rate');
@@ -1276,8 +1350,12 @@ function applyAllSettings() {
   slomoZoom = gameSettings.slomoZoom !== false;
   if (chkSlomoZoom) chkSlomoZoom.checked = slomoZoom;
 
+  const isMobile = (gameSettings.platformMode === 'mobile');
+  document.body.classList.toggle('platform-mobile', isMobile);
+  document.body.classList.toggle('platform-desktop', !isMobile);
   const ctrlBar = document.querySelector('.controls-bar');
-  if (ctrlBar) ctrlBar.classList.toggle('user-hidden', gameSettings.touchControls === 'hide');
+  if (ctrlBar) ctrlBar.classList.toggle('user-hidden', !isMobile);
+  syncTrickBarVisibility();
 
   // 5. Restart frame loop scheduler mode cleanly if VSync state changed
   if (typeof restartFrameScheduler === 'function') restartFrameScheduler();
@@ -1389,7 +1467,11 @@ if (settingsOverlay) {
         else if (key === 'speedUnit') gameSettings.speedUnit = val;
         else if (key === 'showRider') gameSettings.showRider = (val === 'on');
         else if (key === 'slomoZoom') gameSettings.slomoZoom = (val === 'on');
-        else if (key === 'touchControls') gameSettings.touchControls = val;
+        else if (key === 'platformMode') {
+          setPlatformMode(val);
+          SoundEngine.playUiClick('tab');
+          return;
+        }
         else if (key === 'uiScale') gameSettings.uiScale = val;
         saveGameSettings();
         applyAllSettings();
@@ -1422,6 +1504,7 @@ if (btnResetSettings) {
 
 // Trickshot on-screen air trick buttons
 document.querySelectorAll('.trick-btn[data-trick]').forEach((btn) => {
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     if (bike) triggerAirTrick(bike, btn.dataset.trick);
@@ -1456,6 +1539,7 @@ function startGame() {
 }
 
 function resetGame(startX = 120) {
+  clearAllInputs();
   const safeX = (typeof startX === 'number' && Number.isFinite(startX)) ? startX : 120;
   runSeed = Math.floor(Math.random() * 100000);
   startXRef = safeX;
@@ -1753,6 +1837,7 @@ function stepAndRenderFrame(ts, quantizedDtSec = null) {
 
     // Skip rendering the background 3D forest scene when a full-screen opaque menu/Showroom covers the viewport!
   const bgCovered = (titleOverlay && !titleOverlay.classList.contains('hidden')) ||
+    (platformOverlay && !platformOverlay.classList.contains('hidden')) ||
     (hubOverlay && !hubOverlay.classList.contains('hidden')) ||
     (garageOverlay && !garageOverlay.classList.contains('hidden')) ||
     (showroomOverlay && !showroomOverlay.classList.contains('hidden'));

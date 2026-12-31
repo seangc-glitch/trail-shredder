@@ -20,8 +20,10 @@ function resizeCanvas() {
   const q = (typeof gameSettings !== 'undefined' && gameSettings.quality) ? gameSettings.quality : 'high';
   const maxDpr = q === 'low' ? 0.72 : q === 'medium' ? 0.95 : 1.25;
   const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-  // Fluid UI scale responsive to window / fullscreen size + user UI Scale setting
-  const baseUiScale = Math.max(0.95, Math.min(1.5, Math.min(viewW / 1280, viewH / 800)));
+  // Fluid UI scale responsive to window / mobile / fullscreen size + user UI Scale setting
+  const isCompactViewport = viewW < 900 || viewH < 560;
+  const minScale = isCompactViewport ? 0.68 : 0.92;
+  const baseUiScale = Math.max(minScale, Math.min(1.5, Math.min(viewW / 1280, viewH / 800)));
   const uiMode = (typeof gameSettings !== 'undefined' && gameSettings.uiScale) ? gameSettings.uiScale : 'auto';
   const uiMul = uiMode === 'compact' ? 0.88 : uiMode === 'large' ? 1.14 : 1.0;
   document.documentElement.style.setProperty('--ui-scale', (baseUiScale * uiMul).toFixed(3));
@@ -48,8 +50,9 @@ const DEFAULT_GAME_SETTINGS = {
   showFps: false,
   masterVolume: 0.85,
   menuMusic: true,
-  touchControls: 'show',  // 'show' | 'hide'
-  uiScale: 'auto',        // 'compact' | 'auto' | 'large'
+  platformMode: 'desktop', // 'desktop' | 'mobile'
+  touchControls: 'hide',   // synced with platformMode
+  uiScale: 'auto',         // 'compact' | 'auto' | 'large'
   rendererMode: '2.5d',
   speedUnit: 'mph',
   showRider: true,
@@ -80,9 +83,21 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.0.0';
+const GAME_VERSION = 'v3.1.0';
 
 const GAME_CHANGELOG = [
+  {
+    version: 'v3.1.0',
+    title: 'Unrestricted Ground Tilt, Desktop/Mobile Mode & Proportional Touch Controls',
+    tag: 'Latest',
+    items: [
+      'Removed artificial wheelie angle cap and boosted ground tilt torque so pulling manuals and nose wheelies / stoppies is snappy, effortless, and fully player-modulated.',
+      'Added nose-wheelie / stoppie scoring (SICK NOSE MANUAL!) and feather-friendly rear-wheel manual scoring (STYLISH MANUAL!).',
+      'Added Desktop vs Mobile selection screen right after the main menu (also switchable anytime in Settings → Misc & UI).',
+      'Desktop mode hides all mobile touch buttons and clickable trick pills for a clean unobstructed keyboard HUD.',
+      'Mobile mode adds proportional viewport-scaled multi-touch controls with pointer capture (ergonomic Lean Back / Lean Fwd, stacked Hop + Brake / Pedal), compact mobile HUD, safe-area padding, and responsive menus for both portrait and landscape phones.'
+    ]
+  },
   {
     version: 'v3.0.0',
     title: 'Red-Rock Canyons Map, Major 3D Graphics Overhaul & Stunt Bike Extreme Suspension',
@@ -1306,7 +1321,7 @@ const PRESETS = {
 // =========================================================================
 // SHARED RUNTIME STATE & INPUT FLAGS
 // =========================================================================
-const keys = { up: false, down: false, left: false, right: false, hop: false, manual: false };
+const keys = { up: false, down: false, left: false, right: false, hop: false, manual: false, touchLeft: false, touchRight: false };
 const SECTION_LEN = 10400;
 let runSeed = Math.floor(Math.random() * 100000);
 let bike = null;

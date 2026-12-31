@@ -13,6 +13,8 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
   background: #0d161b;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   color: #f8fafc;
@@ -23,6 +25,8 @@ html, body {
   width: 100vw;
   height: 100vh;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
 }
 
 canvas {
@@ -3227,5 +3231,317 @@ canvas {
   .settings-row {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* ---------- DESKTOP VS MOBILE PLATFORM SELECTION & RESPONSIVE HUD ---------- */
+.platform-content {
+  max-width: 680px;
+  width: 100%;
+}
+
+.platform-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 18px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.platform-card-btn {
+  position: relative;
+  background: rgba(12, 20, 26, 0.80);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  color: #f8fafc;
+  border-radius: 22px;
+  padding: 32px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.platform-desktop-card {
+  background: linear-gradient(155deg, rgba(14, 116, 144, 0.42), rgba(15, 23, 42, 0.88));
+  border-color: rgba(56, 189, 248, 0.48);
+}
+
+.platform-desktop-card:hover {
+  transform: translateY(-3px);
+  background: linear-gradient(155deg, rgba(14, 165, 233, 0.56), rgba(30, 58, 138, 0.88));
+  border-color: #7dd3fc;
+  box-shadow: 0 24px 52px rgba(14, 165, 233, 0.35);
+}
+
+.platform-mobile-card {
+  background: linear-gradient(155deg, rgba(22, 163, 74, 0.42), rgba(15, 23, 30, 0.88));
+  border-color: rgba(74, 222, 128, 0.48);
+}
+
+.platform-mobile-card:hover {
+  transform: translateY(-3px);
+  background: linear-gradient(155deg, rgba(34, 197, 94, 0.54), rgba(21, 94, 55, 0.88));
+  border-color: #86efac;
+  box-shadow: 0 24px 52px rgba(34, 197, 94, 0.35);
+}
+
+.platform-rec-pill {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #052e16;
+  background: #4ade80;
+  padding: 3px 9px;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(74, 222, 128, 0.35);
+}
+
+.platform-rec-pill.hidden {
+  display: none;
+}
+
+/* DESKTOP MODE: Completely hide all mobile touch buttons & clickable trick pills */
+body.platform-desktop .controls-bar,
+body.platform-desktop .trick-bar {
+  display: none !important;
+}
+
+/* MOBILE MODE: Proportional, ergonomic thumb controls scaled to viewport vmin */
+.ctrl-cluster-left {
+  display: flex;
+  gap: clamp(8px, 2vmin, 14px);
+  align-items: flex-end;
+}
+
+.ctrl-cluster-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: clamp(7px, 1.8vmin, 12px);
+}
+
+.ctrl-right-top,
+.ctrl-right-bot {
+  display: flex;
+  gap: clamp(8px, 2vmin, 14px);
+  justify-content: flex-end;
+}
+
+body.platform-mobile .controls-bar {
+  position: fixed;
+  bottom: calc(clamp(10px, 2.2vmin, 18px) + env(safe-area-inset-bottom, 0px));
+  left: calc(clamp(10px, 2.5vw, 22px) + env(safe-area-inset-left, 0px));
+  right: calc(clamp(10px, 2.5vw, 22px) + env(safe-area-inset-right, 0px));
+  touch-action: none;
+  z-index: 16;
+}
+
+body.platform-mobile .ctrl-btn,
+body.platform-mobile .trick-btn {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.platform-mobile .ctrl-btn .sub,
+body.platform-mobile .trick-btn .sub {
+  display: none;
+}
+
+body.platform-mobile .ctrl-btn.ctrl-tilt {
+  min-width: clamp(72px, 18vmin, 132px);
+  height: clamp(60px, 14vmin, 96px);
+  font-size: clamp(11px, 2.3vmin, 16px);
+  border-radius: clamp(14px, 3vmin, 22px);
+  padding: 0 clamp(10px, 2.4vmin, 18px);
+}
+
+body.platform-mobile .ctrl-btn.brake {
+  min-width: clamp(68px, 16.5vmin, 120px);
+  height: clamp(58px, 13.5vmin, 92px);
+  font-size: clamp(11px, 2.3vmin, 15px);
+  border-radius: clamp(14px, 3vmin, 22px);
+}
+
+body.platform-mobile .ctrl-btn.pedal {
+  min-width: clamp(84px, 21vmin, 150px);
+  height: clamp(58px, 13.5vmin, 92px);
+  font-size: clamp(12px, 2.5vmin, 17px);
+  border-radius: clamp(14px, 3vmin, 22px);
+}
+
+body.platform-mobile .ctrl-btn.hop {
+  min-width: clamp(84px, 21vmin, 150px);
+  height: clamp(46px, 10.5vmin, 72px);
+  font-size: clamp(11.5px, 2.4vmin, 16px);
+  border-radius: clamp(14px, 3vmin, 22px);
+}
+
+/* Mobile Air Trick Bar: sits cleanly above bottom touch controls */
+body.platform-mobile .trick-bar {
+  position: fixed;
+  bottom: calc(clamp(124px, 28.5vmin, 192px) + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  opacity: 0.55;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  touch-action: pan-x;
+  padding: 2px 4px;
+}
+
+body.platform-mobile .trick-bar::-webkit-scrollbar {
+  display: none;
+}
+
+body.platform-mobile .trick-bar.airborne {
+  opacity: 1.0;
+  transform: translateX(-50%) scale(1.03);
+}
+
+body.platform-mobile .trick-btn {
+  min-height: clamp(36px, 7.5vmin, 52px);
+  padding: 0 clamp(10px, 2.4vmin, 16px);
+  font-size: clamp(10.5px, 2.1vmin, 14px);
+  border-radius: clamp(10px, 2.4vmin, 14px);
+}
+
+/* Compact Mobile Top HUD with safe-area insets */
+body.platform-mobile .hud-top {
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  gap: 6px;
+}
+
+body.platform-mobile .hud-card {
+  padding: 5px 9px;
+  gap: 10px;
+  border-radius: 12px;
+}
+
+body.platform-mobile .stat {
+  min-width: 42px;
+}
+
+body.platform-mobile .stat-label {
+  font-size: 7.5px;
+}
+
+body.platform-mobile .stat-val {
+  font-size: clamp(12.5px, 3vmin, 15.5px);
+}
+
+body.platform-mobile .telemetry-card {
+  padding: 5px 8px 6px;
+  border-radius: 12px;
+}
+
+body.platform-mobile .vgauge-track {
+  height: clamp(34px, 7.5vmin, 48px);
+  width: 11px;
+}
+
+body.platform-mobile .vgauge-col {
+  min-width: 44px;
+  gap: 2px;
+}
+
+body.platform-mobile .btn-row-top {
+  gap: 4px;
+}
+
+body.platform-mobile .pill-btn {
+  font-size: 10px;
+  padding: 5px 8px;
+  border-radius: 9px;
+}
+
+@media (max-width: 600px) {
+  .platform-btn-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .platform-card-btn {
+    padding: 22px 18px 20px;
+  }
+  body.platform-mobile .trick-bar {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+    overflow-x: visible;
+    bottom: calc(clamp(124px, 30vmin, 188px) + env(safe-area-inset-bottom, 0px));
+  }
+  body.platform-mobile .trick-btn {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 10.5px;
+  }
+}
+
+@media (max-width: 900px), (max-height: 540px) {
+  .hud-top {
+    gap: 6px;
+  }
+  .btn-row-top {
+    max-width: 58vw;
+    justify-content: flex-end;
+  }
+  body.platform-mobile .trick-bar {
+    bottom: calc(clamp(120px, 28vmin, 178px) + env(safe-area-inset-bottom, 0px));
+  }
+  .cover-corner-bar {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: calc(10px + env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (max-width: 760px), (max-height: 520px) {
+  .modal {
+    max-width: min(94vw, 560px);
+    max-height: 88vh;
+    padding: 16px 14px 14px;
+  }
+  .menu-modal.preview-open {
+    max-width: 94vw;
+  }
+  .bikes-split-layout {
+    flex-direction: column;
+  }
+  .bike-preview-card {
+    width: 100%;
+    position: static;
+  }
+  .hub-btn-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .hub-card-btn {
+    padding: 16px 18px;
+  }
+  .garage-body {
+    flex-direction: column;
+  }
+  .showroom-sidebar {
+    width: 185px;
+  }
+  .tuning-panel {
+    top: calc(130px + env(safe-area-inset-top, 0px));
+    right: 8px;
+    width: min(260px, 78vw);
+    max-height: calc(100vh - 150px);
   }
 }

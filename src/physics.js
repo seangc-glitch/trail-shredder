@@ -896,8 +896,8 @@ function updateRiderSuspension(b, dt) {
   // Dynamic standing trigger (fast ramp-up so rider is already standing on impact!)
   const speedStand = Math.max(0, Math.min(1, (speed - 110) / 250));
   const isManualHeldNow = (typeof tuning !== 'undefined' && (tuning.cameraMode === 'fpv' || tuning.cameraMode === 'chase' || tuning.cameraMode === 'behind'))
-    ? (keys.manual || keys.keyQ)
-    : (keys.left || keys.manual);
+    ? (keys.manual || keys.keyQ || !!keys.touchLeft)
+    : (keys.left || keys.manual || !!keys.touchLeft);
   if (
     Math.abs(compRate) > 0.28 ||
     compAvg > 0.34 ||
@@ -1033,7 +1033,7 @@ function stepPhysics(b, dt) {
     b.front.vy += GRAVITY * subDt;
     b.rear.vy += GRAVITY * subDt;
 
-    // Unified Lean Back / Manual balance & high-air FPV/Chase pitch control
+    // Unrestricted ground tilt controls (zero artificial wheelie/stoppie angle limit — player modulates balance!)
     const airborne = !b.front.grounded && !b.rear.grounded;
     const isFpv = (typeof tuning !== 'undefined' && (tuning.cameraMode === 'fpv' || tuning.cameraMode === 'chase' || tuning.cameraMode === 'behind'));
     let groundClear = 0;
@@ -1044,50 +1044,58 @@ function stepPhysics(b, dt) {
       groundClear = Math.min(gF, gR, gC);
     }
     const canTiltInFpv = airborne && groundClear >= 80;
-    const manualHeld = isFpv ? (keys.manual || keys.keyQ) : (keys.left || keys.manual);
-    const pitchUpInput = isFpv ? (canTiltInFpv && (keys.keyW || keys.keyQ)) : (keys.left || keys.manual);
-    const pitchDownInput = isFpv ? (canTiltInFpv && (keys.keyS || keys.keyE)) : keys.right;
+    const touchLeanBack = !!keys.touchLeft;
+    const touchLeanFwd = !!keys.touchRight;
+    const pitchUpInput = isFpv
+      ? ((canTiltInFpv && keys.keyW) || keys.manual || keys.keyQ || touchLeanBack)
+      : (keys.left || keys.manual || touchLeanBack);
+    const pitchDownInput = isFpv
+      ? ((canTiltInFpv && keys.keyS) || keys.keyE || touchLeanFwd)
+      : (keys.right || touchLeanFwd);
+    const playerTilting = pitchUpInput || pitchDownInput;
 
-    // Brief grace window so trail chatter never cancels a manual mid-hold (never engages on fresh airborne frames!)
-    if (b.rear.grounded) b.manualGrace = 0.10;
-    else b.manualGrace = Math.max(0, (b.manualGrace || 0) - subDt);
+    // Strong, snappy player-modulated tilt (instant manuals & nose wheelies with ZERO angle cap!)
+    const airPitch = 11.8 * (b.airPitchMul || 1.0);
+    const groundPullRate = 46.0 * (b.airPitchMul || 1.0) * (b.manualMul || 1.0);
+    const stoppieBoost = (!airborne && keys.down) ? 1.25 : 1.0;
+    const groundNoseRate = 46.0 * (b.airPitchMul || 1.0) * stoppieBoost;
 
-    const manualActive = manualHeld && !airborne && (b.rear.grounded || (b.manualGrace > 0 && (b.manualRamp || 0) > 0.25));
-    if (manualActive) {
-      b.manualRamp = Math.min(1.0, (b.manualRamp || 0) + subDt / 0.15);
-      const mMul = b.manualMul || 1.0;
-      const mNorm = getTerrainNormal(b.rear.x, !!b.rear.onWood);
-      const mSlopeAng = Math.max(-0.55, Math.min(0.55, Math.atan2(mNorm.ty, mNorm.tx)));
-      const tiltAdj = pitchDownInput ? 0.12 : 0;
-      const targetAngle = mSlopeAng - 0.38 + tiltAdj;
-      let err = (targetAngle - b.ca) % (Math.PI * 2);
-      if (err > Math.PI) err -= Math.PI * 2;
-      if (err < -Math.PI) err += Math.PI * 2;
-      const kp = 52 * mMul * b.manualRamp;
-      const kd = 12.5 * Math.sqrt(mMul);
-      const mTorque = Math.max(-34, Math.min(34, err * kp - b.cva * kd));
-      b.cva += mTorque * subDt;
-    } else {
-      b.manualRamp = Math.max(0, (b.manualRamp || 0) - subDt * 6.0);
+    if (pitchUpInput) {
+      b.cva -= (airborne ? airPitch : groundPullRate) * subDt;
+      // Direct weight-transfer lift powers front wheel past suspension sag cleanly into any angle manual!
+      if (!airborne && b.rear.grounded) {
+        if (b.front.grounded) b.front.vy -= 360 * subDt;
+        else b.front.vy -= 140 * subDt;
+      }
+    }
+    if (pitchDownInput) {
+      b.cva += (airborne ? airPitch : groundNoseRate) * subDt;
+      // Direct weight-transfer lift pops rear wheel cleanly for nose wheelies / stoppies (even without brake!)
+      if (!airborne && b.front.grounded) {
+        if (b.rear.grounded) b.rear.vy -= 380 * subDt;
+        else b.rear.vy -= 140 * subDt;
+      }
     }
 
-    // Apply pitch input (skip pitchUp when manual PD controller is already holding the bike on its rear wheel!)
-    const pitchRate = (airborne ? 11.4 : 6.2) * (b.airPitchMul || 1.0);
-    if (pitchUpInput && !manualActive) b.cva -= pitchRate * subDt;
-    if (pitchDownInput) b.cva += pitchRate * subDt;
-
-    // Realistic gravity pivot torque so steep rear-wheel / front-wheel landings slam the other wheel down!
-    if (b.rear.grounded && !b.front.grounded && !manualActive) {
-      const lever = Math.max(-95, Math.min(95, b.cx - b.rear.x));
-      b.cva += ((lever * b.mass * GRAVITY * 0.68) / b.inertia) * subDt;
-      if (!pitchUpInput && b.cva < -0.35) {
-        b.cva += (-0.35 - b.cva) * Math.min(1, subDt * 22);
+    // Realistic gravity pivot torque (pauses while player actively tilts against gravity so ANY balance angle is reachable!)
+    if (b.rear.grounded && !b.front.grounded) {
+      if (!pitchUpInput) {
+        const lever = Math.max(-95, Math.min(95, b.cx - b.rear.x));
+        const gravScale = playerTilting ? 0.58 : 0.68;
+        b.cva += ((lever * b.mass * GRAVITY * gravScale) / b.inertia) * subDt;
+        // Hands-off cliff-drop guard prevents involuntary backflips when rolling straight off ledges
+        if (b.cva < -0.35) {
+          b.cva += (-0.35 - b.cva) * Math.min(1, subDt * 22);
+        }
       }
     } else if (b.front.grounded && !b.rear.grounded) {
-      const lever = Math.max(-95, Math.min(95, b.cx - b.front.x));
-      b.cva += ((lever * b.mass * GRAVITY * 0.68) / b.inertia) * subDt;
-    } else if (b.front.grounded && b.rear.grounded && !manualActive) {
-      // Smooth rider-body stabilization keeps frame dead-calm & planted like Stunt Bike Extreme
+      if (!pitchDownInput) {
+        const lever = Math.max(-95, Math.min(95, b.cx - b.front.x));
+        const gravScale = playerTilting ? 0.58 : 0.68;
+        b.cva += ((lever * b.mass * GRAVITY * gravScale) / b.inertia) * subDt;
+      }
+    } else if (b.front.grounded && b.rear.grounded && !playerTilting) {
+      // Smooth rider-body stabilization keeps frame dead-calm & planted like Stunt Bike Extreme (hands-off only!)
       const tNorm = getTerrainNormal(b.cx, !!(b.front.onWood || b.rear.onWood));
       const macroSlope = Math.atan2(tNorm.ty, tNorm.tx);
       let errS = (macroSlope - b.ca) % (Math.PI * 2);
@@ -1100,10 +1108,10 @@ function stepPhysics(b, dt) {
       }
     }
 
-    // Realistic air drag & angular damping (low damping on one wheel lets wheel slams hit sharply!)
+    // Realistic air drag & angular damping
     const oneWheelGrounded = (b.rear.grounded !== b.front.grounded);
     const dragPerFrame = airborne ? 0.9994 : 0.9988;
-    const angDrag = airborne ? 0.985 : (manualActive ? 0.94 : (oneWheelGrounded ? 0.982 : 0.93));
+    const angDrag = airborne ? 0.985 : (oneWheelGrounded ? (playerTilting ? 0.96 : 0.982) : (playerTilting ? 0.965 : 0.93));
     b.cvx *= Math.pow(dragPerFrame, subDt * 60);
     b.cva *= Math.pow(angDrag, subDt * 60);
 
@@ -1367,18 +1375,30 @@ function stepPhysics(b, dt) {
     airFlipAccum = 0;
     lastLandingImpact = 0;
 
-    const isFpvManual = (typeof tuning !== 'undefined' && (tuning.cameraMode === 'fpv' || tuning.cameraMode === 'chase' || tuning.cameraMode === 'behind'));
-    const manualScoringHeld = isFpvManual ? (keys.manual || keys.keyQ) : (keys.left || keys.manual);
-    if (manualScoringHeld && b.rear.grounded && !b.front.grounded && b.cvx > 80) {
+    // Balanced rear-wheel manuals (works while feathering A/D freely — no continuous hold required!)
+    if (b.rear.grounded && !b.front.grounded && b.cvx > 80) {
       manualTimer += dt;
       score += Math.round(dt * 45);
-      if (manualTimer > 1.2 && !manualToastDone) {
+      if (manualTimer > 1.0 && !manualToastDone) {
         manualToastDone = true;
         showTrickToast('STYLISH MANUAL!');
       }
     } else {
       manualTimer = 0;
       manualToastDone = false;
+    }
+
+    // Balanced front-wheel nose wheelies / nose manuals
+    if (b.front.grounded && !b.rear.grounded && b.cvx > 80) {
+      b.noseManualTimer = (b.noseManualTimer || 0) + dt;
+      score += Math.round(dt * 55);
+      if (b.noseManualTimer > 0.9 && !b.noseManualToastDone) {
+        b.noseManualToastDone = true;
+        showTrickToast('SICK NOSE MANUAL!');
+      }
+    } else {
+      b.noseManualTimer = 0;
+      b.noseManualToastDone = false;
     }
   }
 

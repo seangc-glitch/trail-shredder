@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Trail Shredder</title>
-  <link rel="stylesheet" href="styles.css?v=20261231r" />
+  <link rel="stylesheet" href="styles.css?v=20261231t" />
 </head>
 <body>
   <div id="game-wrap">
@@ -189,16 +191,20 @@
       <button class="trick-btn" data-trick="whip">🌊 WHIP<span class="sub">H</span></button>
     </div>
 
-    <!-- ON-SCREEN TOUCH CONTROLS -->
+    <!-- ON-SCREEN TOUCH CONTROLS (MOBILE MODE ONLY) -->
     <div class="controls-bar">
-      <div class="ctrl-cluster">
-        <button class="ctrl-btn" data-key="left">⟲ LEAN / MANUAL<span class="sub">A / Q / SHIFT</span></button>
-        <button class="ctrl-btn" data-key="right">⟳ LEAN<span class="sub">D / E</span></button>
+      <div class="ctrl-cluster ctrl-cluster-left">
+        <button class="ctrl-btn ctrl-tilt" data-key="left">⟲ LEAN BACK<span class="sub">A / Q / SHIFT</span></button>
+        <button class="ctrl-btn ctrl-tilt" data-key="right">⟳ LEAN FWD<span class="sub">D / E</span></button>
       </div>
-      <div class="ctrl-cluster">
-        <button class="ctrl-btn" data-key="down">BRAKE<span class="sub">S / ↓</span></button>
-        <button class="ctrl-btn hop" data-key="hop">HOP<span class="sub">SPACE</span></button>
-        <button class="ctrl-btn pedal" data-key="up">PEDAL<span class="sub">W / ↑</span></button>
+      <div class="ctrl-cluster ctrl-cluster-right">
+        <div class="ctrl-right-top">
+          <button class="ctrl-btn hop" data-key="hop">HOP<span class="sub">SPACE</span></button>
+        </div>
+        <div class="ctrl-right-bot">
+          <button class="ctrl-btn brake" data-key="down">BRAKE<span class="sub">S / ↓</span></button>
+          <button class="ctrl-btn pedal" data-key="up">PEDAL<span class="sub">W / ↑</span></button>
+        </div>
       </div>
     </div>
 
@@ -226,7 +232,40 @@
       </div>
       <div class="cover-version-bar">
         <button class="cover-version-pill open-changelog-btn" type="button" title="View Patch Notes &amp; Changelog">
-          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v2.9.0</span>
+          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v3.1.0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- PLATFORM SELECTION SCREEN (DESKTOP VS MOBILE) -->
+    <div id="platform-overlay" class="overlay cover-overlay hidden">
+      <div class="cover-corner-bar">
+        <button class="cover-changelog-btn open-changelog-btn" type="button" title="View Patch Notes &amp; Changelog">📋 Patch Notes</button>
+        <button class="cover-settings-btn open-settings-btn" type="button" title="Settings (VSync, Graphics Quality, Audio)">⚙ Settings</button>
+        <button class="cover-audio-btn" type="button" title="Toggle Music &amp; SFX">🔊 Audio</button>
+      </div>
+      <div class="cover-content platform-content">
+        <button id="btn-platform-back" class="cover-back-btn" type="button">← Back</button>
+        <div class="cover-badge">Select Platform</div>
+        <h1 class="cover-title hub-title">How Are You Playing?</h1>
+        <div class="platform-btn-grid">
+          <button id="btn-platform-desktop" class="platform-card-btn platform-desktop-card" type="button">
+            <span class="platform-rec-pill hidden" id="rec-desktop">Recommended</span>
+            <span class="hub-card-icon">🖥️</span>
+            <span class="hub-card-label">DESKTOP</span>
+            <span class="hub-card-sub">Keyboard Controls • Clean Fullscreen HUD</span>
+          </button>
+          <button id="btn-platform-mobile" class="platform-card-btn platform-mobile-card" type="button">
+            <span class="platform-rec-pill hidden" id="rec-mobile">Recommended</span>
+            <span class="hub-card-icon">📱</span>
+            <span class="hub-card-label">MOBILE</span>
+            <span class="hub-card-sub">Proportional Touch Controls • Easy Multi-Touch</span>
+          </button>
+        </div>
+      </div>
+      <div class="cover-version-bar">
+        <button class="cover-version-pill open-changelog-btn" type="button" title="View Patch Notes &amp; Changelog">
+          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v3.1.0</span>
         </button>
       </div>
     </div>
@@ -269,7 +308,7 @@
       </div>
       <div class="cover-version-bar">
         <button class="cover-version-pill open-changelog-btn" type="button" title="View Patch Notes &amp; Changelog">
-          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v2.9.0</span>
+          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v3.1.0</span>
         </button>
       </div>
     </div>
@@ -917,12 +956,12 @@
 
             <div class="settings-row">
               <div class="settings-meta">
-                <span class="settings-label">On-Screen Touch Controls</span>
-                <span class="settings-desc">Hide bottom touch buttons for a cleaner desktop keyboard HUD.</span>
+                <span class="settings-label">Control Mode</span>
+                <span class="settings-desc">Desktop hides all on-screen touch buttons for a clean keyboard HUD; Mobile enables proportional multi-touch &amp; air trick controls.</span>
               </div>
-              <div class="seg-group" data-setting="touchControls">
-                <button class="seg-btn active" data-val="show" type="button">Show</button>
-                <button class="seg-btn" data-val="hide" type="button">Hide</button>
+              <div class="seg-group" data-setting="platformMode">
+                <button class="seg-btn active" data-val="desktop" type="button">Desktop</button>
+                <button class="seg-btn" data-val="mobile" type="button">Mobile</button>
               </div>
             </div>
 
@@ -952,7 +991,7 @@
       <div class="modal settings-modal changelog-modal">
         <div class="settings-header">
           <div>
-            <div class="modal-badge" style="margin-bottom: 4px; color: #fde68a; background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.42);">📋 Release History • <span class="game-version-label">v3.0.0</span></div>
+            <div class="modal-badge" style="margin-bottom: 4px; color: #fde68a; background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.42);">📋 Release History • <span class="game-version-label">v3.1.0</span></div>
             <h2 class="settings-title">Patch Notes &amp; Changelog</h2>
           </div>
           <button id="btn-close-changelog" class="close-btn" type="button" title="Close Patch Notes (Esc)">✕</button>
@@ -968,17 +1007,17 @@
   </div>
 
   <script src="lib/three.min.js"></script>
-  <script src="lib/glb_loader.js?v=20261231r"></script>
-  <script src="src/webgl.js?v=20261231r"></script>
-  <script src="src/config.js?v=20261231r"></script>
-  <script src="src/audio.js?v=20261231r"></script>
-  <script src="src/terrain.js?v=20261231r"></script>
-  <script src="src/physics.js?v=20261231r"></script>
-  <script src="src/crash.js?v=20261231r"></script>
-  <script src="src/bikes.js?v=20261231r"></script>
-  <script src="src/bikes3d.js?v=20261231r"></script>
-  <script src="src/scene3d.js?v=20261231r"></script>
-  <script src="src/garage.js?v=20261231r"></script>
-  <script src="src/main.js?v=20261231r"></script>
+  <script src="lib/glb_loader.js?v=20261231t"></script>
+  <script src="src/webgl.js?v=20261231t"></script>
+  <script src="src/config.js?v=20261231t"></script>
+  <script src="src/audio.js?v=20261231t"></script>
+  <script src="src/terrain.js?v=20261231t"></script>
+  <script src="src/physics.js?v=20261231t"></script>
+  <script src="src/crash.js?v=20261231t"></script>
+  <script src="src/bikes.js?v=20261231t"></script>
+  <script src="src/bikes3d.js?v=20261231t"></script>
+  <script src="src/scene3d.js?v=20261231t"></script>
+  <script src="src/garage.js?v=20261231t"></script>
+  <script src="src/main.js?v=20261231t"></script>
 </body>
 </html>
