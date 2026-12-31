@@ -40,84 +40,98 @@ function createBike(startX = 120) {
   const frontDirX = fDx / fDirLen;
   const frontDirY = 16 / fDirLen;
 
-  // Rear suspension strut
-  const rDirLen = Math.hypot(-0.10, 0.995);
-  let rearDirX = -0.10 / rDirLen;
-  let rearDirY = 0.995 / rDirLen;
+  // Rear suspension strut (slight rearward axle path so square-edge bumps feed smoothly into the shock!)
+  const rDirLen = Math.hypot(0.12, 0.993);
+  let rearDirX = 0.12 / rDirLen;
+  let rearDirY = 0.993 / rDirLen;
 
   // Full usable stanchion travel calibrated 1:1 to scaled 3D GLB forks (leaves ~1.6cm bottom-out bumper below crown!)
   let frontMountX = 28, frontMountY = -56, frontRest = 108, frontTravel = 23.0, frontMm = 200;
-  let rearMountX = -72, rearMountY = -18, rearRest = 60, rearTravel = 21, rearMm = 200;
-  let frontRadius = 39, rearRadius = 37;
+  let rearMountX = -72, rearMountY = -18, rearRest = 61.5, rearTravel = 21, rearMm = 200;
+  let frontRadius = 40, rearRadius = 35.5;
+  let bikeMass = 18.4;
   let fSpring = 2160, rSpring = 2450, fComp = 76, rComp = 82, fReb = 126, rReb = 132;
 
   if (model === 'v10') {
-    // Santa Cruz V10 8: true 200mm VPP rear travel (21cm physical stroke, zero ground clipping!)
+    // Santa Cruz V10 8: 29"/27.5" Mullet DH rig, 18.4 kg feel
+    bikeMass = 18.4;
+    rearRest = 61.5;
     rearTravel = 21;
     rSpring = 2450;
     rComp = 82;
     rReb = 132;
   } else if (model === 'commencal' || model === 'commencal_legacy') {
     // True High Virtual Pivot (HVP) 200mm rearward-and-upward rear axle path
-    const commDirLen = Math.hypot(0.14, 0.99);
-    rearDirX = 0.14 / commDirLen;
-    rearDirY = 0.99 / commDirLen;
+    bikeMass = 18.4;
+    const commDirLen = Math.hypot(0.16, 0.987);
+    rearDirX = 0.16 / commDirLen;
+    rearDirY = 0.987 / commDirLen;
     rearMountX = -84.0;
     rearMountY = -17.5;
+    rearRest = 61.5;
     rearTravel = 21;
     rSpring = 2450;
     rComp = 82;
     rReb = 132;
   } else if (isMonster) {
+    bikeMass = 21.5;
     frontMountX = 26; frontMountY = -64; frontRest = 132; frontTravel = 42.0; frontMm = 400;
-    rearMountX = -72; rearMountY = -34; rearRest = 84; rearTravel = 38; rearMm = 380;
+    rearMountX = -72; rearMountY = -34; rearRest = 85.5; rearTravel = 38; rearMm = 380;
     fSpring = 1400; rSpring = 1540; fComp = 82; rComp = 88; fReb = 118; rReb = 124;
   } else if (isCapra) {
+    bikeMass = 16.4;
     frontMountX = 32; frontMountY = -48; frontRest = 96; frontTravel = 22.4; frontMm = 170;
-    rearMountX = -68; rearMountY = -15; rearRest = 54; rearTravel = 18; rearMm = 170;
-    frontRadius = 38; rearRadius = 36;
+    rearMountX = -68; rearMountY = -15; rearRest = 55.5; rearTravel = 18; rearMm = 170;
+    frontRadius = 40; rearRadius = 35.5;
     fSpring = 2420; rSpring = 2820; fComp = 83; rComp = 88; fReb = 132; rReb = 136;
   } else if (isTrickshot) {
-    frontMountX = 32; frontMountY = -42; frontRest = 80; frontTravel = 14.8; frontMm = 100;
-    rearMountX = -60; rearMountY = 20; rearRest = 10; rearTravel = 4; rearMm = 0;
-    frontRadius = 33; rearRadius = 33;
+    // Compact 26" Dirt Jumper: visibly smaller wheels & nimble 11.8 kg chassis!
+    bikeMass = 11.8;
+    frontMountX = 28; frontMountY = -39; frontRest = 74; frontTravel = 13.8; frontMm = 100;
+    rearMountX = -54; rearMountY = 20; rearRest = 10; rearTravel = 4; rearMm = 0;
+    frontRadius = 29.5; rearRadius = 29.5;
     fSpring = 3880; rSpring = 1850; fComp = 112; rComp = 320; fReb = 152; rReb = 540;
   } else if (isCityOne) {
-    // Qlife CityOne 2.0: true 80mm chrome coil commuter fork & rigid hardtail 500W hub rear
+    // Qlife CityOne 2.0: heavy 22.8 kg commuter e-bike with compact 26" wheels
+    bikeMass = 22.8;
     frontMountX = 32; frontMountY = -44; frontRest = 82; frontTravel = 9.5; frontMm = 80;
     rearMountX = -64; rearMountY = 21; rearRest = 10; rearTravel = 4; rearMm = 0;
-    frontRadius = 34; rearRadius = 34;
+    frontRadius = 31; rearRadius = 31;
     fSpring = 4850; rSpring = 1850; fComp = 122; rComp = 320; fReb = 145; rReb = 540;
   } else if (isCoop) {
-    // Co-op DRT 1.1 (2024): true 100mm SR Suntour XCT coil fork & XC hardtail rear
+    // Co-op DRT 1.1 (2024): nimble 13.6 kg 27.5" XC hardtail
+    bikeMass = 13.6;
     frontMountX = 32; frontMountY = -46; frontRest = 84; frontTravel = 13.0; frontMm = 100;
     rearMountX = -64; rearMountY = 21; rearRest = 10; rearTravel = 4; rearMm = 0;
-    frontRadius = 36; rearRadius = 36;
+    frontRadius = 35.5; rearRadius = 35.5;
     fSpring = 4650; rSpring = 1850; fComp = 125; rComp = 320; fReb = 148; rReb = 540;
   } else if (isCoop33) {
-    // Co-op DRT 3.3 (2024): true 140mm RockShox 35 air fork & 130mm Horst-link Deluxe Select+ rear
+    // Co-op DRT 3.3 (2024): 15.0 kg full 29er trail bike
+    bikeMass = 15.0;
     frontMountX = 32; frontMountY = -45; frontRest = 90; frontTravel = 17.2; frontMm = 140;
     rearMountX = -68; rearMountY = -14; rearRest = 50; rearTravel = 14; rearMm = 130;
-    frontRadius = 38; rearRadius = 38;
+    frontRadius = 40; rearRadius = 40;
     fSpring = 2780; rSpring = 3480; fComp = 89; rComp = 94; fReb = 140; rReb = 144;
   } else if (isMetaSx) {
-    // Commencal META SX V5: true 170mm Fox 38 / 165mm VCS Mullet 29/27.5
+    // Commencal META SX V5: 16.4 kg 29"/27.5" mullet enduro
+    bikeMass = 16.4;
     frontMountX = 32; frontMountY = -47; frontRest = 96; frontTravel = 22.4; frontMm = 170;
-    rearMountX = -70; rearMountY = -16; rearRest = 54; rearTravel = 17.5; rearMm = 165;
-    frontRadius = 38; rearRadius = 36;
+    rearMountX = -70; rearMountY = -16; rearRest = 55.5; rearTravel = 17.5; rearMm = 165;
+    frontRadius = 40; rearRadius = 35.5;
     fSpring = 2420; rSpring = 2900; fComp = 83; rComp = 88; fReb = 132; rReb = 136;
   } else if (isTyee) {
-    // Propain Tyee 6 AL: true 170mm ZEB / 160mm PRO10 full 29er
+    // Propain Tyee 6 AL: 16.4 kg full 29er enduro
+    bikeMass = 16.4;
     frontMountX = 32; frontMountY = -47; frontRest = 96; frontTravel = 23.0; frontMm = 170;
     rearMountX = -69; rearMountY = -15; rearRest = 52; rearTravel = 17; rearMm = 160;
-    frontRadius = 38; rearRadius = 38;
+    frontRadius = 40; rearRadius = 40;
     fSpring = 2420; rSpring = 2980; fComp = 85; rComp = 90; fReb = 134; rReb = 138;
   }
 
   // Apply custom installed Garage fork & rear shock overrides (including Monster 400mm!)
   if (forkSpec) {
-    frontRest = forkSpec.frontRest;
-    frontTravel = forkSpec.frontTravel;
+    frontRest = isTrickshot && forkSpec.id === 'bomber_dj' ? 74 : forkSpec.frontRest;
+    frontTravel = isTrickshot && forkSpec.id === 'bomber_dj' ? 13.8 : forkSpec.frontTravel;
     frontMm = forkSpec.travelMm;
     fSpring = forkSpec.fSpring;
     fComp = forkSpec.fComp;
@@ -129,6 +143,20 @@ function createBike(startX = 120) {
     rReb = Math.round(rReb * (shockSpec.rRebMul || 1.0));
   }
 
+  // Scale suspension springs & dampers proportionally to per-bike weight and heavier gravity (1140 px/s²)
+  const gravRatio = 1140 / 940;
+  const weightScale = (bikeMass / 15.0) * gravRatio;
+  const dampScale = (bikeMass / 15.0) * Math.sqrt(gravRatio);
+  fSpring *= weightScale;
+  rSpring *= weightScale;
+  fComp *= dampScale;
+  rComp *= dampScale;
+  fReb *= dampScale;
+  rReb *= dampScale;
+
+  const frontWheelMass = 0.85 + Math.max(0, frontRadius - 28) * 0.032;
+  const rearWheelMass = 0.85 + Math.max(0, rearRadius - 28) * 0.032;
+
   const initSagF = isCoop ? 0.11 : isCityOne ? 0.12 : isTrickshot ? 0.14 : 0.22;
   const initSagR = (isTrickshot || isCoop || isCityOne) ? 0.10 : 0.22;
   const cassette = spec.cassette || [25, 21, 19, 17, 15, 13, 11];
@@ -136,7 +164,7 @@ function createBike(startX = 120) {
 
   return {
     cx, cy, cvx: 0, cvy: 0, ca: 0, cva: 0,
-    mass: 15.0,
+    mass: bikeMass,
     inertia: spec.inertia,
     airPitchMul: spec.airPitchMul,
     hopMul: spec.hopMul,
@@ -155,6 +183,7 @@ function createBike(startX = 120) {
     hopCooldown: 0,
     hopPreloadTimer: 0,
     manualGrace: 0,
+    manualRamp: 0,
     whipAngle: 0,
     whipVel: 0,
     whipPeak: 0,
@@ -208,7 +237,7 @@ function createBike(startX = 120) {
     front: {
       x: cx + frontMountX + frontDirX * (frontRest - frontTravel * initSagF),
       y: cy + frontMountY + frontDirY * (frontRest - frontTravel * initSagF),
-      vx: 0, vy: 0, mass: 1.0, radius: frontRadius, spin: 0, angularVel: 0,
+      vx: 0, vy: 0, mass: frontWheelMass, radius: frontRadius, spin: 0, angularVel: 0,
       mountX: frontMountX, mountY: frontMountY,
       dirX: frontDirX, dirY: frontDirY,
       restLen: frontRest, minLen: frontRest - frontTravel, maxLen: frontRest,
@@ -218,7 +247,7 @@ function createBike(startX = 120) {
     rear: {
       x: cx + rearMountX + rearDirX * (rearRest - rearTravel * initSagR),
       y: cy + rearMountY + rearDirY * (rearRest - rearTravel * initSagR),
-      vx: 0, vy: 0, mass: 1.0, radius: rearRadius, spin: 0, angularVel: 0,
+      vx: 0, vy: 0, mass: rearWheelMass, radius: rearRadius, spin: 0, angularVel: 0,
       mountX: rearMountX, mountY: rearMountY,
       dirX: rearDirX, dirY: rearDirY,
       restLen: rearRest, minLen: rearRest - rearTravel, maxLen: rearRest,
@@ -271,8 +300,13 @@ function lockWheelToRail(b, w) {
   const vPerp = rvx * px + rvy * py;
   w.vx -= px * vPerp * (invW / invSum);
   w.vy -= py * vPerp * (invW / invSum);
-  b.cvx += px * vPerp * (invC / invSum);
-  b.cvy += py * vPerp * (invC / invSum);
+  const cDvx = px * vPerp * (invC / invSum);
+  const cDvy = py * vPerp * (invC / invSum);
+  b.cvx += cDvx;
+  b.cvy += cDvy;
+  if (w.grounded) {
+    b.cva += ((rmx * cDvy - rmy * cDvx) * b.mass * 0.32) / b.inertia;
+  }
 
   // Hard travel stop clamp (top-out & bottom-out)
   const along = (w.x - mx) * ax + (w.y - my) * ay;
@@ -377,14 +411,15 @@ function solveSuspensionStrut(b, w, dt) {
       : 1.0;
     dampForce = digressive * w.cComp * tuning.compMul * hboMul * cavDampMul;
   } else {
-    // Stronger rear rebound control on full-sus stops post-landing spring-back
-    const rebMul = (w === b.rear && !w.isHardtail) ? 1.75 : 1.0;
+    // Smooth rear rebound control on full-sus recovers quickly between successive bumps without packing down
+    const rebMul = (w === b.rear && !w.isHardtail) ? 1.38 : 1.0;
     dampForce = -velAlong * w.cReb * tuning.rebMul * rebMul * cavDampMul;
   }
 
+  const fCapMul = Math.max(1.0, (b.mass / 15.0) * 1.22);
   const totalForce = w.isHardtail
-    ? Math.max(-9000, Math.min(13500, springForce + dampForce))
-    : Math.max(-12000, Math.min(48000, springForce + dampForce));
+    ? Math.max(-9000 * fCapMul, Math.min(13500 * fCapMul, springForce + dampForce))
+    : Math.max(-12000 * fCapMul, Math.min(48000 * fCapMul, springForce + dampForce));
   const fx = ax * totalForce;
   const fy = ay * totalForce;
 
@@ -438,16 +473,42 @@ function solveWheelTerrain(b, w, isRear, dt) {
     w.grounded = true;
     w.onWood = bestOnWood;
 
-    // Push wheel out along surface normal (zero bounce)
-    w.x += n.nx * maxPen;
-    w.y += n.ny * maxPen;
+    // Tire-footprint macro slope normal so square-edge bumps roll UP into suspension travel instead of killing speed!
+    const sampleSurfAt = (sx) => {
+      const dy = getDirtHeight(sx);
+      const wy = getWoodSurfaceY(sx);
+      return (wy !== null && wy < dy && (w.y - r * 0.45) < wy) ? wy : dy;
+    };
+    const span = r * 0.55;
+    const hL = sampleSurfAt(w.x - span);
+    const hR = sampleSurfAt(w.x + span);
+    const mtX = span * 2, mtY = hR - hL, mtL = Math.hypot(mtX, mtY) || 1;
+    const macroN = { nx: mtY / mtL, ny: -mtX / mtL, tx: mtX / mtL, ty: mtY / mtL };
 
     const vxBefore = w.vx;
     const vyBefore = w.vy;
     const speedBefore = Math.hypot(vxBefore, vyBefore);
 
+    let effN = n;
+    const hittingBumpFace = vxBefore > 60 && n.nx < -0.05 && macroN.nx > n.nx + 0.06;
+    if (hittingBumpFace) {
+      const wheelSizeFrac = Math.max(0, Math.min(1, (r - 29.5) / 10.5)); // 0 on 26", 1 on 29"
+      const baseRoll = 0.48 + wheelSizeFrac * 0.28; // 0.48..0.76
+      const rollBlend = baseRoll * (w.isHardtail ? 0.58 : 0.88);
+      const bnx = n.nx + (macroN.nx - n.nx) * rollBlend;
+      const bny = n.ny + (macroN.ny - n.ny) * rollBlend;
+      const bnl = Math.hypot(bnx, bny) || 1;
+      const enx = bnx / bnl, eny = bny / bnl;
+      effN = { nx: enx, ny: eny, tx: -eny, ty: enx };
+    }
+
+    // Push wheel out along rollover-blended normal
+    w.x += effN.nx * maxPen;
+    w.y += effN.ny * maxPen;
+
     const vn = w.vx * n.nx + w.vy * n.ny;
-    if (vn < 0) {
+    const effVn = w.vx * effN.nx + w.vy * effN.ny;
+    if (effVn < 0 || vn < 0) {
       // Check for extreme lateral / head-on fork smash that snaps the fork!
       // Normal high jumps bottom out instead of snapping; only brutal nose/side smashes snap it.
       if (!isRear && !b.forkSnapped && !isCrashed) {
@@ -518,18 +579,22 @@ function solveWheelTerrain(b, w, isRear, dt) {
           }
         }
       }
-      w.vx -= n.nx * vn;
-      w.vy -= n.ny * vn;
+      if (effVn < 0) {
+        w.vx -= effN.nx * effVn;
+        w.vy -= effN.ny * effVn;
+      }
 
-      // Preserve forward rolling momentum over rapid trail chatter (no "sand drag")
-      // Restrict artificial boost to flat/downhill slopes (n.ty >= -0.06) so bump faces never launch the bike!
-      const vtAfter = w.vx * n.tx + w.vy * n.ty;
-      const vtTarget = Math.max(vtAfter, vxBefore * 0.985);
-      if (vxBefore > 40 && vtTarget > vtAfter && n.ty >= -0.06) {
-        const boost = Math.min(speedBefore - vtAfter, (vtTarget - vtAfter) * 0.85);
+      // Preserve forward rolling momentum over bumps & chatter (full-sus 29ers carry speed cleanly!)
+      const activeBumpCarry = hittingBumpFace && !w.isHardtail && effN.ty >= -0.28;
+      const vtAfter = w.vx * effN.tx + w.vy * effN.ty;
+      const wheelRetain = 0.90 + Math.max(0, Math.min(1, (r - 29.5) / 10.5)) * 0.05;
+      const retain = w.isHardtail ? wheelRetain : (0.955 + Math.max(0, Math.min(1, (r - 29.5) / 10.5)) * 0.03);
+      const vtTarget = Math.max(vtAfter, vxBefore * retain);
+      if (vxBefore > 40 && vtTarget > vtAfter && (effN.ty >= -0.08 || activeBumpCarry)) {
+        const boost = Math.min(speedBefore - vtAfter, (vtTarget - vtAfter) * 0.88);
         if (boost > 0) {
-          w.vx += n.tx * boost;
-          w.vy += n.ty * boost;
+          w.vx += effN.tx * boost;
+          w.vy += effN.ty * boost;
         }
       }
 
@@ -784,13 +849,16 @@ function updateRiderSuspension(b, dt) {
 
   // Dynamic standing trigger (fast ramp-up so rider is already standing on impact!)
   const speedStand = Math.max(0, Math.min(1, (speed - 110) / 250));
+  const isManualHeldNow = (typeof tuning !== 'undefined' && (tuning.cameraMode === 'fpv' || tuning.cameraMode === 'chase' || tuning.cameraMode === 'behind'))
+    ? (keys.manual || keys.keyQ)
+    : (keys.left || keys.manual);
   if (
     Math.abs(compRate) > 0.28 ||
     compAvg > 0.34 ||
     Math.abs(rawAccelUp) > 300 ||
     airborne ||
     keys.hop ||
-    keys.manual ||
+    isManualHeldNow ||
     (keys.up && speed > 130)
   ) {
     r.bumpAlert = 1.0;
@@ -804,7 +872,7 @@ function updateRiderSuspension(b, dt) {
     speedStand,
     r.bumpAlert > 0.15 ? 1.0 : 0.0,
     airborne ? 1.0 : 0.0,
-    keys.manual ? 0.92 : 0.0
+    isManualHeldNow ? 0.92 : 0.0
   );
   r.standBlend += (targetStand - r.standBlend) * Math.min(1, dt * (targetStand > r.standBlend ? 14.0 : 2.6));
 
@@ -860,7 +928,7 @@ function updateRiderSuspension(b, dt) {
 
   // Steep-drop / nose-down "off the back" rodeo fore-aft shift
   const slopeBackShift = (wrappedCa > 0.14 ? -Math.min(14, (wrappedCa - 0.14) * 24) : 0) * uprightWeight * r.standBlend;
-  const targetX = (keys.left ? -9 : keys.right ? 9 : 0) + (keys.manual ? -16 : 0) + (keys.down ? -8 : keys.up ? 5 : 0) + slopeBackShift;
+  const targetX = (isManualHeldNow ? -16 : keys.right ? 9 : 0) + (keys.down ? -8 : keys.up ? 5 : 0) + slopeBackShift;
   r.hipOffsetX += (targetX - r.hipOffsetX) * Math.min(1, dt * 13.0);
 }
 
@@ -911,7 +979,7 @@ function stepPhysics(b, dt) {
 
   const SUBSTEPS = 6;
   const subDt = dt / SUBSTEPS;
-  const GRAVITY = 940;
+  const GRAVITY = 1140;
 
   for (let s = 0; s < SUBSTEPS; s++) {
     // Gravity
@@ -919,7 +987,7 @@ function stepPhysics(b, dt) {
     b.front.vy += GRAVITY * subDt;
     b.rear.vy += GRAVITY * subDt;
 
-    // Rider pitch & manual balance (In Chase & First Person POV: W/S pitch ONLY when high enough off the ground; A/D hold to Whip!)
+    // Unified Lean Back / Manual balance & high-air FPV/Chase pitch control
     const airborne = !b.front.grounded && !b.rear.grounded;
     const isFpv = (typeof tuning !== 'undefined' && (tuning.cameraMode === 'fpv' || tuning.cameraMode === 'chase' || tuning.cameraMode === 'behind'));
     let groundClear = 0;
@@ -930,40 +998,53 @@ function stepPhysics(b, dt) {
       groundClear = Math.min(gF, gR, gC);
     }
     const canTiltInFpv = airborne && groundClear >= 80;
-    const pitchUpInput = isFpv ? (canTiltInFpv && (keys.keyW || keys.keyQ)) : keys.left;
+    const manualHeld = isFpv ? (keys.manual || keys.keyQ) : (keys.left || keys.manual);
+    const pitchUpInput = isFpv ? (canTiltInFpv && (keys.keyW || keys.keyQ)) : (keys.left || keys.manual);
     const pitchDownInput = isFpv ? (canTiltInFpv && (keys.keyS || keys.keyE)) : keys.right;
-    const pitchRate = (airborne ? 11.2 : 6.4) * (b.airPitchMul || 1.0);
-    if (pitchUpInput) b.cva -= pitchRate * subDt;
-    if (pitchDownInput) b.cva += pitchRate * subDt;
 
-    // Brief grace window so trail chatter never cancels a manual mid-hold
-    if (b.rear.grounded) b.manualGrace = 0.14;
+    // Brief grace window so trail chatter never cancels a manual mid-hold (never engages on fresh airborne frames!)
+    if (b.rear.grounded) b.manualGrace = 0.10;
     else b.manualGrace = Math.max(0, (b.manualGrace || 0) - subDt);
 
-    // Hold Shift to Manual (slope-relative target + crisp PD balance)
-    const manualActive = keys.manual && (b.rear.grounded || b.manualGrace > 0);
+    const manualActive = manualHeld && !airborne && (b.rear.grounded || (b.manualGrace > 0 && (b.manualRamp || 0) > 0.25));
     if (manualActive) {
+      b.manualRamp = Math.min(1.0, (b.manualRamp || 0) + subDt / 0.15);
       const mMul = b.manualMul || 1.0;
       const mNorm = getTerrainNormal(b.rear.x, !!b.rear.onWood);
       const mSlopeAng = Math.max(-0.55, Math.min(0.55, Math.atan2(mNorm.ty, mNorm.tx)));
-      const tiltAdj = pitchUpInput ? -0.14 : pitchDownInput ? 0.10 : 0;
-      const targetAngle = mSlopeAng - 0.40 + tiltAdj;
-      const err = targetAngle - b.ca;
-      const kp = 94 * mMul;
-      const kd = 16.0 * Math.sqrt(mMul);
-      b.cva += (err * kp - b.cva * kd) * subDt;
-
-      // Snappy initial lift to unweight the front wheel off the dirt
-      if (b.front.grounded && b.ca > targetAngle + 0.12) {
-        b.cva -= 58 * mMul * subDt;
-        b.front.vy -= 360 * mMul * subDt;
-      }
+      const tiltAdj = pitchDownInput ? 0.12 : 0;
+      const targetAngle = mSlopeAng - 0.38 + tiltAdj;
+      let err = (targetAngle - b.ca) % (Math.PI * 2);
+      if (err > Math.PI) err -= Math.PI * 2;
+      if (err < -Math.PI) err += Math.PI * 2;
+      const kp = 52 * mMul * b.manualRamp;
+      const kd = 12.5 * Math.sqrt(mMul);
+      const mTorque = Math.max(-34, Math.min(34, err * kp - b.cva * kd));
+      b.cva += mTorque * subDt;
+    } else {
+      b.manualRamp = Math.max(0, (b.manualRamp || 0) - subDt * 6.0);
     }
 
-    // Minimal realistic air drag (carry full speed across big jumps!) & rotational damping
-    const dragPerFrame = airborne ? 0.9995 : 0.9988;
+    // Apply pitch input (skip pitchUp when manual PD controller is already holding the bike on its rear wheel!)
+    const pitchRate = (airborne ? 11.4 : 6.2) * (b.airPitchMul || 1.0);
+    if (pitchUpInput && !manualActive) b.cva -= pitchRate * subDt;
+    if (pitchDownInput) b.cva += pitchRate * subDt;
+
+    // Realistic gravity pivot torque so steep rear-wheel / front-wheel landings slam the other wheel down!
+    if (b.rear.grounded && !b.front.grounded && !manualActive) {
+      const lever = Math.max(-95, Math.min(95, b.cx - b.rear.x));
+      b.cva += ((lever * b.mass * GRAVITY * 0.68) / b.inertia) * subDt;
+    } else if (b.front.grounded && !b.rear.grounded) {
+      const lever = Math.max(-95, Math.min(95, b.cx - b.front.x));
+      b.cva += ((lever * b.mass * GRAVITY * 0.68) / b.inertia) * subDt;
+    }
+
+    // Realistic air drag & angular damping (low damping on one wheel lets wheel slams hit sharply!)
+    const oneWheelGrounded = (b.rear.grounded !== b.front.grounded);
+    const dragPerFrame = airborne ? 0.9994 : 0.9988;
+    const angDrag = airborne ? 0.985 : (manualActive ? 0.94 : (oneWheelGrounded ? 0.982 : 0.93));
     b.cvx *= Math.pow(dragPerFrame, subDt * 60);
-    b.cva *= Math.pow(airborne ? 0.96 : (manualActive ? 0.94 : 0.89), subDt * 60);
+    b.cva *= Math.pow(angDrag, subDt * 60);
 
     // Suspension forces
     solveSuspensionStrut(b, b.front, subDt);
@@ -1015,7 +1096,8 @@ function stepPhysics(b, dt) {
   if (b.hopPreloadTimer > 0) {
     b.hopPreloadTimer -= dt;
     if (b.hopPreloadTimer <= 0) {
-      const hopVel = 435 * (b.hopMul || 1.0);
+      const weightHopFactor = Math.pow(15.0 / Math.max(8, b.mass || 15.0), 0.28);
+      const hopVel = 480 * (b.hopMul || 1.0) * weightHopFactor;
       b.cvy -= hopVel;
       b.front.vy -= hopVel * 0.92;
       b.rear.vy -= hopVel * 0.85;
@@ -1224,7 +1306,9 @@ function stepPhysics(b, dt) {
     airFlipAccum = 0;
     lastLandingImpact = 0;
 
-    if (keys.manual && b.rear.grounded && !b.front.grounded && b.cvx > 80) {
+    const isFpvManual = (typeof tuning !== 'undefined' && (tuning.cameraMode === 'fpv' || tuning.cameraMode === 'chase' || tuning.cameraMode === 'behind'));
+    const manualScoringHeld = isFpvManual ? (keys.manual || keys.keyQ) : (keys.left || keys.manual);
+    if (manualScoringHeld && b.rear.grounded && !b.front.grounded && b.cvx > 80) {
       manualTimer += dt;
       score += Math.round(dt * 45);
       if (manualTimer > 1.2 && !manualToastDone) {

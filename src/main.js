@@ -1459,6 +1459,7 @@ function resetGame(startX = 120) {
   runSeed = Math.floor(Math.random() * 100000);
   startXRef = safeX;
   bike = createBike(safeX);
+  simAccum = 0;
   camera.zoom = 1.0;
   camera.lookAhead = 140;
   camera.smoothAirH = 0;

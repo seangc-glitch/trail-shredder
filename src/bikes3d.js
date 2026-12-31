@@ -333,14 +333,14 @@ const Bike3DBuilder = {
     // Wheel groups live in rig.root space so they match physics wheel positions & radii identically
     const glbFrontWheel = new THREE.Group();
     const glbFrontWheelInner = new THREE.Group();
-    // Exact GLB front tire knob radius = 0.3555m (0.95824 * 0.371) -> matches physics 0.39m exactly
-    glbFrontWheelInner.scale.setScalar(0.39 / 0.3555);
+    // Exact GLB front tire knob radius = 0.3555m (0.95824 * 0.371) -> matches physics 0.40m (29")
+    glbFrontWheelInner.scale.setScalar(0.40 / 0.3555);
     glbFrontWheel.add(glbFrontWheelInner);
 
     const glbRearWheel = new THREE.Group();
     const glbRearWheelInner = new THREE.Group();
-    // Exact GLB rear tire knob radius = 0.3379m (0.91074 * 0.371) -> matches physics 0.37m exactly
-    glbRearWheelInner.scale.setScalar(0.37 / 0.3379);
+    // Exact GLB rear tire knob radius = 0.3379m (0.91074 * 0.371) -> matches physics 0.355m (27.5")
+    glbRearWheelInner.scale.setScalar(0.355 / 0.3379);
     glbRearWheel.add(glbRearWheelInner);
 
     glbRoot.add(glbChassis, glbFrontWheel, glbRearWheel);
@@ -461,7 +461,7 @@ const Bike3DBuilder = {
     const isCustomShock = !!(rig.shockSpec && rig.shockSpec.id !== defaultShockId);
     let swapFork = null;
     if (isCustomFork) {
-      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.39, 'v10', glbRoot, 0.148);
+      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.40, 'v10', glbRoot, 0.148);
       glbStockForkUpper.visible = false;
       glbForkLowers.visible = false;
     }
@@ -606,7 +606,7 @@ const Bike3DBuilder = {
     // Reparent wheels into rig.root space scaled cleanly to physics 0.39m / 0.37m radii
     const glbFrontWheel = new THREE.Group();
     const glbFrontWheelInner = new THREE.Group();
-    glbFrontWheelInner.scale.setScalar(0.39 / 0.37011);
+    glbFrontWheelInner.scale.setScalar(0.40 / 0.37011);
     if (glbFrontWheelNode) {
       if (glbFrontWheelNode.parent) glbFrontWheelNode.parent.remove(glbFrontWheelNode);
       glbFrontWheelNode.position.set(0, 0, 0);
@@ -616,7 +616,7 @@ const Bike3DBuilder = {
 
     const glbRearWheel = new THREE.Group();
     const glbRearWheelInner = new THREE.Group();
-    glbRearWheelInner.scale.setScalar(0.37 / 0.34946);
+    glbRearWheelInner.scale.setScalar(0.355 / 0.34946);
     if (glbRearWheelNode) {
       if (glbRearWheelNode.parent) glbRearWheelNode.parent.remove(glbRearWheelNode);
       glbRearWheelNode.position.set(0, 0, 0);
@@ -651,7 +651,7 @@ const Bike3DBuilder = {
     let swapFork = null;
     if (isCustomFork) {
       const htLenW = Math.hypot(htBot.x - htTop.x, htBot.y - htTop.y) * sFrame;
-      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.39, 'commencal', glbRoot, htLenW);
+      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.40, 'commencal', glbRoot, htLenW);
       if (glbStockForkUpper) glbStockForkUpper.visible = false;
       if (glbForkLowers) glbForkLowers.visible = false;
     }
@@ -788,7 +788,7 @@ const Bike3DBuilder = {
     // Reparent wheels into rig.root space scaled cleanly to physics 0.38m / 0.38m 29er radii
     const glbFrontWheel = new THREE.Group();
     const glbFrontWheelInner = new THREE.Group();
-    glbFrontWheelInner.scale.setScalar(0.38 / 0.36935);
+    glbFrontWheelInner.scale.setScalar(0.40 / 0.36935);
     if (glbFrontWheelNode) {
       if (glbFrontWheelNode.parent) glbFrontWheelNode.parent.remove(glbFrontWheelNode);
       glbFrontWheelNode.position.set(0, 0, 0);
@@ -798,7 +798,7 @@ const Bike3DBuilder = {
 
     const glbRearWheel = new THREE.Group();
     const glbRearWheelInner = new THREE.Group();
-    glbRearWheelInner.scale.setScalar(0.38 / 0.36935);
+    glbRearWheelInner.scale.setScalar(0.40 / 0.36935);
     if (glbRearWheelNode) {
       if (glbRearWheelNode.parent) glbRearWheelNode.parent.remove(glbRearWheelNode);
       glbRearWheelNode.position.set(0, 0, 0);
@@ -814,7 +814,7 @@ const Bike3DBuilder = {
     let swapFork = null;
     if (isCustomFork) {
       const htLenW = Math.hypot(htBot.x - htTop.x, htBot.y - htTop.y) * sFrame;
-      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.38, 'coop33', glbRoot, htLenW);
+      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.40, 'coop33', glbRoot, htLenW);
       if (glbStockForkUpper) glbStockForkUpper.visible = false;
       if (glbForkLowers) glbForkLowers.visible = false;
     }
@@ -976,7 +976,7 @@ const Bike3DBuilder = {
 
     const glbFrontWheel = new THREE.Group();
     const glbFrontWheelInner = new THREE.Group();
-    glbFrontWheelInner.scale.setScalar(0.38 / 0.37311);
+    glbFrontWheelInner.scale.setScalar(0.40 / 0.37311);
     if (glbFrontWheelNode) {
       if (glbFrontWheelNode.parent) glbFrontWheelNode.parent.remove(glbFrontWheelNode);
       glbFrontWheelNode.position.set(0, 0, 0);
@@ -986,7 +986,7 @@ const Bike3DBuilder = {
 
     const glbRearWheel = new THREE.Group();
     const glbRearWheelInner = new THREE.Group();
-    glbRearWheelInner.scale.setScalar(0.38 / 0.37311);
+    glbRearWheelInner.scale.setScalar(0.40 / 0.37311);
     if (glbRearWheelNode) {
       if (glbRearWheelNode.parent) glbRearWheelNode.parent.remove(glbRearWheelNode);
       glbRearWheelNode.position.set(0, 0, 0);
@@ -1002,7 +1002,7 @@ const Bike3DBuilder = {
     let swapFork = null;
     if (isCustomFork) {
       const htLenW = Math.hypot(htBot.x - htTop.x, htBot.y - htTop.y) * sFrame;
-      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.38, 'tyee', glbRoot, htLenW);
+      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.40, 'tyee', glbRoot, htLenW);
       if (glbStockForkUpper) glbStockForkUpper.visible = false;
       if (glbForkLowers) glbForkLowers.visible = false;
     }
@@ -1196,7 +1196,7 @@ const Bike3DBuilder = {
     // Reparent mullet wheels (29" front 0.38m, 27.5" rear 0.36m) into rig.root space
     const glbFrontWheel = new THREE.Group();
     const glbFrontWheelInner = new THREE.Group();
-    glbFrontWheelInner.scale.setScalar(0.38 / 0.375);
+    glbFrontWheelInner.scale.setScalar(0.40 / 0.375);
     if (glbFrontWheelNode) {
       if (glbFrontWheelNode.parent) glbFrontWheelNode.parent.remove(glbFrontWheelNode);
       glbFrontWheelNode.position.set(0, 0, 0);
@@ -1206,7 +1206,7 @@ const Bike3DBuilder = {
 
     const glbRearWheel = new THREE.Group();
     const glbRearWheelInner = new THREE.Group();
-    glbRearWheelInner.scale.setScalar(0.36 / 0.354);
+    glbRearWheelInner.scale.setScalar(0.355 / 0.354);
     if (glbRearWheelNode) {
       if (glbRearWheelNode.parent) glbRearWheelNode.parent.remove(glbRearWheelNode);
       glbRearWheelNode.position.set(0, 0, 0);
@@ -1222,7 +1222,7 @@ const Bike3DBuilder = {
     let swapFork = null;
     if (isCustomFork) {
       const htLenW = Math.hypot(htBot.x - htTop.x, htBot.y - htTop.y) * sFrame;
-      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.38, 'capra', glbRoot, htLenW);
+      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.40, 'capra', glbRoot, htLenW);
       if (glbStockForkUpper) glbStockForkUpper.visible = false;
       if (glbForkLowers) glbForkLowers.visible = false;
     }
@@ -1390,7 +1390,7 @@ const Bike3DBuilder = {
     // Reparent mullet wheels (29" front 0.38m, 27.5" rear 0.36m) into rig.root space
     const glbFrontWheel = new THREE.Group();
     const glbFrontWheelInner = new THREE.Group();
-    glbFrontWheelInner.scale.setScalar(0.38 / 0.376);
+    glbFrontWheelInner.scale.setScalar(0.40 / 0.376);
     if (glbFrontWheelNode) {
       if (glbFrontWheelNode.parent) glbFrontWheelNode.parent.remove(glbFrontWheelNode);
       glbFrontWheelNode.position.set(0, 0, 0);
@@ -1400,7 +1400,7 @@ const Bike3DBuilder = {
 
     const glbRearWheel = new THREE.Group();
     const glbRearWheelInner = new THREE.Group();
-    glbRearWheelInner.scale.setScalar(0.36 / 0.354);
+    glbRearWheelInner.scale.setScalar(0.355 / 0.354);
     if (glbRearWheelNode) {
       if (glbRearWheelNode.parent) glbRearWheelNode.parent.remove(glbRearWheelNode);
       glbRearWheelNode.position.set(0, 0, 0);
@@ -1416,7 +1416,7 @@ const Bike3DBuilder = {
     let swapFork = null;
     if (isCustomFork) {
       const htLenW = Math.hypot(htBot.x - htTop.x, htBot.y - htTop.y) * sFrame;
-      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.38, 'metasx', glbRoot, htLenW);
+      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.40, 'metasx', glbRoot, htLenW);
       if (glbStockForkUpper) glbStockForkUpper.visible = false;
       if (glbForkLowers) glbForkLowers.visible = false;
     }
@@ -1568,7 +1568,7 @@ const Bike3DBuilder = {
     // Reparent 27.5" wheels (0.36m radius in physics) into rig.root space
     const glbFrontWheel = new THREE.Group();
     const glbFrontWheelInner = new THREE.Group();
-    glbFrontWheelInner.scale.setScalar(0.36 / 0.3537);
+    glbFrontWheelInner.scale.setScalar(0.355 / 0.3537);
     if (glbFrontWheelNode) {
       if (glbFrontWheelNode.parent) glbFrontWheelNode.parent.remove(glbFrontWheelNode);
       glbFrontWheelNode.position.set(0, 0, 0);
@@ -1578,7 +1578,7 @@ const Bike3DBuilder = {
 
     const glbRearWheel = new THREE.Group();
     const glbRearWheelInner = new THREE.Group();
-    glbRearWheelInner.scale.setScalar(0.36 / 0.3537);
+    glbRearWheelInner.scale.setScalar(0.355 / 0.3537);
     if (glbRearWheelNode) {
       if (glbRearWheelNode.parent) glbRearWheelNode.parent.remove(glbRearWheelNode);
       glbRearWheelNode.position.set(0, 0, 0);
@@ -1592,7 +1592,7 @@ const Bike3DBuilder = {
     let swapFork = null;
     if (isCustomFork) {
       const htLenW = Math.hypot(htBot.x - htTop.x, htBot.y - htTop.y) * sFrame;
-      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.36, 'coop', glbRoot, htLenW);
+      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.355, 'coop', glbRoot, htLenW);
       if (glbStockForkUpper) glbStockForkUpper.visible = false;
       if (glbForkLowers) glbForkLowers.visible = false;
     }
@@ -1664,10 +1664,10 @@ const Bike3DBuilder = {
     const cloned = this._trickshotGlbScene.clone(true);
     cloned.updateMatrixWorld(true);
 
-    // Exact landmarks from propain-trickshot.glb (ORIGIN_PX=698, GROUND_PY=828, PX_PER_M=817)
-    const sFrame = 1.17694;
+    // Exact landmarks from propain-trickshot.glb scaled cleanly to compact 26" dirt jumper proportions
+    const sFrame = 1.05925;
     const offX = 0.00080;
-    const offY = -0.69278;
+    const offY = -0.65395;
     const forkDir = { x: 0.36650, y: -0.93042 }; // Exact collinear 68.5 deg headtube + Marzocchi Bomber DJ axis!
     const fAxle = { x: 0.51681, y: 0.33397 };
     const rAxle = { x: -0.51897, y: 0.33415 };
@@ -1702,7 +1702,7 @@ const Bike3DBuilder = {
     // Reparent 26" wheels (0.33m radius in physics) into rig.root space
     const glbFrontWheel = new THREE.Group();
     const glbFrontWheelInner = new THREE.Group();
-    glbFrontWheelInner.scale.setScalar(0.33 / 0.3341);
+    glbFrontWheelInner.scale.setScalar(0.295 / 0.3341);
     if (glbFrontWheelNode) {
       if (glbFrontWheelNode.parent) glbFrontWheelNode.parent.remove(glbFrontWheelNode);
       glbFrontWheelNode.position.set(0, 0, 0);
@@ -1712,7 +1712,7 @@ const Bike3DBuilder = {
 
     const glbRearWheel = new THREE.Group();
     const glbRearWheelInner = new THREE.Group();
-    glbRearWheelInner.scale.setScalar(0.33 / 0.3341);
+    glbRearWheelInner.scale.setScalar(0.295 / 0.3341);
     if (glbRearWheelNode) {
       if (glbRearWheelNode.parent) glbRearWheelNode.parent.remove(glbRearWheelNode);
       glbRearWheelNode.position.set(0, 0, 0);
@@ -1726,7 +1726,7 @@ const Bike3DBuilder = {
     let swapFork = null;
     if (isCustomFork) {
       const htLenW = Math.hypot(htBot.x - htTop.x, htBot.y - htTop.y) * sFrame;
-      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.33, 'trickshot', glbRoot, htLenW);
+      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.295, 'trickshot', glbRoot, htLenW);
       if (glbStockForkUpper) glbStockForkUpper.visible = false;
       if (glbForkLowers) glbForkLowers.visible = false;
     }
@@ -1753,7 +1753,7 @@ const Bike3DBuilder = {
       offX,
       offY,
       forkDir,
-      maxForkTravel: 0.148,
+      maxForkTravel: 0.138,
       htTopWX: htTop.x * sFrame + offX,
       htTopWY: htTop.y * sFrame + offY,
       htBotWX: htBot.x * sFrame + offX,
@@ -1836,7 +1836,7 @@ const Bike3DBuilder = {
     // Reparent 26" wheels (0.34m radius in physics) into rig.root space
     const glbFrontWheel = new THREE.Group();
     const glbFrontWheelInner = new THREE.Group();
-    glbFrontWheelInner.scale.setScalar(0.34 / 0.3371);
+    glbFrontWheelInner.scale.setScalar(0.31 / 0.3371);
     if (glbFrontWheelNode) {
       if (glbFrontWheelNode.parent) glbFrontWheelNode.parent.remove(glbFrontWheelNode);
       glbFrontWheelNode.position.set(0, 0, 0);
@@ -1846,7 +1846,7 @@ const Bike3DBuilder = {
 
     const glbRearWheel = new THREE.Group();
     const glbRearWheelInner = new THREE.Group();
-    glbRearWheelInner.scale.setScalar(0.34 / 0.3371);
+    glbRearWheelInner.scale.setScalar(0.31 / 0.3371);
     if (glbRearWheelNode) {
       if (glbRearWheelNode.parent) glbRearWheelNode.parent.remove(glbRearWheelNode);
       glbRearWheelNode.position.set(0, 0, 0);
@@ -1860,7 +1860,7 @@ const Bike3DBuilder = {
     let swapFork = null;
     if (isCustomFork) {
       const htLenW = Math.hypot(htBot.x - htTop.x, htBot.y - htTop.y) * sFrame;
-      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.34, 'cityone', glbRoot, htLenW);
+      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.31, 'cityone', glbRoot, htLenW);
       if (glbStockForkUpper) glbStockForkUpper.visible = false;
       if (glbForkLowers) glbForkLowers.visible = false;
     }

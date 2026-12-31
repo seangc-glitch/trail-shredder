@@ -80,13 +80,25 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v2.6.0';
+const GAME_VERSION = 'v2.7.0';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v2.7.0',
+    title: 'Physics Rework: Weight, Wheel Sizes, Slams & Unified Manual',
+    tag: 'Latest',
+    items: [
+      'Combined Manual and Lean Back into one unified control (A / Q / Shift / ArrowLeft) with smooth PD ramp-up — fixes the first-run Shift flip launch completely.',
+      'Added real gravity pivot torque on single-wheel landings so steep rear-wheel landings slam the front end down briskly (and nose-first landings slam the rear end down).',
+      'Added per-bike chassis weight (11.8 kg Trickshot DJ up to 22.8 kg CityOne e-bike), heavier gravity (1140 px/s²), wheel-size-scaled unsprung mass, and matched spring/damper scaling.',
+      'Differentiated 26", 27.5", and 29" wheel sizes across both physics and 3D GLB models — Propain Trickshot 2 now runs visibly compact 26" dirt jump wheels.',
+      'Upgraded bump rollover and rear axle path so full-suspension rear shocks compress smoothly over square-edge landings and preserve forward speed through rough sections.'
+    ]
+  },
+  {
     version: 'v2.6.0',
     title: 'Chase Cam, Smooth FPV Flips, Barspins, Tailwhips & Moto Whips',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Fixed First-Person camera flips with a continuous bike-pitched up vector so 360° backflips and frontflips rotate smoothly with zero gimbal snap.',
       'Fixed Barspins on single-crown bikes so the handlebars, fork, and front wheel all spin 360° together around the exact steerer axis.',
