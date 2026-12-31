@@ -3,7 +3,7 @@
 // =========================================================================
 function getSectionLen() {
   if (tuning.difficulty === 'dhpark') return 24000;
-  if (tuning.difficulty === 'black_extreme') return 14800;
+  if (tuning.difficulty === 'black_extreme') return 15600;
   if (tuning.difficulty === 'test_chatter') return 3600;
   if (tuning.difficulty === 'test_whoops') return 3400;
   if (tuning.difficulty === 'test_stairs') return 2100;
@@ -52,7 +52,7 @@ function _computeSectionFeatures(secIdx) {
       label: 'WASHBOARD (HEAVY)',
       x0: base + 2150,
       x1: base + 3400,
-      amp: 1.6
+      amp: 1.42
     });
     return features;
   }
@@ -174,7 +174,7 @@ function _computeSectionFeatures(secIdx) {
       type: 'gap',
       x0: base + 8680,
       x1: base + 8680 + cfg.gapWidth,
-      landX1: base + 8680 + cfg.gapWidth + 480,
+      landX1: base + 8680 + cfg.gapWidth + 680,
       depth: cfg.gapDepth
     });
     features.push({
@@ -258,7 +258,7 @@ function _computeSectionFeatures(secIdx) {
       type: 'gap',
       x0: base + 17780,
       x1: base + 17780 + cfg.gapWidth,
-      landX1: base + 17780 + cfg.gapWidth + 480,
+      landX1: base + 17780 + cfg.gapWidth + 680,
       depth: cfg.gapDepth
     });
     if (loopChance < 0.28) {
@@ -331,75 +331,75 @@ function _computeSectionFeatures(secIdx) {
   }
 
   if (tuning.difficulty === 'black_extreme') {
-    // ◆◆ DEVIL'S SPINE: Double-Black Pro DH gauntlet — steep chutes, huge cliff drops, rocky rollers & canyon gap
+    // ◆◆ DEVIL'S SPINE: Steep alpine DH with smooth transitions, real cliff drops, rocky rollers & canyon gap
     features.push({
       type: 'chatter',
-      x0: base + 450,
-      x1: base + 1250,
-      amp: cfg.chatterAmp
+      x0: base + 420,
+      x1: base + 1220,
+      amp: 1.10
     });
     features.push({
       type: 'chute',
-      x0: base + 1500,
+      x0: base + 1400,
       x1: base + 3100,
-      depth: 230
+      depth: 115
     });
     features.push({
       type: 'drop',
-      x0: base + 3450,
-      x1: base + 3920,
-      depth: 255
+      x0: base + 3350,
+      x1: base + 3880,
+      depth: 230
     });
-    // Rocky rollers: overlapping rolling waves + jagged granite slabs
+    // Rideable rocky rollers: smooth rolling waves + low embedded granite slabs
     features.push({
       type: 'rollers',
-      x0: base + 4550,
-      x1: base + 6550,
-      count: 5,
-      height: 32
+      x0: base + 5300,
+      x1: base + 7500,
+      count: 4,
+      height: 26
     });
     features.push({
       type: 'rocks',
-      x0: base + 4550,
-      x1: base + 6550,
-      amp: 1.35
+      x0: base + 5300,
+      x1: base + 7500,
+      amp: 1.05
     });
     features.push({
       type: 'chatter',
-      x0: base + 6800,
-      x1: base + 7550,
-      amp: cfg.chatterAmp
+      x0: base + 7750,
+      x1: base + 8450,
+      amp: 1.05
     });
     features.push({
       type: 'kicker',
-      x0: base + 7850,
-      x1: base + 8320,
+      x0: base + 8650,
+      x1: base + 9140,
       height: cfg.kickerH
     });
     features.push({
       type: 'gap',
-      x0: base + 8320,
-      x1: base + 8320 + cfg.gapWidth,
-      landX1: base + 8320 + cfg.gapWidth + 520,
+      x0: base + 9140,
+      x1: base + 9140 + cfg.gapWidth,
+      landX1: base + 9140 + cfg.gapWidth + 710,
       depth: cfg.gapDepth
     });
     features.push({
       type: 'rocks',
-      x0: base + 9600,
-      x1: base + 11100,
+      x0: base + 10600,
+      x1: base + 12050,
       amp: cfg.rockAmp
     });
     features.push({
       type: 'drop',
-      x0: base + 11600,
-      x1: base + 12120,
-      depth: 285
+      x0: base + 12450,
+      x1: base + 12980,
+      depth: 265
     });
     features.push({
       type: 'chatter',
-      x0: base + 12850,
-      x1: base + 14100,
-      amp: cfg.chatterAmp
+      x0: base + 14250,
+      x1: base + 15100,
+      amp: 1.0
     });
     return features;
   }
@@ -433,7 +433,7 @@ function _computeSectionFeatures(secIdx) {
     type: 'gap',
     x0: base + 5120,
     x1: base + 5120 + cfg.gapWidth,
-    landX1: base + 5120 + cfg.gapWidth + 440,
+    landX1: base + 5120 + cfg.gapWidth + 640,
     depth: cfg.gapDepth
   });
   features.push({
@@ -467,22 +467,23 @@ function _computeSectionFeatures(secIdx) {
 function getRockGardenSlabs(f) {
   if (f._slabs) return f._slabs;
   const slabs = [];
-  const ampScale = Math.max(0.75, Math.min(1.35, f.amp || 1.0));
+  const ampScale = Math.max(0.70, Math.min(1.22, f.amp || 1.0));
   let cx = f.x0 + 28;
   let idx = 0;
-  while (cx < f.x1 - 40) {
+  while (cx < f.x1 - 44) {
     const h1 = Math.sin(idx * 17.3 + f.x0 * 0.013);
     const h2 = Math.cos(idx * 29.7 + f.x0 * 0.007);
     const h3 = Math.sin(idx * 41.1 + f.x0 * 0.019);
-    const w = 56 + (0.5 + 0.5 * h1) * 36;
+    const w = 64 + (0.5 + 0.5 * h1) * 42;
     const x0 = cx;
     const x1 = Math.min(f.x1 - 24, x0 + w);
-    const hL = (14 + (0.5 + 0.5 * h2) * 22) * ampScale;
-    const hR = (14 + (0.5 + 0.5 * h3) * 22) * ampScale;
-    const bevel = 11 + (0.5 + 0.5 * Math.sin(idx * 7.9)) * 3;
+    // Low embedded granite slabs (7-16 cm scaled) so bikes roll over with speed instead of hanging up!
+    const hL = (7 + (0.5 + 0.5 * h2) * 9) * ampScale;
+    const hR = (7 + (0.5 + 0.5 * h3) * 9) * ampScale;
+    const bevel = Math.min((x1 - x0) * 0.34, Math.max(18, (x1 - x0) * 0.28));
     const tone = idx % 3;
     slabs.push({ x0, x1, hL, hR, bevel, tone });
-    cx += 50 + (0.5 + 0.5 * Math.cos(idx * 11.1 + f.x0 * 0.009)) * 30;
+    cx += 56 + (0.5 + 0.5 * Math.cos(idx * 11.1 + f.x0 * 0.009)) * 32;
     idx++;
   }
   f._slabs = slabs;
@@ -498,12 +499,12 @@ function evalRockGardenHeight(f, x) {
     const s = slabs[i];
     if (x < s.x0 || x > s.x1) continue;
     const span = Math.max(1, s.x1 - s.x0);
-    const bev = Math.min(s.bevel, span * 0.35);
+    const bev = Math.min(s.bevel, span * 0.38);
     let h;
     if (x < s.x0 + bev) {
-      h = s.hL * ((x - s.x0) / bev);
+      h = s.hL * smoothstep((x - s.x0) / bev);
     } else if (x > s.x1 - bev) {
-      h = s.hR * ((s.x1 - x) / bev);
+      h = s.hR * smoothstep((s.x1 - x) / bev);
     } else {
       const t = (x - (s.x0 + bev)) / Math.max(1, span - bev * 2);
       h = s.hL + (s.hR - s.hL) * t;
@@ -555,10 +556,11 @@ function getDirtHeight(x) {
         } else if (f.type === 'chatter' && x > f.x0 && x < f.x1) {
           const u = (x - f.x0) / (f.x1 - f.x0);
           const env = smoothstep(Math.min(u * 10, (1 - u) * 10));
+          // Smooth, rounded dirt braking bumps (1.1m-2.0m natural wave)
           const ripple =
-            Math.sin(x * 0.082) * 4.4 +
-            Math.sin(x * 0.128 + 1.3) * 2.4 +
-            Math.cos(x * 0.045) * 2.8;
+            Math.sin(x * 0.054) * 3.6 +
+            Math.sin(x * 0.036 + 1.3) * 2.3 +
+            Math.cos(x * 0.023) * 1.7;
           y += ripple * env * f.amp;
         } else if (f.type === 'rocks' && x > f.x0 && x < f.x1) {
           y -= evalRockGardenHeight(f, x);
@@ -622,26 +624,43 @@ function getDirtHeight(x) {
           h = 1.0 - smoothstep(t);
         }
         y -= h * f.height;
-      } else if (f.type === 'gap' && x > f.x0 && x < f.x1) {
-        const u = (x - f.x0) / (f.x1 - f.x0);
-        y += Math.sin(u * Math.PI) * f.depth;
-      } else if (f.type === 'drop' && x > f.x1 && x < f.x1 + 360) {
-        const u = (x - f.x1) / 360;
-        y += Math.sin(u * Math.PI) * (f.depth * 0.65);
+      } else if (f.type === 'gap' && x > f.x0 && x <= f.landX1) {
+        // Real carved canyon gap chasm + tall sculpted downhill dirt landing mound!
+        if (x < f.x1) {
+          const u = (x - f.x0) / Math.max(1, f.x1 - f.x0);
+          const chasm = Math.max(f.depth, 210);
+          const wall = smoothstep(Math.min(1, u * 4.2)) * smoothstep(Math.min(1, (1 - u) * 4.2));
+          y += wall * chasm;
+        } else {
+          const u = (x - f.x1) / Math.max(1, f.landX1 - f.x1);
+          const landH = Math.round(Math.min(135, f.depth * 0.46));
+          y -= (1 - smoothstep(u)) * landH;
+        }
+      } else if (f.type === 'drop' && x > f.x0 + (f.x1 - f.x0) * 0.45 && x <= f.x1 + 1050) {
+        // Real cliff drop: hillside dives sharply under the elevated timber lip into a long smooth downhill catch!
+        const plungeStart = f.x0 + (f.x1 - f.x0) * 0.45;
+        const plungeEnd = f.x1 + 140;
+        const dropH = f.depth * 0.56;
+        if (x < plungeEnd) {
+          const u = (x - plungeStart) / Math.max(1, plungeEnd - plungeStart);
+          y += smoothstep(u) * dropH;
+        } else {
+          const u = (x - plungeEnd) / Math.max(1, (f.x1 + 1050) - plungeEnd);
+          y += (1 - smoothstep(u)) * dropH;
+        }
       } else if (f.type === 'chute' && x > f.x0 && x < f.x1) {
-        // Steep alpine plunge chute into smooth high-speed catch bowl
+        // Smooth steep alpine roll-wave transition (no harsh uphill buck!)
         const u = (x - f.x0) / (f.x1 - f.x0);
-        const dive = smoothstep(Math.min(1, u / 0.42));
-        const catchOut = u > 0.42 ? smoothstep((u - 0.42) / 0.58) : 0;
-        y += (dive - catchOut) * f.depth;
+        const env = smoothstep(Math.min(1, u / 0.35)) * (1 - smoothstep(Math.max(0, (u - 0.52) / 0.48)));
+        y += env * f.depth;
       } else if (f.type === 'chatter' && x > f.x0 && x < f.x1) {
-        // Smooth rolling high-speed trail chatter (makes suspension dance without acting like a wall)
+        // Smooth rounded braking bumps sculpted naturally into the dirt tread
         const u = (x - f.x0) / (f.x1 - f.x0);
         const env = smoothstep(Math.min(u * 10, (1 - u) * 10));
         const ripple =
-          Math.sin(x * 0.082) * 4.4 +
-          Math.sin(x * 0.128 + 1.3) * 2.4 +
-          Math.cos(x * 0.045) * 2.8;
+          Math.sin(x * 0.054) * 3.6 +
+          Math.sin(x * 0.036 + 1.3) * 2.3 +
+          Math.cos(x * 0.023) * 1.7;
         y += ripple * env * f.amp;
       } else if (f.type === 'rocks' && x > f.x0 && x < f.x1) {
         y -= evalRockGardenHeight(f, x);
@@ -710,19 +729,15 @@ function getWoodSurfaceY(x) {
     if (f.type === 'kicker' && x >= f.x0 && x <= f.x1) {
       const y0 = getDirtHeight(f.x0);
       const u = (x - f.x0) / (f.x1 - f.x0);
-      return y0 - Math.pow(u, 1.75) * f.height;
-    }
-    if (f.type === 'gap' && x >= f.x1 && x <= f.landX1) {
-      // Sloped wooden landing deck after gap
-      const yStart = getDirtHeight(f.x1) - 10;
-      const yEnd = getDirtHeight(f.landX1);
-      const u = (x - f.x1) / (f.landX1 - f.x1);
-      return yStart + (yEnd - yStart) * u;
+      return y0 - Math.pow(smoothstep(u), 1.45) * f.height;
     }
     if (f.type === 'drop' && x >= f.x0 && x <= f.x1) {
+      // Elevated timber drop-off platform rising smoothly to launch ledge height over the carved hillside drop!
       const y0 = getDirtHeight(f.x0);
-      const u = (x - f.x0) / (f.x1 - f.x0);
-      return y0 - 8 + u * 6;
+      const u = (x - f.x0) / Math.max(1, f.x1 - f.x0);
+      const elev = f.depth * 0.44;
+      const ramp = u < 0.55 ? smoothstep(u / 0.55) : 1.0;
+      return y0 - ramp * elev + (u > 0.55 ? (u - 0.55) * 10 : 0);
     }
     if (f.type === 'huckFlat' && x >= f.x0 && x <= f.x1) {
       // Smooth wooden ramp up to an elevated flat launch deck dropping straight to flat ground
@@ -1323,22 +1338,13 @@ function drawTerrain() {
           }
         }
       } else if (f.type === 'chatter') {
-        for (let rx = f.x0 + 18; rx < f.x1 - 18; rx += 42) {
+        // Bumps are sculpted directly into the dirt ground — only occasional subtle embedded side pebbles/roots off-line
+        for (let rx = f.x0 + 60; rx < f.x1 - 40; rx += 165) {
           if (rx < startX - 30 || rx > endX + 30) continue;
-          const ry = getDirtHeight(rx);
-          // Dirt contact crease shadow
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+          const ry = getDirtHeight(rx) + 12;
+          ctx.fillStyle = 'rgba(100, 116, 139, 0.35)';
           ctx.beginPath();
-          ctx.ellipse(rx, ry + 6.5, 13.5, 3.8, 0.05, 0, Math.PI * 2);
-          ctx.fill();
-          // 3D cylindrical gnarled bark root
-          const rg = ctx.createLinearGradient(rx, ry - 2, rx, ry + 8);
-          rg.addColorStop(0, '#b47438');
-          rg.addColorStop(0.5, '#78350f');
-          rg.addColorStop(1, '#3b1806');
-          ctx.fillStyle = rg;
-          ctx.beginPath();
-          ctx.ellipse(rx, ry + 3, 12.5, 4.8, 0.05, 0, Math.PI * 2);
+          ctx.ellipse(rx, ry, 5.5, 2.8, 0.08, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -1694,12 +1700,10 @@ function drawWoodenFeatures() {
       } else if (f.type === 'coaster' && f.throughTrees) {
         drawTreeCoasterBackTrees(f, startX, endX);
         drawWoodDeck(f.x0, f.x1, true);
-      } else if (f.type === 'coaster' || f.type === 'huckFlat' || f.type === 'stairSet') {
+      } else if (f.type === 'coaster' || f.type === 'huckFlat' || f.type === 'stairSet' || f.type === 'drop') {
         drawWoodDeck(f.x0, f.x1, true);
-      } else if (f.type === 'bridge' || f.type === 'tabletop' || f.type === 'kicker' || f.type === 'drop') {
+      } else if (f.type === 'bridge' || f.type === 'tabletop' || f.type === 'kicker') {
         drawWoodDeck(f.x0, f.x1);
-      } else if (f.type === 'gap') {
-        drawWoodDeck(f.x1, f.landX1);
       }
     }
   }

@@ -308,7 +308,7 @@ function lockWheelToRail(b, w) {
   const cDvy = py * vPerp * (invC / invSum);
   b.cvx += cDvx;
   b.cvy += cDvy;
-  if (w.grounded) {
+  if (w.grounded && (b.front.grounded !== b.rear.grounded)) {
     b.cva += ((rmx * cDvy - rmy * cDvx) * b.mass * 0.32) / b.inertia;
   }
 
@@ -439,11 +439,11 @@ function solveSuspensionStrut(b, w, dt) {
       : 1.0;
     dampForce = digressive * w.cComp * tuning.compMul * hboMul * cavDampMul;
   } else {
-    // Critically-damped chassis rebound kills post-impact hop; light wheel tracking lets tires drop straight into troughs!
-    const rebMul = w.isHardtail ? 1.15 : (w === b.rear ? 2.35 : 1.95);
+    // Critically-damped chassis rebound kills rocking/hop; light wheel extension damping drives tires INTO troughs for traction!
+    const rebMul = w.isHardtail ? 1.15 : (w === b.rear ? 2.45 : 2.15);
     dampForce = -velAlong * w.cReb * tuning.rebMul * rebMul * cavDampMul;
-    if (!w.isHardtail && w.compressionPct > 0.12 && !w.grounded) {
-      wheelDampScale = 0.42;
+    if (!w.isHardtail && w.compressionPct > 0.08) {
+      wheelDampScale = 0.32;
     }
   }
 
@@ -461,8 +461,17 @@ function solveSuspensionStrut(b, w, dt) {
   b.cvx -= (fxC / b.mass) * dt;
   b.cvy -= (fyC / b.mass) * dt;
 
-  // Torque on chassis about center of mass
-  const torque = -(rmx * fyC - rmy * fxC);
+  // Isolate high-frequency bump spikes from rocking the frame when both wheels are grounded
+  const bothGrounded = b.front.grounded && b.rear.grounded;
+  const pitchRaw = bothGrounded
+    ? (springForce + dampForce * (velAlong < 0 ? 0.34 : 0.55)) * 0.62
+    : (springForce + dampForce);
+  const totalForcePitch = Math.max(fMin, Math.min(fMax, pitchRaw));
+  const fxP = ax * totalForcePitch;
+  const fyP = ay * totalForcePitch;
+
+  // Torque on chassis about center of mass (single-wheel landings keep full 1.0x slam torque!)
+  const torque = -(rmx * fyP - rmy * fxP);
   b.cva += (torque / b.inertia) * dt;
 }
 
@@ -564,9 +573,10 @@ function solveWheelTerrain(b, w, isRear, dt) {
         const botLatThresh = isTrickshot ? 0.78 : 0.68;
         const botImpactThresh = isTrickshot ? 760 : 580;
 
-        // Inside chunky rock gardens, allow rough square-edge impacts without spuriously snapping the fork
+        // Inside rock gardens & rounded dirt braking bumps, prevent spurious fork snaps unless nosediving hard
         const inRocks = (typeof isInRockGarden === 'function') && isInRockGarden(bestX);
-        const snapped = inRocks
+        const inChatter = (typeof isInChatter === 'function') && isInChatter(bestX);
+        const snapped = (inRocks || inChatter)
           ? (Math.abs(b.ca) > 1.15 && headOnImpact > 980 * durability)
           : (
               (lateralFactor > latThresh && lateralImpact > 740 * durability) ||
@@ -1069,6 +1079,14 @@ function stepPhysics(b, dt) {
     } else if (b.front.grounded && !b.rear.grounded) {
       const lever = Math.max(-95, Math.min(95, b.cx - b.front.x));
       b.cva += ((lever * b.mass * GRAVITY * 0.68) / b.inertia) * subDt;
+    } else if (b.front.grounded && b.rear.grounded && !manualActive) {
+      // Smooth rider-body stabilization keeps frame calm over bumps while fork & shock do the work
+      const tNorm = getTerrainNormal(b.cx, !!(b.front.onWood || b.rear.onWood));
+      const macroSlope = Math.atan2(tNorm.ty, tNorm.tx);
+      let errS = (macroSlope - b.ca) % (Math.PI * 2);
+      if (errS > Math.PI) errS -= Math.PI * 2;
+      if (errS < -Math.PI) errS += Math.PI * 2;
+      b.cva += (errS * 14.0 - b.cva * 9.5) * subDt;
     }
 
     // Realistic air drag & angular damping (low damping on one wheel lets wheel slams hit sharply!)

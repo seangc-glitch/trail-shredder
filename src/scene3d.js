@@ -42,9 +42,9 @@ const Scene3DAdapter = {
   headlight: null,
   bikeRig: null,
   terrainMesh: null,
-  terrainSegs: 280,
+  terrainSegs: 420,
   terrainRows: 8,
-  _terrainStepPx: 28,
+  _terrainStepPx: 18,
   _lastTerrainKey: '',
   _pineBoughGeo: null,
   _mistTex: null,
@@ -1199,9 +1199,11 @@ const Scene3DAdapter = {
           }
         }
       } else if (f.type === 'chatter') {
-        for (let rx = f.x0 + 18; rx < f.x1 - 18; rx += 46) {
-          batch.push('root', sg.cyl6, this._matCache.root, false, false,
-            rx * S, -getDirtHeight(rx) * S - 0.015, 0, Math.PI * 0.5, 0, 0, 0.102, 1.80, 0.102);
+        // Braking bumps are sculpted right into the dirt ribbon — scatter only subtle trailside pebbles off the main tread
+        for (let rx = f.x0 + 55; rx < f.x1 - 40; rx += 165) {
+          const sideZ = (Math.round(rx) % 2 === 0 ? 1 : -1) * 0.94;
+          batch.push('bRockA', sg.dodeca, this._matCache.rockA, false, false,
+            rx * S, -getDirtHeight(rx) * S + 0.015, sideZ, 0.2, rx * 0.03, 0.1, 0.10, 0.045, 0.085);
         }
       } else if (f.type === 'coaster' && f.throughTrees) {
         if (f.signLabel) {
@@ -1222,12 +1224,10 @@ const Scene3DAdapter = {
           this._addPine3D(batch, tx * S, -getDirtHeight(tx) * S, 2.9, 8.8, 2.6, true);
         }
         this._addWoodDeck3D(batch, f.x0, f.x1, true);
-      } else if (f.type === 'coaster' || f.type === 'huckFlat' || f.type === 'stairSet') {
+      } else if (f.type === 'coaster' || f.type === 'huckFlat' || f.type === 'stairSet' || f.type === 'drop') {
         this._addWoodDeck3D(batch, f.x0, f.x1, true);
-      } else if (f.type === 'bridge' || f.type === 'tabletop' || f.type === 'kicker' || f.type === 'drop') {
+      } else if (f.type === 'bridge' || f.type === 'tabletop' || f.type === 'kicker') {
         this._addWoodDeck3D(batch, f.x0, f.x1, false);
-      } else if (f.type === 'gap') {
-        this._addWoodDeck3D(batch, f.x1, f.landX1, false);
       } else if (f.type === 'loop') {
         const ring = new THREE.Mesh(
           new THREE.TorusGeometry((f.radius || 185) * S, 0.14, 8, 32),

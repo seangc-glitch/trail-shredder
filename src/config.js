@@ -80,13 +80,25 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v2.8.0';
+const GAME_VERSION = 'v2.9.0';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v2.9.0',
+    title: 'Rideable Rock Gardens, Traction Suspension, Real Drops/Gaps & Ground Chatter',
+    tag: 'Latest',
+    items: [
+      'Lowered and widened embedded rock garden slabs (7–16 cm scaled with smoothstep bevels) so all bikes roll cleanly through rock gardens without getting hung up.',
+      'Reworked suspension traction & frame stability: active wheel ground-tracking into troughs, bump-isolated pitch torque when both wheels are grounded, and smooth trail-slope stabilization (zero frame rocking!).',
+      'Sculpted rounded dirt braking bumps directly into the higher-resolution 3D terrain ribbon (no fake wooden log strips) and protected chatter zones from spurious fork snaps.',
+      'Built real elevated timber cliff drops with long downhill catch landings and real deep canyon gaps with sculpted dirt landing mounds across all trails.',
+      "Reworked ◆◆ Devil's Spine with smoother steep alpine roll transitions, two real cliff drops, rideable rocky rollers, and a pro canyon gap."
+    ]
+  },
+  {
     version: 'v2.8.0',
     title: "Rear-Wheel Landing Speed, Plush Suspension, Whoops & Devil's Spine",
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Fixed rear-wheel landings killing forward speed (33 → 14 mph) by aligning bottom-out pushes and damping strictly to the ground normal and conserving tangential momentum.',
       'Re-tuned default suspension for silky chatter float: supple initial stroke, early progressive ramp (58%+), high-speed compression blow-off, strong Hydraulic Bottom-Out, and critically-damped chassis rebound with fast wheel ground-tracking.',
@@ -1106,13 +1118,13 @@ const DIFF_CONFIG = {
   },
   black_extreme: {
     label: "◆◆ Devil's Spine",
-    grade: 0.148,
-    chatterAmp: 1.45,
-    rockAmp: 1.55,
-    kickerH: 185,
-    gapWidth: 410,
-    gapDepth: 205,
-    dropDepth: 260
+    grade: 0.140,
+    chatterAmp: 1.15,
+    rockAmp: 1.18,
+    kickerH: 170,
+    gapWidth: 370,
+    gapDepth: 255,
+    dropDepth: 245
   },
   aline: {
     label: '◆ Whistler A-Line',
