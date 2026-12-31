@@ -4494,6 +4494,10 @@ const Bike3DBuilder = {
     const hideBars = !!(wbOpts && wbOpts.hideBars);
     const hideFrontWheel = !!(wbOpts && wbOpts.hideFrontWheel);
     const hideShock = !!(wbOpts && wbOpts.hideShock);
+    const hideCranks = !!(wbOpts && wbOpts.hideCranks);
+    const _anyGlb = rig.glbV10 || rig.glbCommencal || rig.glbCoop33 || rig.glbTyee || rig.glbCapra || rig.glbMetaSx || rig.glbCoop || rig.glbTrickshot || rig.glbCityOne;
+    if (_anyGlb && _anyGlb.glbCrank) _anyGlb.glbCrank.visible = !hideCranks;
+    if (rig.crankGroup) rig.crankGroup.visible = !hideCranks;
     const forkSlideM = (wbOpts && wbOpts.forkSlide) ? wbOpts.forkSlide * S : 0;
     const barLiftM = (wbOpts && wbOpts.barLift) ? wbOpts.barLift * S : 0;
     const wheelDropM = (wbOpts && wbOpts.wheelDrop) ? wbOpts.wheelDrop * S : 0;
@@ -5221,37 +5225,51 @@ const Bike3DBuilder = {
         }
       }
 
-      // TRUE CLOSED-LOOP COUNTER-ROTATING 4-BAR SANTA CRUZ VPP KINEMATICS!
-      // Lower bellcrank (Cube.003) rotates CW around loFrame -> Upper dogbone (Cube.002) counter-rotates CCW around upFrame
-      // -> Rigid rear triangle (Cube.001) translates + rotates as a true 4-bar VPP coupler tracing the S-curve axle path!
-      const rComp = Math.max(0, Math.min(1, b.rear.compressionPct || 0));
-      const dLo = -0.56 * rComp;
-      const cosLo = Math.cos(dLo), sinLo = Math.sin(dLo);
-      const loSwingLive = {
-        x: g.loFrame.x + (g.loSwing0.x - g.loFrame.x) * cosLo - (g.loSwing0.y - g.loFrame.y) * sinLo,
-        y: g.loFrame.y + (g.loSwing0.x - g.loFrame.x) * sinLo + (g.loSwing0.y - g.loFrame.y) * cosLo
+      // TRUE CLOSED-LOOP COUNTER-ROTATING 4-BAR SANTA CRUZ VPP KINEMATICS (GROUND-LOCKED, ZERO CLIPPING!)
+      // Bisection-solve exact lower bellcrank angle dLo so Cube.001 rear axle height matches live physics rWY (<0.5mm error!)
+      const targetY = (rWY - g.offY) / g.sFrame;
+      const evalVpp = (dLoTry) => {
+        const cL = Math.cos(dLoTry), sL = Math.sin(dLoTry);
+        const loS = {
+          x: g.loFrame.x + (g.loSwing0.x - g.loFrame.x) * cL - (g.loSwing0.y - g.loFrame.y) * sL,
+          y: g.loFrame.y + (g.loSwing0.x - g.loFrame.x) * sL + (g.loSwing0.y - g.loFrame.y) * cL
+        };
+        const upS = this._solveCircle2D(g.upFrame, g.vppLenUp, loS, g.vppLenCoupler, 1);
+        const dSwTry = Math.atan2(upS.y - loS.y, upS.x - loS.x) - g.vppAngCoupler0;
+        const cS = Math.cos(dSwTry), sS = Math.sin(dSwTry);
+        const axX = loS.x + (g.rAxle0.x - g.loSwing0.x) * cS - (g.rAxle0.y - g.loSwing0.y) * sS;
+        const axY = loS.y + (g.rAxle0.x - g.loSwing0.x) * sS + (g.rAxle0.y - g.loSwing0.y) * cS;
+        return { loS, upS, dSwTry, axX, axY };
       };
+      let loAng = 0.0, hiAng = -1.04;
+      if (targetY <= g.rAxle0.y) {
+        hiAng = 0.0;
+      } else {
+        for (let iter = 0; iter < 7; iter++) {
+          const mid = (loAng + hiAng) * 0.5;
+          if (evalVpp(mid).axY < targetY) loAng = mid;
+          else hiAng = mid;
+        }
+      }
+      const dLo = (loAng + hiAng) * 0.5;
+      const solved = evalVpp(dLo);
+      const loSwingLive = solved.loS;
+      const upSwingLive = solved.upS;
+      const dSw = solved.dSwTry;
+      const cosLo = Math.cos(dLo), sinLo = Math.sin(dLo);
       const shBotLive = {
         x: g.loFrame.x + (g.shBot0.x - g.loFrame.x) * cosLo - (g.shBot0.y - g.loFrame.y) * sinLo,
         y: g.loFrame.y + (g.shBot0.x - g.loFrame.x) * sinLo + (g.shBot0.y - g.loFrame.y) * cosLo
       };
-      // Exact circle-circle closure between upper VPP link and rigid rear-triangle coupler!
-      const upSwingLive = this._solveCircle2D(g.upFrame, g.vppLenUp, loSwingLive, g.vppLenCoupler, 1);
       const dUp = Math.atan2(upSwingLive.y - g.upFrame.y, upSwingLive.x - g.upFrame.x) - g.vppAngUp0;
-      const dSw = Math.atan2(upSwingLive.y - loSwingLive.y, upSwingLive.x - loSwingLive.x) - g.vppAngCoupler0;
 
       g.glbLowerVpp.rotation.z = dLo;
       g.glbUpperVpp.rotation.z = dUp;
       g.glbRearSwingarm.position.set(loSwingLive.x, loSwingLive.y, 0);
       g.glbRearSwingarm.rotation.z = dSw;
 
-      // Rigid rear wheel axle locked to Cube.001 dropout (authentic rearward-then-upward VPP S-curve!)
-      const cosSw = Math.cos(dSw), sinSw = Math.sin(dSw);
-      const axG = {
-        x: loSwingLive.x + (g.rAxle0.x - g.loSwing0.x) * cosSw - (g.rAxle0.y - g.loSwing0.y) * sinSw,
-        y: loSwingLive.y + (g.rAxle0.x - g.loSwing0.x) * sinSw + (g.rAxle0.y - g.loSwing0.y) * cosSw
-      };
-      g.glbRearWheel.position.set(axG.x * g.sFrame + g.offX, axG.y * g.sFrame + g.offY, 0);
+      // Rigid rear wheel axle locked to Cube.001 dropout AND flush with live physics terrain height!
+      g.glbRearWheel.position.set(solved.axX * g.sFrame + g.offX, solved.axY * g.sFrame + g.offY, 0);
       g.glbRearWheel.rotation.z = -b.rear.spin;
 
       // Fox DHX2 coil shock (or swapped Garage shock) driven directly by live lower VPP bellcrank shock eye!
@@ -5268,7 +5286,7 @@ const Bike3DBuilder = {
         }
       } else {
         if (g.glbStockShockGroup) g.glbStockShockGroup.visible = !hideShock;
-        const coilScale = Math.max(0.45, 1.0 - Math.max(0, g.vppShRestLen - shLen) / 0.145);
+        const coilScale = Math.max(0.38, 1.0 - Math.max(0, g.vppShRestLen - shLen) / 0.145);
         g.glbCoilAxis.rotation.z = liveShVecAng + Math.PI;
         g.glbCoilAxis.scale.set(coilScale, 1, 1);
         g.glbShockLower.position.set(shBotLive.x, shBotLive.y, 0);
@@ -5990,7 +6008,11 @@ const Bike3DPreview = {
   },
 
   // =========================================================================
-  // FULLSCREEN INTERACTIVE STUDIO SHOWROOM (360° ORBIT + ZOOM + AUTO-SPIN!)
+  // FULLSCREEN INTERACTIVE STUDIO SHOWROOM
+  // - 360° Orbit + Zoom + Auto-Spin
+  // - Free Fly 3D Camera (WASD + Space/E + Q/C + Shift slow + Drag look)
+  // - Suspension Compression Cycle (adjustable speed + manual 0–100% scrub)
+  // - Hide Chainring & Crankset toggle for unobstructed linkage inspection!
   // =========================================================================
   _showroom: {
     active: false,
@@ -6001,12 +6023,28 @@ const Bike3DPreview = {
     zoom: 1.0,
     autoSpin: true,
     uiHidden: false,
+    freeFly: false,
+    flyPos: { x: 0, y: 0.65, z: 3.0 },
+    flyYaw: 0,
+    flyPitch: -0.05,
+    flyKeys: {},
+    suspActive: false,
+    suspPlaying: true,
+    suspPhase: 0,
+    suspSpeed: 0.5,
+    suspTravel: 0.20,
+    hideCranks: false,
+    restSizeY: 1.15,
+    restSizeX: 1.95,
+    restSizeZ: 0.72,
+    restModelKey: null,
     dragging: false,
     lastX: 0,
     lastY: 0,
     bound: false,
     rafId: null,
-    lastTs: 0
+    lastTs: 0,
+    onSuspUpdate: null
   },
 
   openShowroom(canvas, modelKey) {
@@ -6015,6 +6053,7 @@ const Bike3DPreview = {
     sr.modelKey = modelKey || tuning.bikeModel || 'v10';
     sr.active = true;
     sr.lastTs = performance.now();
+    sr.flyKeys = {};
     if (!sr.bound && canvas) {
       sr.bound = true;
       canvas.addEventListener('pointerdown', (e) => {
@@ -6030,8 +6069,13 @@ const Bike3DPreview = {
         const dy = e.clientY - sr.lastY;
         sr.lastX = e.clientX;
         sr.lastY = e.clientY;
-        sr.yaw += dx * 0.0085;
-        sr.pitch = Math.max(-0.18, Math.min(0.68, sr.pitch + dy * 0.0065));
+        if (sr.freeFly) {
+          sr.flyYaw -= dx * 0.0055;
+          sr.flyPitch = Math.max(-1.42, Math.min(1.42, sr.flyPitch - dy * 0.0055));
+        } else {
+          sr.yaw += dx * 0.0085;
+          sr.pitch = Math.max(-0.18, Math.min(0.68, sr.pitch + dy * 0.0065));
+        }
       });
       const endDrag = () => { sr.dragging = false; };
       canvas.addEventListener('pointerup', endDrag);
@@ -6039,14 +6083,37 @@ const Bike3DPreview = {
       canvas.addEventListener('wheel', (e) => {
         if (!sr.active || tuning.rendererMode !== '2.5d') return;
         e.preventDefault();
-        sr.zoom = Math.max(0.55, Math.min(1.65, sr.zoom * (e.deltaY > 0 ? 1.08 : 0.925)));
+        if (sr.freeFly) {
+          const step = e.deltaY > 0 ? -0.22 : 0.22;
+          const cp = Math.cos(sr.flyPitch);
+          sr.flyPos.x += Math.sin(sr.flyYaw) * cp * step;
+          sr.flyPos.y += Math.sin(sr.flyPitch) * step;
+          sr.flyPos.z -= Math.cos(sr.flyYaw) * cp * step;
+        } else {
+          sr.zoom = Math.max(0.45, Math.min(1.75, sr.zoom * (e.deltaY > 0 ? 1.08 : 0.925)));
+        }
       }, { passive: false });
       canvas.addEventListener('dblclick', () => {
         if (!sr.active) return;
         sr.yaw = 0.42;
         sr.pitch = 0.14;
         sr.zoom = 1.0;
+        if (sr.freeFly) {
+          sr.flyPos = { x: 0.0, y: 0.72, z: 2.85 };
+          sr.flyYaw = 0.0;
+          sr.flyPitch = -0.06;
+        }
       });
+      window.addEventListener('keydown', (e) => {
+        if (!sr.active || !sr.freeFly) return;
+        if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyC', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+          sr.flyKeys[e.code] = true;
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (sr.flyKeys[e.code]) sr.flyKeys[e.code] = false;
+      });
+      window.addEventListener('blur', () => { sr.flyKeys = {}; });
     }
     this._startShowroomLoop();
   },
@@ -6054,6 +6121,7 @@ const Bike3DPreview = {
   setShowroomBike(modelKey) {
     if (!BIKE_SPECS[modelKey]) return;
     this._showroom.modelKey = modelKey;
+    this._showroom.restModelKey = null;
     if (this._showroom.active) this._renderShowroomFrame(0);
   },
 
@@ -6066,10 +6134,61 @@ const Bike3DPreview = {
     if (this._showroom.active) this._renderShowroomFrame(0);
   },
 
+  setShowroomFreeFly(flag) {
+    const sr = this._showroom;
+    const next = !!flag;
+    if (next === sr.freeFly) return;
+    sr.freeFly = next;
+    sr.flyKeys = {};
+    if (next && this._camera) {
+      // Seed Free Fly camera seamlessly from exact live Orbit camera pose (zero jump!)
+      sr.flyPos = { x: this._camera.position.x, y: this._camera.position.y, z: this._camera.position.z };
+      const dir = new THREE.Vector3();
+      this._camera.getWorldDirection(dir);
+      sr.flyPitch = Math.asin(Math.max(-0.98, Math.min(0.98, dir.y)));
+      sr.flyYaw = Math.atan2(dir.x, -dir.z);
+      sr.autoSpin = false;
+    }
+    if (sr.active) this._renderShowroomFrame(0);
+  },
+
+  setShowroomSuspension(active, speed = null) {
+    const sr = this._showroom;
+    sr.suspActive = !!active;
+    if (typeof speed === 'number' && Number.isFinite(speed)) sr.suspSpeed = speed;
+    if (sr.suspActive) {
+      sr.suspPlaying = true;
+      sr.suspPhase = 0;
+    }
+    if (sr.active) this._renderShowroomFrame(0);
+  },
+
+  setShowroomSuspSpeed(speed) {
+    this._showroom.suspSpeed = Math.max(0.05, Math.min(3.0, Number(speed) || 0.5));
+  },
+
+  setShowroomSuspPlaying(playing) {
+    this._showroom.suspPlaying = !!playing;
+  },
+
+  setShowroomSuspTravel(pct01) {
+    const sr = this._showroom;
+    sr.suspTravel = Math.max(0, Math.min(1, Number(pct01) || 0));
+    sr.suspPhase = Math.acos(Math.max(-1, Math.min(1, 1 - 2 * sr.suspTravel)));
+    sr.suspPlaying = false;
+    if (sr.active) this._renderShowroomFrame(0);
+  },
+
+  setShowroomHideCranks(hide) {
+    this._showroom.hideCranks = !!hide;
+    if (this._showroom.active) this._renderShowroomFrame(0);
+  },
+
   closeShowroom() {
     const sr = this._showroom;
     sr.active = false;
     sr.dragging = false;
+    sr.flyKeys = {};
     if (sr.rafId) {
       cancelAnimationFrame(sr.rafId);
       sr.rafId = null;
@@ -6106,10 +6225,20 @@ const Bike3DPreview = {
     canvas.dataset.w = String(logW);
     canvas.dataset.h = String(logH);
 
-    // 2D mode fallback: crisp fullscreen 2D studio preview!
+    // Advance smooth sinusoidal suspension compression cycle (0% -> 100% -> 0%)
+    if (sr.suspActive && sr.suspPlaying && dt > 0) {
+      sr.suspPhase = (sr.suspPhase + dt * sr.suspSpeed * 2.2) % (Math.PI * 2);
+      sr.suspTravel = 0.5 - 0.5 * Math.cos(sr.suspPhase);
+      if (typeof sr.onSuspUpdate === 'function') sr.onSuspUpdate(sr.suspTravel);
+    }
+
+    // 2D mode fallback: crisp fullscreen 2D studio preview with live suspension & crank toggle!
     if (tuning.rendererMode !== '2.5d') {
       if (typeof renderBikePreview === 'function') {
-        renderBikePreview(canvas, sr.modelKey);
+        renderBikePreview(canvas, sr.modelKey, {
+          comp: sr.suspActive ? sr.suspTravel : undefined,
+          hideCranks: sr.hideCranks
+        });
       }
       return;
     }
@@ -6118,8 +6247,31 @@ const Bike3DPreview = {
     const pCtx = canvas.getContext('2d');
     if (!pCtx) return;
 
-    if (sr.autoSpin && !sr.dragging) {
+    if (sr.autoSpin && !sr.dragging && !sr.freeFly) {
       sr.yaw += dt * 0.32;
+    }
+
+    // Free Fly WASD / Space / E / Q / C movement along camera basis
+    if (sr.freeFly && dt > 0) {
+      const k = sr.flyKeys;
+      const slow = (k.ShiftLeft || k.ShiftRight) ? 0.32 : 1.0;
+      const spd = 1.65 * slow * dt;
+      const cp = Math.cos(sr.flyPitch);
+      const fwdX = Math.sin(sr.flyYaw) * cp;
+      const fwdY = Math.sin(sr.flyPitch);
+      const fwdZ = -Math.cos(sr.flyYaw) * cp;
+      const rightX = Math.cos(sr.flyYaw);
+      const rightZ = Math.sin(sr.flyYaw);
+      let mvFwd = 0, mvRight = 0, mvUp = 0;
+      if (k.KeyW || k.ArrowUp) mvFwd += 1;
+      if (k.KeyS || k.ArrowDown) mvFwd -= 1;
+      if (k.KeyD || k.ArrowRight) mvRight += 1;
+      if (k.KeyA || k.ArrowLeft) mvRight -= 1;
+      if (k.Space || k.KeyE) mvUp += 1;
+      if (k.KeyQ || k.KeyC) mvUp -= 1;
+      sr.flyPos.x += (fwdX * mvFwd + rightX * mvRight) * spd;
+      sr.flyPos.y = Math.max(0.06, sr.flyPos.y + (fwdY * mvFwd + mvUp) * spd);
+      sr.flyPos.z += (fwdZ * mvFwd + rightZ * mvRight) * spd;
     }
 
     const prevModel = tuning.bikeModel;
@@ -6131,8 +6283,13 @@ const Bike3DPreview = {
       const forkSpec = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(modelKey) : null;
       const shockSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec(modelKey) : null;
       const pb = createBike(0);
-      const initSagF = (modelKey === 'coop' || modelKey === 'coop_legacy') ? 0.11 : (modelKey === 'cityone' || modelKey === 'cityone_legacy') ? 0.12 : (modelKey === 'trickshot' || modelKey === 'trickshot_legacy') ? 0.14 : 0.20;
-      const initSagR = (modelKey === 'trickshot' || modelKey === 'trickshot_legacy' || modelKey === 'coop' || modelKey === 'coop_legacy' || modelKey === 'cityone' || modelKey === 'cityone_legacy') ? 0.10 : 0.20;
+      const isHardtailSr = (modelKey === 'trickshot' || modelKey === 'trickshot_legacy' || modelKey === 'coop' || modelKey === 'coop_legacy' || modelKey === 'cityone' || modelKey === 'cityone_legacy');
+      const initSagF = sr.suspActive
+        ? sr.suspTravel
+        : ((modelKey === 'coop' || modelKey === 'coop_legacy') ? 0.11 : (modelKey === 'cityone' || modelKey === 'cityone_legacy') ? 0.12 : (modelKey === 'trickshot' || modelKey === 'trickshot_legacy') ? 0.14 : 0.20);
+      const initSagR = sr.suspActive
+        ? (isHardtailSr ? 0.0 : sr.suspTravel)
+        : (isHardtailSr ? 0.10 : 0.20);
       pb.cx = 0; pb.cy = 0; pb.ca = 0; pb.crankAngle = 0.02;
       pb.front.x = pb.front.mountX + pb.front.dirX * (pb.front.restLen - (pb.front.restLen - pb.front.minLen) * initSagF);
       pb.front.y = pb.front.mountY + pb.front.dirY * (pb.front.restLen - (pb.front.restLen - pb.front.minLen) * initSagF);
@@ -6156,6 +6313,7 @@ const Bike3DPreview = {
         if (this._activeRig) this._pivot.remove(this._activeRig.root);
         this._activeRig = Bike3DBuilder.buildBikeRig(modelKey, forkSpec, shockSpec, pb);
         this._activeKey = rigKey;
+        sr.restModelKey = null;
         this._pivot.add(this._activeRig.root);
       }
 
@@ -6165,7 +6323,7 @@ const Bike3DPreview = {
       if (this._ring) this._ring.visible = true;
       this._scene.background.setHex(0x090f1d);
 
-      Bike3DBuilder.updateBikeRig(this._activeRig, pb);
+      Bike3DBuilder.updateBikeRig(this._activeRig, pb, { hideCranks: sr.hideCranks });
       if (this._activeRig.riderGroup) this._activeRig.riderGroup.visible = false;
 
       this._pivot.rotation.set(0, 0, 0);
@@ -6177,26 +6335,43 @@ const Bike3DPreview = {
       const box = new THREE.Box3().setFromObject(this._activeRig.root);
       const size = box.getSize(new THREE.Vector3());
       const center = box.getCenter(new THREE.Vector3());
+      // Anchor lowest tire point flush at y = 0 so the bike compresses downward onto the stationary studio floor!
       this._activeRig.root.position.set(-center.x, -box.min.y, -center.z);
       this._pivot.rotation.y = sr.yaw;
+
+      if (sr.restModelKey !== rigKey) {
+        sr.restModelKey = rigKey;
+        sr.restSizeX = size.x;
+        sr.restSizeY = size.y;
+        sr.restSizeZ = size.z;
+      }
 
       this._renderer.setSize(needW, needH, false);
 
       const aspect = needW / needH;
-      this._camera.fov = 30;
-      const fovRad = this._camera.fov * Math.PI / 180;
-      const halfH = Math.max(0.55, size.y * 0.62);
-      const halfW = Math.max(0.95, Math.hypot(size.x, size.z) * 0.56);
-      const distY = halfH / Math.tan(fovRad * 0.5);
-      const distX = halfW / (Math.tan(fovRad * 0.5) * aspect);
-      const dist = Math.max(distY, distX) * 1.12 * sr.zoom;
-
-      // Shift framing slightly right when left sidebar is visible; dead-center when UI is hidden!
-      const sideShift = (!sr.uiHidden && logW > 780) ? -0.30 * sr.zoom : 0.0;
-      const targetY = size.y * 0.48;
       this._camera.aspect = aspect;
-      this._camera.position.set(sideShift, targetY + Math.sin(sr.pitch) * dist, Math.cos(sr.pitch) * dist);
-      this._camera.lookAt(sideShift, targetY, 0);
+      if (sr.freeFly) {
+        this._camera.fov = 38;
+        const cp = Math.cos(sr.flyPitch);
+        const lx = sr.flyPos.x + Math.sin(sr.flyYaw) * cp;
+        const ly = sr.flyPos.y + Math.sin(sr.flyPitch);
+        const lz = sr.flyPos.z - Math.cos(sr.flyYaw) * cp;
+        this._camera.position.set(sr.flyPos.x, sr.flyPos.y, sr.flyPos.z);
+        this._camera.lookAt(lx, ly, lz);
+      } else {
+        this._camera.fov = 30;
+        const fovRad = this._camera.fov * Math.PI / 180;
+        const halfH = Math.max(0.55, sr.restSizeY * 0.62);
+        const halfW = Math.max(0.95, Math.hypot(sr.restSizeX, sr.restSizeZ) * 0.56);
+        const distY = halfH / Math.tan(fovRad * 0.5);
+        const distX = halfW / (Math.tan(fovRad * 0.5) * aspect);
+        const dist = Math.max(distY, distX) * 1.12 * sr.zoom;
+
+        const sideShift = (!sr.uiHidden && logW > 780) ? -0.30 * sr.zoom : 0.0;
+        const targetY = sr.restSizeY * 0.48;
+        this._camera.position.set(sideShift, targetY + Math.sin(sr.pitch) * dist, Math.cos(sr.pitch) * dist);
+        this._camera.lookAt(sideShift, targetY, 0);
+      }
       this._camera.updateProjectionMatrix();
 
       this._renderer.render(this._scene, this._camera);

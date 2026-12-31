@@ -195,6 +195,7 @@ function drawFlatPedal(pos, angle, pinColor = '#e2e8f0', isFar = false) {
 }
 
 function drawCrankSet(b, bb, opts = {}) {
+  if (b && b._srHideCranks) return;
   const ringR = opts.ringR || 9.6;
   const ringStroke = opts.ringStroke || '#94a3b8';
   const pinColor = opts.pinColor || '#e2e8f0';
@@ -5654,7 +5655,7 @@ function drawBike(b) {
   drawRider(b);
 }
 
-function renderBikePreview(previewCanvas, modelKey) {
+function renderBikePreview(previewCanvas, modelKey, previewOpts = null) {
   if (!previewCanvas || !BIKE_SPECS[modelKey]) return;
   const pCtx = previewCanvas.getContext('2d');
   if (!pCtx) return;
@@ -5687,8 +5688,11 @@ function renderBikePreview(previewCanvas, modelKey) {
 
     // Build clean static-sag bike snapshot centered at (0, 0)
     const pb = createBike(0);
-    const initSagF = (modelKey === 'coop' || modelKey === 'coop_legacy') ? 0.11 : (modelKey === 'cityone' || modelKey === 'cityone_legacy') ? 0.12 : (modelKey === 'trickshot' || modelKey === 'trickshot_legacy') ? 0.14 : 0.22;
-    const initSagR = (modelKey === 'trickshot' || modelKey === 'trickshot_legacy' || modelKey === 'coop' || modelKey === 'coop_legacy' || modelKey === 'cityone' || modelKey === 'cityone_legacy') ? 0.10 : 0.22;
+    const hasCustomComp = previewOpts && typeof previewOpts.comp === 'number';
+    const initSagF = hasCustomComp ? previewOpts.comp : ((modelKey === 'coop' || modelKey === 'coop_legacy') ? 0.11 : (modelKey === 'cityone' || modelKey === 'cityone_legacy') ? 0.12 : (modelKey === 'trickshot' || modelKey === 'trickshot_legacy') ? 0.14 : 0.22);
+    const isHardtailPrev = (modelKey === 'trickshot' || modelKey === 'trickshot_legacy' || modelKey === 'coop' || modelKey === 'coop_legacy' || modelKey === 'cityone' || modelKey === 'cityone_legacy');
+    const initSagR = hasCustomComp ? (isHardtailPrev ? 0.0 : previewOpts.comp) : (isHardtailPrev ? 0.10 : 0.22);
+    pb._srHideCranks = !!(previewOpts && previewOpts.hideCranks);
     pb.cx = 0;
     pb.cy = 0;
     pb.ca = 0;

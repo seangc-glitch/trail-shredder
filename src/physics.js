@@ -51,7 +51,13 @@ function createBike(startX = 120) {
   let frontRadius = 39, rearRadius = 37;
   let fSpring = 1080, rSpring = 1180, fComp = 54, rComp = 58, fReb = 96, rReb = 102;
 
-  if (model === 'commencal' || model === 'commencal_legacy') {
+  if (model === 'v10') {
+    // Santa Cruz V10 8: 200mm VPP rear travel calibrated cleanly to physical VPP linkage stroke (~30cm world = Fox 40 vertical travel, ZERO ground clipping!)
+    rearTravel = 30;
+    rSpring = 1720;
+    rComp = 72;
+    rReb = 116;
+  } else if (model === 'commencal' || model === 'commencal_legacy') {
     // True High Virtual Pivot (HVP) rearward-and-upward rear axle path
     const commDirLen = Math.hypot(0.14, 0.99);
     rearDirX = 0.14 / commDirLen;

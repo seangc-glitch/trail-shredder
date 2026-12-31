@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Trail Shredder</title>
-  <link rel="stylesheet" href="styles.css?v=20261231b" />
+  <link rel="stylesheet" href="styles.css?v=20261231c" />
 </head>
 <body>
   <div id="game-wrap">
@@ -273,6 +273,9 @@
             <button class="menu-gfx-btn gfx-mode-btn" data-gfx-mode="2d" type="button">2D</button>
           </div>
           <button id="btn-showroom-spin" class="showroom-pill-btn active" type="button" title="Toggle Turntable Auto-Spin">⟳ Auto-Spin</button>
+          <button id="btn-showroom-fly" class="showroom-pill-btn" type="button" title="Free Fly Camera (WASD + Space/E + Q/C + Drag)">✈ Free Fly</button>
+          <button id="btn-showroom-susp" class="showroom-pill-btn" type="button" title="Cycle Suspension Travel at Your Desired Speed">↕ Suspension</button>
+          <button id="btn-showroom-cranks" class="showroom-pill-btn" type="button" title="Hide Chainring &amp; Crankset to Inspect Linkage">⚙ Hide Cranks</button>
           <button id="btn-showroom-hide-ui" class="showroom-pill-btn" type="button" title="Hide UI for clean view (H)">👁️ Hide UI</button>
         </div>
       </div>
@@ -338,6 +341,22 @@
           </div>
         </div>
       </aside>
+
+      <div id="showroom-fly-hint" class="showroom-fly-hint hidden">
+        ✈ FREE FLY — <kbd>W A S D</kbd> Move • <kbd>Space / E</kbd> Up • <kbd>Q / C</kbd> Down • <kbd>Shift</kbd> Slow • Drag to Look
+      </div>
+
+      <div id="showroom-susp-bar" class="showroom-susp-bar hidden">
+        <button id="btn-showroom-susp-play" class="showroom-pill-btn active" type="button" title="Pause / Resume Suspension Cycle">⏸</button>
+        <label class="showroom-slider-grp">
+          <span>Travel <strong id="val-showroom-travel">20%</strong></span>
+          <input id="sl-showroom-travel" type="range" min="0" max="100" value="20" />
+        </label>
+        <label class="showroom-slider-grp">
+          <span>Speed <strong id="val-showroom-speed">0.5×</strong></span>
+          <input id="sl-showroom-speed" type="range" min="10" max="250" value="50" />
+        </label>
+      </div>
 
       <div class="showroom-spec-card">
         <p id="showroom-bike-desc" class="showroom-spec-desc"></p>
@@ -676,17 +695,17 @@
   </div>
 
   <script src="lib/three.min.js"></script>
-  <script src="lib/glb_loader.js?v=20261231b"></script>
-  <script src="src/webgl.js?v=20261231b"></script>
-  <script src="src/config.js?v=20261231b"></script>
-  <script src="src/audio.js?v=20261231b"></script>
-  <script src="src/terrain.js?v=20261231b"></script>
-  <script src="src/physics.js?v=20261231b"></script>
-  <script src="src/crash.js?v=20261231b"></script>
-  <script src="src/bikes.js?v=20261231b"></script>
-  <script src="src/bikes3d.js?v=20261231b"></script>
-  <script src="src/scene3d.js?v=20261231b"></script>
-  <script src="src/garage.js?v=20261231b"></script>
-  <script src="src/main.js?v=20261231b"></script>
+  <script src="lib/glb_loader.js?v=20261231c"></script>
+  <script src="src/webgl.js?v=20261231c"></script>
+  <script src="src/config.js?v=20261231c"></script>
+  <script src="src/audio.js?v=20261231c"></script>
+  <script src="src/terrain.js?v=20261231c"></script>
+  <script src="src/physics.js?v=20261231c"></script>
+  <script src="src/crash.js?v=20261231c"></script>
+  <script src="src/bikes.js?v=20261231c"></script>
+  <script src="src/bikes3d.js?v=20261231c"></script>
+  <script src="src/scene3d.js?v=20261231c"></script>
+  <script src="src/garage.js?v=20261231c"></script>
+  <script src="src/main.js?v=20261231c"></script>
 </body>
 </html>

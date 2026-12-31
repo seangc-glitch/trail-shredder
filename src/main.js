@@ -724,6 +724,73 @@ if (btnShowroomSpin) btnShowroomSpin.addEventListener('click', () => {
     Bike3DPreview.setShowroomAutoSpin(on);
   }
 });
+const btnShowroomFly = document.getElementById('btn-showroom-fly');
+const showroomFlyHint = document.getElementById('showroom-fly-hint');
+if (btnShowroomFly) btnShowroomFly.addEventListener('click', () => {
+  const on = btnShowroomFly.classList.toggle('active');
+  if (showroomFlyHint) showroomFlyHint.classList.toggle('hidden', !on);
+  if (on && btnShowroomSpin) btnShowroomSpin.classList.remove('active');
+  if (typeof Bike3DPreview !== 'undefined' && Bike3DPreview.setShowroomFreeFly) {
+    Bike3DPreview.setShowroomFreeFly(on);
+  }
+});
+const btnShowroomSusp = document.getElementById('btn-showroom-susp');
+const showroomSuspBar = document.getElementById('showroom-susp-bar');
+const btnShowroomSuspPlay = document.getElementById('btn-showroom-susp-play');
+const slShowroomTravel = document.getElementById('sl-showroom-travel');
+const valShowroomTravel = document.getElementById('val-showroom-travel');
+const slShowroomSpeed = document.getElementById('sl-showroom-speed');
+const valShowroomSpeed = document.getElementById('val-showroom-speed');
+if (btnShowroomSusp) btnShowroomSusp.addEventListener('click', () => {
+  const on = btnShowroomSusp.classList.toggle('active');
+  if (showroomSuspBar) showroomSuspBar.classList.toggle('hidden', !on);
+  if (btnShowroomSuspPlay) {
+    btnShowroomSuspPlay.textContent = '⏸';
+    btnShowroomSuspPlay.classList.add('active');
+  }
+  const spd = slShowroomSpeed ? Number(slShowroomSpeed.value) / 100 : 0.5;
+  if (typeof Bike3DPreview !== 'undefined' && Bike3DPreview.setShowroomSuspension) {
+    Bike3DPreview._showroom.onSuspUpdate = (t01) => {
+      const pct = Math.round(t01 * 100);
+      if (slShowroomTravel) slShowroomTravel.value = String(pct);
+      if (valShowroomTravel) valShowroomTravel.textContent = `${pct}%`;
+    };
+    Bike3DPreview.setShowroomSuspension(on, spd);
+  }
+});
+if (btnShowroomSuspPlay) btnShowroomSuspPlay.addEventListener('click', () => {
+  const playing = btnShowroomSuspPlay.classList.toggle('active');
+  btnShowroomSuspPlay.textContent = playing ? '⏸' : '▶';
+  if (typeof Bike3DPreview !== 'undefined' && Bike3DPreview.setShowroomSuspPlaying) {
+    Bike3DPreview.setShowroomSuspPlaying(playing);
+  }
+});
+if (slShowroomTravel) slShowroomTravel.addEventListener('input', (e) => {
+  const pct = Number(e.target.value);
+  if (valShowroomTravel) valShowroomTravel.textContent = `${pct}%`;
+  if (btnShowroomSuspPlay) {
+    btnShowroomSuspPlay.textContent = '▶';
+    btnShowroomSuspPlay.classList.remove('active');
+  }
+  if (typeof Bike3DPreview !== 'undefined' && Bike3DPreview.setShowroomSuspTravel) {
+    Bike3DPreview.setShowroomSuspTravel(pct / 100);
+  }
+});
+if (slShowroomSpeed) slShowroomSpeed.addEventListener('input', (e) => {
+  const spd = Number(e.target.value) / 100;
+  if (valShowroomSpeed) valShowroomSpeed.textContent = `${spd.toFixed(2).replace(/0$/, '')}×`;
+  if (typeof Bike3DPreview !== 'undefined' && Bike3DPreview.setShowroomSuspSpeed) {
+    Bike3DPreview.setShowroomSuspSpeed(spd);
+  }
+});
+const btnShowroomCranks = document.getElementById('btn-showroom-cranks');
+if (btnShowroomCranks) btnShowroomCranks.addEventListener('click', () => {
+  const hidden = btnShowroomCranks.classList.toggle('active');
+  btnShowroomCranks.textContent = hidden ? '⚙ Show Cranks' : '⚙ Hide Cranks';
+  if (typeof Bike3DPreview !== 'undefined' && Bike3DPreview.setShowroomHideCranks) {
+    Bike3DPreview.setShowroomHideCranks(hidden);
+  }
+});
 const btnShowroomToggleFilter = document.getElementById('btn-showroom-toggle-filter');
 const showroomFilterPanel = document.getElementById('showroom-filter-panel');
 if (btnShowroomToggleFilter && showroomFilterPanel) {
