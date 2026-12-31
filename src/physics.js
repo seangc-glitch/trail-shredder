@@ -169,9 +169,16 @@ function createBike(startX = 120) {
     forkSnapData: null,
     forkSnapped: false,
     detachedFront: null,
-    // Qlife CityOne 2.0: 5% chance of lithium battery thermal-runaway explosion!
-    batteryWillExplode: isCityOne && (Math.random() < 0.05),
-    batteryFuseTimer: 2.2 + Math.random() * 5.8,
+    // RockShox 35 Gold RL permanent damper cavitation (accumulates on hard hits, persists until Reset!)
+    forkId: forkSpec ? forkSpec.id : null,
+    forkCavitated: false,
+    forkCavitationDmg: 0,
+    forkCavHitCooldown: 0,
+    forkCavSquishCooldown: 0,
+    prevFrontCompCav: initSagF,
+    // Qlife CityOne 2.0: 5% chance of battery explosion every time you press throttle/pedal!
+    isCityOneBike: isCityOne,
+    wasPedaling: false,
     batteryExploded: false,
     loop: { active: false, feat: null, accum: 0, lastAngle: 0, completedIds: new Set() },
     rider: {
@@ -359,6 +366,8 @@ function solveSuspensionStrut(b, w, dt) {
   }
 
   // Asymmetric velocity-sensitive damping + Hydraulic Bottom-Out (HBO) above 78% travel
+  // Cavitated RockShox 35 Gold RL loses ~42% hydraulic damping due to aerated damper oil!
+  const cavDampMul = (w === b.front && b.forkCavitated) ? 0.58 : 1.0;
   let dampForce = 0;
   if (velAlong < 0) {
     const speed = -velAlong;
@@ -366,11 +375,11 @@ function solveSuspensionStrut(b, w, dt) {
     const hboMul = (!w.isHardtail && w.compressionPct > 0.78)
       ? 1 + ((w.compressionPct - 0.78) / 0.22) * 2.2
       : 1.0;
-    dampForce = digressive * w.cComp * tuning.compMul * hboMul;
+    dampForce = digressive * w.cComp * tuning.compMul * hboMul * cavDampMul;
   } else {
     // Stronger rear rebound control on full-sus stops post-landing spring-back
     const rebMul = (w === b.rear && !w.isHardtail) ? 1.75 : 1.0;
-    dampForce = -velAlong * w.cReb * tuning.rebMul * rebMul;
+    dampForce = -velAlong * w.cReb * tuning.rebMul * rebMul * cavDampMul;
   }
 
   const totalForce = w.isHardtail
@@ -488,12 +497,24 @@ function solveWheelTerrain(b, w, isRear, dt) {
         if (-vn > 230) {
           spawnLandingDust(bestX, bestSurfY, -vn);
         }
-        // Qlife CityOne 2.0: 5% battery explosion risk on heavy landing impacts too!
-        const isCityOneImpact = (tuning.bikeModel === 'cityone' || tuning.bikeModel === 'cityone_legacy');
-        if (isCityOneImpact && -vn > 340 && !b.batteryExploded && !isCrashed && Math.random() < 0.05) {
-          if (typeof explodeBattery === 'function') {
-            explodeBattery(b);
-            return;
+      }
+
+      // RockShox 35 Gold RL permanent damper cavitation after enough hard front impacts (persists until Reset!)
+      if (!isRear && b.forkId === 'rs_35' && !b.forkCavitated && !b.forkSnapped && !isCrashed && (b.forkCavHitCooldown || 0) <= 0) {
+        const hardFrontHit = (wasAir && -vn > 235) || (w.compressionPct > 0.84 && -vn > 155);
+        if (hardFrontHit) {
+          const hitDmg = Math.max(0.24, Math.min(0.55, (-vn - 150) / 300));
+          b.forkCavitationDmg = (b.forkCavitationDmg || 0) + hitDmg;
+          b.forkCavHitCooldown = 0.35;
+          if (b.forkCavitationDmg >= 1.0) {
+            b.forkCavitated = true;
+            b.forkCavSquishCooldown = 0.22;
+            if (typeof SoundEngine !== 'undefined' && SoundEngine.playForkCavitationSquish) {
+              SoundEngine.playForkCavitationSquish(1.0);
+            }
+            if (typeof showTrickToast === 'function') {
+              showTrickToast('💧 ROCKSHOX 35 DAMPER CAVITATED!', 'bad');
+            }
           }
         }
       }
@@ -1062,21 +1083,33 @@ function stepPhysics(b, dt) {
     }
   }
 
-  // Qlife CityOne 2.0: 5% random battery explosion countdown while under electric motor load!
-  if (b.batteryWillExplode && !b.batteryExploded && !isCrashed) {
-    const spdNow = Math.hypot(b.cvx, b.cvy);
-    if (keys.up || spdNow > 95) {
-      b.batteryFuseTimer -= dt * (keys.up ? 1.35 : 0.75);
-      if (b.batteryFuseTimer < 0.75 && Math.random() < 0.35) {
-        const batW = localToWorld(b, 8, -4);
-        spawnSparks(batW.x, batW.y, 2);
-      }
-      if (b.batteryFuseTimer <= 0 && typeof explodeBattery === 'function') {
+  // Qlife CityOne 2.0: 5% chance of battery explosion EVERY TIME you press throttle/pedal!
+  if (b.isCityOneBike && !b.batteryExploded && !isCrashed) {
+    if (keys.up && !b.wasPedaling) {
+      if (Math.random() < 0.05 && typeof explodeBattery === 'function') {
+        b.wasPedaling = true;
         explodeBattery(b);
         return;
       }
     }
   }
+  b.wasPedaling = !!keys.up;
+
+  // RockShox 35 Gold RL cavitated damper: wet squish/slurp sound every time the fork compresses!
+  if (b.forkCavHitCooldown > 0) b.forkCavHitCooldown = Math.max(0, b.forkCavHitCooldown - dt);
+  if (b.forkCavSquishCooldown > 0) b.forkCavSquishCooldown = Math.max(0, b.forkCavSquishCooldown - dt);
+  const curFrontCompCav = b.front ? (b.front.compressionPct || 0) : 0;
+  if (b.forkCavitated && !b.forkSnapped && !isCrashed && dt > 0) {
+    const compRateCav = (curFrontCompCav - (b.prevFrontCompCav || 0)) / dt;
+    if (compRateCav > 0.42 && curFrontCompCav > 0.16 && b.forkCavSquishCooldown <= 0) {
+      const squishInt = Math.max(0.35, Math.min(1.0, 0.30 + compRateCav * 0.24));
+      if (typeof SoundEngine !== 'undefined' && SoundEngine.playForkCavitationSquish) {
+        SoundEngine.playForkCavitationSquish(squishInt);
+      }
+      b.forkCavSquishCooldown = 0.16;
+    }
+  }
+  b.prevFrontCompCav = curFrontCompCav;
 
   // Air tricks, landing rating (medium-to-big air only) & manual tracking
   const airborneNow = !b.front.grounded && !b.rear.grounded;

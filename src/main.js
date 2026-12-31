@@ -1569,10 +1569,28 @@ function updateHUD(simDt = 0.016) {
   if (_hudCache.bfH !== bfH) { _hudCache.bfH = bfH; el.barFront.style.height = bfH; }
   if (_hudCache.brH !== brH) { _hudCache.brH = brH; el.barRear.style.height = brH; }
 
-  const mfTxt = bike.front.bottomOutFlash > 0 ? 'BOTTOM!' : `${fMm}mm`;
-  const mfCol = bike.front.bottomOutFlash > 0 ? '#f87171' : '#f1f5f9';
+  const mfTxt = bike.front.bottomOutFlash > 0
+    ? 'BOTTOM!'
+    : (bike.forkCavitated ? `💧${fMm}mm` : `${fMm}mm`);
+  const mfCol = bike.front.bottomOutFlash > 0
+    ? '#f87171'
+    : (bike.forkCavitated ? '#fb923c' : '#f1f5f9');
   if (_hudCache.mfTxt !== mfTxt) { _hudCache.mfTxt = mfTxt; el.mmFront.textContent = mfTxt; }
   if (_hudCache.mfCol !== mfCol) { _hudCache.mfCol = mfCol; el.mmFront.style.color = mfCol; }
+  const cavFlag = !!bike.forkCavitated;
+  if (_hudCache.cavFlag !== cavFlag) {
+    _hudCache.cavFlag = cavFlag;
+    const lf = document.getElementById('label-front');
+    if (lf) {
+      if (cavFlag) {
+        lf.textContent = 'RS 35 💧CAV';
+        lf.style.color = '#fb923c';
+      } else {
+        lf.style.color = '';
+        updateBikeLabels();
+      }
+    }
+  }
 
   const mrTxt = bike.rearTravelMm <= 0 ? 'RIGID' : (bike.rear.bottomOutFlash > 0 ? 'BOTTOM!' : `${rMm}mm`);
   const mrCol = (bike.rearTravelMm > 0 && bike.rear.bottomOutFlash > 0) ? '#f87171' : '#f1f5f9';

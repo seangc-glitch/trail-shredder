@@ -1095,6 +1095,62 @@ const SoundEngine = {
     } catch (e) {}
   },
 
+  // Wet aerated-oil "squish / slurp" sound when a cavitated RockShox 35 Gold RL damper compresses!
+  playForkCavitationSquish(intensity = 0.8) {
+    if (!this.initialized || !this.enabled || !this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const p = Math.max(0.28, Math.min(1.0, intensity));
+      const s = (typeof timeScale === 'number') ? Math.max(0.4, timeScale) : 1.0;
+      const pitchMul = 0.62 + 0.38 * s;
+      const durMul = 1 / Math.sqrt(s);
+      const dur = (0.125 + p * 0.045) * durMul;
+
+      // 1. Resonant swept hydraulic fluid "SHLURP / SQUISH" bandpass noise
+      if (this.noiseBuffer) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.Q.value = 5.4;
+        const f0 = (420 + Math.random() * 90) * pitchMul;
+        const fPeak = (1520 + p * 540 + Math.random() * 140) * pitchMul;
+        filt.frequency.setValueAtTime(f0, now);
+        filt.frequency.exponentialRampToValueAtTime(fPeak, now + dur * 0.52);
+        filt.frequency.exponentialRampToValueAtTime(f0 * 1.25, now + dur);
+
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.26 * p, now + dur * 0.22);
+        g.gain.exponentialRampToValueAtTime(0.0006, now + dur);
+
+        src.connect(filt);
+        filt.connect(g);
+        g.connect(this.masterGain);
+        src.start(now, Math.random() * 1.3, dur + 0.02);
+      }
+
+      // 2. Aerated oil micro-bubble "bloop-slurp" chirps inside the Motion Control damper
+      const bubbles = p > 0.65 ? 3 : 2;
+      for (let i = 0; i < bubbles; i++) {
+        const t0 = now + i * (0.026 * durMul) + Math.random() * 0.008;
+        const bOsc = this.ctx.createOscillator();
+        const bG = this.ctx.createGain();
+        bOsc.type = 'sine';
+        const bf0 = (460 + i * 160 + Math.random() * 110) * pitchMul;
+        bOsc.frequency.setValueAtTime(bf0, t0);
+        bOsc.frequency.exponentialRampToValueAtTime(bf0 * 2.05, t0 + 0.032 * durMul);
+        bG.gain.setValueAtTime(0.0001, t0);
+        bG.gain.linearRampToValueAtTime(0.075 * p, t0 + 0.007 * durMul);
+        bG.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.036 * durMul);
+        bOsc.connect(bG);
+        bG.connect(this.masterGain);
+        bOsc.start(t0);
+        bOsc.stop(t0 + 0.042 * durMul);
+      }
+    } catch (e) {}
+  },
+
   // Crisp metallic stanchion stress bend/creak right before a fork snaps (~85ms)!
   playForkFlexCreak() {
     this.init();
