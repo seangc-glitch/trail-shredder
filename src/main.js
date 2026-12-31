@@ -21,12 +21,13 @@ const CAMERA_MODES = [
   { id: 'side',    btn: '🎥 Side',         toast: '🎥 SIDE CAMERA' },
   { id: 'closeup', btn: '🔍 Close-Up',     toast: '🔍 BIKE CLOSE-UP CAM' },
   { id: 'fork',    btn: '🔧 Fork Cam',     toast: '🔧 DOWNTUBE FORK CAM' },
-  { id: 'behind',  btn: '🚵 Behind',       toast: '🚵 BEHIND CHASE CAM — W/S Pitch • Hold A/D Whip!' },
-  { id: 'fpv',     btn: '🪖 First Person', toast: '🪖 FIRST PERSON — W/S Pitch • Hold A/D Whip!' }
+  { id: 'chase',   btn: '🚵 Chase',        toast: '🚵 CHASE CAM — High-Air W/S Pitch • Hold A/D Whip!' },
+  { id: 'fpv',     btn: '🪖 First Person', toast: '🪖 FIRST PERSON — High-Air W/S Pitch • Hold A/D Whip!' }
 ];
 
 function setCameraMode(modeId, announce = false) {
-  const found = CAMERA_MODES.find((m) => m.id === modeId) || CAMERA_MODES[0];
+  const normId = (modeId === 'behind') ? 'chase' : modeId;
+  const found = CAMERA_MODES.find((m) => m.id === normId) || CAMERA_MODES[0];
   tuning.cameraMode = found.id;
   if (btnCamHud) {
     btnCamHud.textContent = found.btn;
@@ -352,6 +353,7 @@ function handleKey(code, pressed) {
   else if (pressed && code === 'KeyU' && menusHidden() && bike) triggerAirTrick(bike, 'tailwhip');
   else if (pressed && code === 'KeyI' && menusHidden() && bike) triggerAirTrick(bike, 'cancan');
   else if (pressed && code === 'KeyO' && menusHidden() && bike) triggerAirTrick(bike, 'seatgrab');
+  else if (pressed && code === 'KeyH' && menusHidden() && bike) triggerAirTrick(bike, 'whip');
   else if (pressed && code === 'KeyR' && menusHidden()) {
     resetGame(120);
   }

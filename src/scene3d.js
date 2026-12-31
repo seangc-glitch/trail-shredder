@@ -713,7 +713,8 @@ const Scene3DAdapter = {
     // Snap in 4-step chunks (~1.12m) so terrain only rebuilds once every ~10 frames instead of every single frame!
     const snapChunk = stepPx * 4;
     const snapStart = Math.floor(startX / snapChunk) * snapChunk;
-    const tKey = `${snapStart}:${tuning.difficulty}:${typeof runSeed === 'number' ? runSeed : 0}:${tuning.timeOfDay}`;
+    const isChaseCam = (typeof tuning !== 'undefined' && (tuning.cameraMode === 'chase' || tuning.cameraMode === 'behind' || tuning.cameraMode === 'fpv'));
+    const tKey = `${snapStart}:${tuning.difficulty}:${typeof runSeed === 'number' ? runSeed : 0}:${tuning.timeOfDay}:${isChaseCam ? 1 : 0}`;
     if (this._lastTerrainKey === tKey) return;
     this._lastTerrainKey = tKey;
 
@@ -751,9 +752,9 @@ const Scene3DAdapter = {
           r === 1 ? (yHill + 0.65 + undulB * 0.4) :
           r === 2 ? (yVerge + 0.06) :
           r === 3 || r === 4 ? ySurf :
-          r === 5 ? (yVerge - 0.14) :
-          r === 6 ? (yHill - 1.35 + undulF) :
-          (yHill - 5.20);
+          r === 5 ? (isChaseCam ? (yVerge + 0.06) : (yVerge - 0.14)) :
+          r === 6 ? (isChaseCam ? (yHill + 0.48 + undulF) : (yHill - 1.35 + undulF)) :
+          (isChaseCam ? (yHill + 1.95 + undulF) : (yHill - 5.20));
         pos[idx + 2] = zRows[r];
         uv[vIdx * 2] = uvX;
         uv[vIdx * 2 + 1] = r * 0.45;
@@ -952,9 +953,9 @@ const Scene3DAdapter = {
     };
   },
 
-  _addPine3D(batch, xM, yGroundM, zM, hM, cwM, isFg = false) {
+  _addPine3D(batch, xM, yGroundM, zM, hM, cwM, isFg = false, forceNoShadow = false) {
     const sg = this._sharedGeo;
-    const cast = !isFg && zM > -8.0; // Only near-trail trees cast shadows -> cuts shadow pass by 75%!
+    const cast = !forceNoShadow && !isFg && zM > -8.0 && zM < 2.0; // Only near-trail left trees cast shadows -> keeps 60 FPS!
     batch.push(cast ? 'trC' : 'trN', sg.trunk, this._matCache.trunk, cast, false,
       xM, yGroundM + hM * 0.45, zM, 0, 0, 0, 0.21, hM * 0.90, 0.21);
     batch.push('trFlare', sg.trunk, this._matCache.trunk, false, false,
@@ -1254,6 +1255,84 @@ const Scene3DAdapter = {
     }
 
     batch.flushInto(grp);
+
+    // RIGHT-SIDE (+Z) PNW FOREST SCENERY FOR BEHIND CHASE & FIRST PERSON VIEWS!
+    // Automatically hidden in Side / Close-Up / Fork Cam so it NEVER blocks the side camera!
+    const rightGrp = new THREE.Group();
+    const rBatch = this._createBatcher();
+    const rightYAt = (wx, rz) => {
+      const baseH = -getDirtHeight(wx) * S;
+      const slopeLift = rz > 1.95 ? ((rz - 1.95) * 0.095) : 0;
+      return baseH + slopeLift;
+    };
+    // Near & midground right-side Douglas fir pines (+Z = +3.1 to +10.2, lush solid multi-tone foliage!)
+    for (let tx = base + 110; tx < base + secLen; tx += 220) {
+      const hash = Math.cos(tx * 0.037 + secIdx * 2.1);
+      const rz = 3.1 + Math.abs(Math.sin(tx * 0.019 + secIdx)) * 6.8;
+      const h = 5.2 + Math.abs(Math.cos(tx * 0.015)) * 4.2;
+      const cw = 2.0 + Math.abs(Math.sin(tx * 0.029)) * 1.1;
+      this._addPine3D(rBatch, (tx + hash * 45) * S, rightYAt(tx, rz), rz, h, cw, false, true);
+    }
+    // Outer right-side ridge pines (+Z = +11.2 to +16.5)
+    for (let tx = base + 90; tx < base + secLen; tx += 360) {
+      const rz = 11.2 + Math.abs(Math.cos(tx * 0.017 + secIdx)) * 5.2;
+      const h = 6.4 + Math.abs(Math.sin(tx * 0.021)) * 3.4;
+      this._addPine3D(rBatch, tx * S, rightYAt(tx, rz), rz, h, 2.6, false, true);
+    }
+    // Right-side trailside split-rail cedar safety fencing along +Z = +1.80
+    for (let fx = base + 560; fx < base + secLen - 360; fx += 980) {
+      const fz = 1.80;
+      const posts = 4;
+      const spacing = 1.65;
+      for (let pi = 0; pi < posts; pi++) {
+        const wx = fx + pi * (spacing / S);
+        const py = -getDirtHeight(wx) * S + 0.02;
+        rBatch.push('rfPost', sg.cyl6, this._matCache.woodDark, false, false,
+          wx * S, py + 0.36, fz, 0, 0, 0, 0.114, 0.78, 0.114);
+        if (pi < posts - 1) {
+          const wxN = fx + (pi + 1) * (spacing / S);
+          const pyN = -getDirtHeight(wxN) * S + 0.02;
+          const dx = (wxN - wx) * S, dy = pyN - py;
+          const rLen = Math.hypot(dx, dy) + 0.08;
+          const rAng = Math.atan2(dy, dx) + Math.PI * 0.5;
+          rBatch.push('rfRail', sg.cyl6, this._matCache.wood, false, false,
+            (wx + wxN) * 0.5 * S, (py + pyN) * 0.5 + 0.34, fz - 0.03, 0, 0, rAng, 0.068, rLen, 0.068);
+          rBatch.push('rfRail', sg.cyl6, this._matCache.wood, false, false,
+            (wx + wxN) * 0.5 * S, (py + pyN) * 0.5 + 0.62, fz - 0.03, 0, 0, rAng, 0.068, rLen, 0.068);
+        }
+      }
+    }
+    // Right-side mossy boulders, bushes, stumps & fallen logs
+    for (let bx = base + 190; bx < base + secLen; bx += 340) {
+      const bz = 2.4 + Math.abs(Math.sin(bx * 0.023 + secIdx)) * 3.8;
+      const by = rightYAt(bx, bz);
+      const br = 0.25 + Math.abs(Math.cos(bx * 0.039)) * 0.30;
+      const isA = Math.round(bx) % 2 === 0;
+      rBatch.push(isA ? 'rRockA' : 'rRockB', sg.dodeca, isA ? this._matCache.rockA : this._matCache.rockB, false, true,
+        bx * S, by + br * 0.20, bz, Math.sin(bx) * 0.25, bx * 0.02, Math.cos(bx) * 0.2, br * 1.35, br * 0.68, br * 1.05);
+      if (Math.round(bx) % 3 === 0) {
+        for (let bi = 0; bi < 3; bi++) {
+          const rLobe = br * (0.92 - bi * 0.14);
+          rBatch.push(bi % 2 === 0 ? 'rBushD' : 'rBushM', sg.dodeca, bi % 2 === 0 ? this._matCache.pineDark : this._matCache.pineMid, false, false,
+            bx * S + br * 1.5 + (bi - 1) * br * 0.8, by + br * 0.26 + (bi === 1 ? br * 0.24 : 0), bz + 0.35 + (bi - 1) * 0.12,
+            0, 0, 0, rLobe * 1.25, rLobe * 0.72, rLobe * 1.05);
+        }
+      }
+    }
+    for (let sx = base + 340; sx < base + secLen; sx += 720) {
+      const sz = 2.7 + Math.abs(Math.sin(sx * 0.029)) * 3.0;
+      const sy = rightYAt(sx, sz);
+      const sr = 0.22 + Math.abs(Math.cos(sx * 0.031)) * 0.14;
+      const sh = 0.38 + Math.abs(Math.sin(sx * 0.021)) * 0.24;
+      rBatch.push('rStump', sg.cyl8, this._matCache.trunk, false, true, sx * S, sy + sh * 0.45, sz, 0, 0, 0, sr * 2.0, sh, sr * 2.0);
+      rBatch.push('rStumpT', sg.cyl8, this._matCache.stumpTop, false, false, sx * S, sy + sh * 0.90, sz, 0, 0, 0, sr * 1.68, 0.02, sr * 1.68);
+    }
+    rBatch.flushInto(rightGrp);
+    const curMode = (typeof tuning !== 'undefined' && tuning.cameraMode) ? tuning.cameraMode : 'side';
+    rightGrp.visible = (curMode === 'chase' || curMode === 'behind' || curMode === 'fpv');
+    grp.userData.rightGrp = rightGrp;
+    grp.add(rightGrp);
+
     return grp;
   },
 
@@ -1421,8 +1500,8 @@ const Scene3DAdapter = {
     const visH = viewH / Math.max(0.25, cam.zoom || 1);
     const visW = viewW / Math.max(0.25, cam.zoom || 1);
 
-    // Extend forward terrain & forest sections further ahead in Fork Cam, Behind Chase & First Person views!
-    const aheadExtra = (camMode === 'fpv' || camMode === 'behind' || camMode === 'fork') ? 6800 : 4600;
+    // Extend forward terrain & forest sections further ahead in Fork Cam, Chase & First Person views!
+    const aheadExtra = (camMode === 'fpv' || camMode === 'chase' || camMode === 'behind' || camMode === 'fork') ? 6800 : 4600;
     const baseMinX = b ? Math.min(cam.x - 1900, b.cx - 1600) : (cam.x - 1900);
     const baseMaxX = b ? Math.max(cam.x + visW + aheadExtra, b.cx + aheadExtra + 1600) : (cam.x + visW + aheadExtra);
     this._updateTerrainRibbon(baseMinX, baseMaxX);
@@ -1437,11 +1516,14 @@ const Scene3DAdapter = {
         this.worldGroup.add(grp);
       }
     }
+    const showRightScenery = (camMode === 'chase' || camMode === 'behind' || camMode === 'fpv');
     this.sectionCache.forEach((grp, s) => {
       if (s < firstSec - 1 || s > lastSec + 1) {
         this._disposeSection(grp);
         this.worldGroup.remove(grp);
         this.sectionCache.delete(s);
+      } else if (grp.userData && grp.userData.rightGrp) {
+        grp.userData.rightGrp.visible = showRightScenery;
       }
     });
 
@@ -1536,18 +1618,27 @@ const Scene3DAdapter = {
         this.camera.up.set(ux / uLen, uy / uLen, 0);
         this.camera.position.copy(pCam);
         this.camera.lookAt(pLook);
-      } else if (camMode === 'behind') {
-        // 3rd-Person Behind Chase Cam: rides behind & above the rider looking straight down the 3D trail (same W/S pitch + A/D whip controls!)
-        wantFov = 68;
+      } else if (camMode === 'chase' || camMode === 'behind') {
+        // 3rd-Person Chase Cam: pulled back comfortably & smoothly zooms out with speed (High-Air W/S pitch + A/D whip!)
         wantNear = 0.08;
         const bx = b.cx * this.S;
         const by = -b.cy * this.S;
+        const spd = Math.hypot(b.cvx || 0, b.cvy || 0);
+        const targetZoom = Math.max(0, Math.min(1, (spd - 160) / 880));
+        if (this._chaseZoom === undefined) this._chaseZoom = targetZoom;
+        else this._chaseZoom += (targetZoom - this._chaseZoom) * 0.08;
+
+        const distBack = 3.45 + this._chaseZoom * 1.85;
+        const camHeight = 1.56 + this._chaseZoom * 0.44;
+        const lookAhead = 5.20 + this._chaseZoom * 1.80;
+        wantFov = 68 + this._chaseZoom * 11;
+
         if (this._bhY === undefined || Math.abs(this._bhY - by) > 6) {
           this._bhY = by;
         } else {
           this._bhY += (by - this._bhY) * 0.28;
         }
-        const pCam = this._vA.set(bx - 2.45, this._bhY + 1.28, 0.0);
+        const pCam = this._vA.set(bx - distBack, this._bhY + camHeight, 0.0);
         let lookY = this._bhY + 0.22;
         if (typeof getTerrainHeight === 'function') {
           const aheadGroundY = -getTerrainHeight(b.cx + 520) * this.S;
@@ -1558,13 +1649,17 @@ const Scene3DAdapter = {
         } else {
           this._bhLookY += (lookY - this._bhLookY) * 0.24;
         }
-        const pLook = this._vB.set(bx + 4.80, this._bhLookY, 0.0);
-        const whipTilt = -(b.whipAngle || 0) * 0.09;
+        const pLook = this._vB.set(bx + lookAhead, this._bhLookY, 0.0);
+        const trickWhip = (b.trick && b.trick.active === 'whip')
+          ? (b.trick.whipDir || 1) * Math.sin(Math.max(0, Math.min(1, b.trick.t)) * Math.PI) * 1.18
+          : 0;
+        const effWhip = Math.max(-1.34, Math.min(1.34, (b.whipAngle || 0) + trickWhip));
+        const whipTilt = -effWhip * 0.09;
         this.camera.up.set(0, Math.cos(whipTilt), Math.sin(whipTilt));
         this.camera.position.copy(pCam);
         this.camera.lookAt(pLook);
       } else if (camMode === 'fpv') {
-        // Experimental First Person (Helmet POV): head stays aimed down the 3D trail while bike pitches (W/S) & whips sideways (A/D) beneath you!
+        // First Person (Helmet POV): continuous bike-pitched up vector for gimbal-free 360° flips!
         wantFov = 78;
         wantNear = 0.04;
         if (ragdollObj && ragdollObj.nodes && ragdollObj.nodes[0]) {
@@ -1582,25 +1677,31 @@ const Scene3DAdapter = {
             by + (barX - 0.48) * sinA + (barY + 0.36) * cosA,
             0
           );
-          const pLook = this._vB.set(
-            bx + (barX + 2.80) * cosA - (barY - 0.78) * sinA,
-            by + (barX + 2.80) * sinA + (barY - 0.78) * cosA,
-            0
-          );
+          const pureLookX = bx + (barX + 2.80) * cosA - (barY - 0.78) * sinA;
+          const pureLookY = by + (barX + 2.80) * sinA + (barY - 0.78) * cosA;
+          const pLook = this._vB.set(pureLookX, pureLookY, 0);
 
+          // Blend gently toward terrain look-ahead ONLY when upright; during steep pitch/flips rotate rigidly with the helmet!
+          const upright = Math.max(0, Math.min(1, (cosA - 0.55) / 0.35));
+          let uprightLookY = pureLookY;
           if (typeof getTerrainHeight === 'function') {
             const aheadGroundY = -getTerrainHeight(b.cx + 480) * this.S;
-            pLook.y = pLook.y * 0.68 + (aheadGroundY + 0.42) * 0.32;
+            uprightLookY = pureLookY * 0.70 + (aheadGroundY + 0.42) * 0.30;
           }
-          if (this._fpvLookY === undefined || Math.abs(this._fpvLookY - pLook.y) > 4) {
-            this._fpvLookY = pLook.y;
+          if (this._fpvLookY === undefined || Math.abs(this._fpvLookY - uprightLookY) > 4 || upright < 0.05) {
+            this._fpvLookY = uprightLookY;
           } else {
-            this._fpvLookY += (pLook.y - this._fpvLookY) * 0.32;
+            this._fpvLookY += (uprightLookY - this._fpvLookY) * 0.32;
           }
-          pLook.y = this._fpvLookY;
+          pLook.y = pureLookY * (1 - upright) + this._fpvLookY * upright;
 
-          const whipTilt = -(b.whipAngle || 0) * 0.14;
-          this.camera.up.set(0, Math.cos(whipTilt), Math.sin(whipTilt));
+          const trickWhip = (b.trick && b.trick.active === 'whip')
+            ? (b.trick.whipDir || 1) * Math.sin(Math.max(0, Math.min(1, b.trick.t)) * Math.PI) * 1.18
+            : 0;
+          const effWhip = Math.max(-1.34, Math.min(1.34, (b.whipAngle || 0) + trickWhip));
+          const whipTilt = -effWhip * 0.14;
+          const cosW = Math.cos(whipTilt), sinW = Math.sin(whipTilt);
+          this.camera.up.set(-sinA * cosW, cosA * cosW, sinW);
           this.camera.position.copy(pEye);
           this.camera.lookAt(pLook);
         }

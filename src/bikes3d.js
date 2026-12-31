@@ -4562,27 +4562,173 @@ const Bike3DBuilder = {
     }
   },
 
+  _placeWheelWithAxisSpin(wheelObj, wheelX, wheelY, spinZ, pivotX, pivotY, axisX, axisY, angle) {
+    if (!wheelObj) return;
+    if (!this._zAxis) {
+      this._zAxis = new THREE.Vector3(0, 0, 1);
+      this._axVec = new THREE.Vector3();
+      this._axQuat = new THREE.Quaternion();
+      this._rollQuat = new THREE.Quaternion();
+      this._axPos = new THREE.Vector3();
+    }
+    this._rollQuat.setFromAxisAngle(this._zAxis, spinZ);
+    if (Math.abs(angle) < 1e-5) {
+      wheelObj.position.set(wheelX, wheelY, 0);
+      wheelObj.quaternion.copy(this._rollQuat);
+      return;
+    }
+    this._axQuat.setFromAxisAngle(this._axVec.set(axisX, axisY, 0), angle);
+    this._axPos.set(wheelX - pivotX, wheelY - pivotY, 0).applyQuaternion(this._axQuat);
+    wheelObj.position.set(pivotX + this._axPos.x, pivotY + this._axPos.y, this._axPos.z);
+    wheelObj.quaternion.copy(this._axQuat).multiply(this._rollQuat);
+  },
+
+  _rotateObjectAroundAxis(obj, restPos, restQuat, pivotX, pivotY, axisX, axisY, angle) {
+    if (!obj) return;
+    if (!this._axVec) {
+      this._zAxis = new THREE.Vector3(0, 0, 1);
+      this._axVec = new THREE.Vector3();
+      this._axQuat = new THREE.Quaternion();
+      this._rollQuat = new THREE.Quaternion();
+      this._axPos = new THREE.Vector3();
+    }
+    if (Math.abs(angle) < 1e-5) {
+      obj.position.copy(restPos);
+      obj.quaternion.copy(restQuat);
+      return;
+    }
+    this._axQuat.setFromAxisAngle(this._axVec.set(axisX, axisY, 0), angle);
+    this._axPos.set(restPos.x - pivotX, restPos.y - pivotY, restPos.z).applyQuaternion(this._axQuat);
+    obj.position.set(pivotX + this._axPos.x, pivotY + this._axPos.y, this._axPos.z);
+    obj.quaternion.copy(this._axQuat).multiply(restQuat);
+  },
+
+  _applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, rwX, rwY, b) {
+    const aL = Math.hypot(uxF, uyF) || 1;
+    const uX = -uxF / aL, uY = -uyF / aL;
+
+    if (!g._chassisRestPos) {
+      g._chassisRestPos = new THREE.Vector3(g.offX, g.offY, 0);
+      g._chassisRestQuat = new THREE.Quaternion();
+    }
+    if (g.glbSteering && !g._steerRestPos) {
+      g._steerRestPos = g.glbSteering.position.clone();
+      g._steerRestQuat = g.glbSteering.quaternion.clone();
+    }
+    if (g.swapFork && g.swapFork.group && !g._swapForkRestPos) {
+      g._swapForkRestPos = new THREE.Vector3(0, 0, 0);
+      g._swapForkRestQuat = new THREE.Quaternion();
+    }
+    if (g.swapShock && g.swapShock.group && !g._swapShockRestPos) {
+      g._swapShockRestPos = new THREE.Vector3(0, 0, 0);
+      g._swapShockRestQuat = new THREE.Quaternion();
+    }
+
+    // Tailwhip rotates chassis, rear wheel & swapped shock cleanly 360° around the headtube/steerer axis
+    this._rotateObjectAroundAxis(g.glbChassis, g._chassisRestPos, g._chassisRestQuat, cX, cY, uX, uY, tailwhipAng);
+    if (g.glbRearWheel && rwX !== null && rwY !== null) {
+      this._placeWheelWithAxisSpin(g.glbRearWheel, rwX, rwY, -b.rear.spin, cX, cY, uX, uY, tailwhipAng);
+    }
+    if (g.isCustomShock && g.swapShock && g.swapShock.group) {
+      this._rotateObjectAroundAxis(g.swapShock.group, g._swapShockRestPos, g._swapShockRestQuat, cX, cY, uX, uY, tailwhipAng);
+    }
+
+    // Steering/barspin/whip counter-steer rotates bars + fork + front wheel TOGETHER around exact steerer axis
+    // (and counter-rotates tailwhipAng so handlebars, fork & front wheel stay straight during a tailwhip!)
+    if (g.glbSteering) {
+      const htGlbX = (cX - g.offX) / g.sFrame;
+      const htGlbY = (cY - g.offY) / g.sFrame;
+      this._rotateObjectAroundAxis(g.glbSteering, g._steerRestPos, g._steerRestQuat, htGlbX, htGlbY, uX, uY, steerAng - tailwhipAng);
+    }
+    if (g.glbFrontWheel && fwX !== null && fwY !== null && !b.forkSnapped) {
+      this._placeWheelWithAxisSpin(g.glbFrontWheel, fwX, fwY, -b.front.spin, cX, cY, uX, uY, steerAng);
+    }
+    if (g.isCustomFork && g.swapFork && g.swapFork.group) {
+      this._rotateObjectAroundAxis(g.swapFork.group, g._swapForkRestPos, g._swapForkRestQuat, cX, cY, uX, uY, steerAng);
+    }
+  },
+
+  // Unified 3D damage deformation across ALL 9 GLBs + procedural bikes:
+  // 1. Stanchion flex-before-snap (bends lowers, stanchions & front wheel sharply backward toward downtube!)
+  // 2. Hardtail rear wheel "taco" (buckles & folds the 3D rear wheel sideways like a potato chip!)
+  _applyDamageDeformation(rig, b) {
+    if (!rig || !b) return;
+    const g = rig.glbV10 || rig.glbCommencal || rig.glbCoop33 || rig.glbTyee || rig.glbCapra ||
+      rig.glbMetaSx || rig.glbCoop || rig.glbTrickshot || rig.glbCityOne;
+
+    // 1. Stanchion flex-before-snap
+    const flex = (!b.forkSnapped && b.forkFlexAmt) ? Math.max(0, Math.min(1, b.forkFlexAmt)) : 0;
+    const flexRad = -flex * 0.44; // Clockwise = backward bend toward downtube!
+    if (g) {
+      const pivX = g.htBotWX || 0.36;
+      const pivY = g.htBotWY || 0.16;
+      const pivGX = (pivX - g.offX) / g.sFrame;
+      const pivGY = (pivY - g.offY) / g.sFrame;
+      if (flex > 0.002) {
+        const cF = Math.cos(flexRad), sF = Math.sin(flexRad);
+        if (g.glbFrontWheel && g.glbFrontWheel.visible) {
+          const dx = g.glbFrontWheel.position.x - pivX;
+          const dy = g.glbFrontWheel.position.y - pivY;
+          g.glbFrontWheel.position.set(pivX + dx * cF - dy * sF, pivY + dx * sF + dy * cF, 0);
+        }
+        if (g.glbForkLowers && g.glbForkLowers.visible) {
+          const lx = g.glbForkLowers.position.x - pivGX;
+          const ly = g.glbForkLowers.position.y - pivGY;
+          g.glbForkLowers.position.set(pivGX + lx * cF - ly * sF, pivGY + lx * sF + ly * cF, g.glbForkLowers.position.z);
+          g.glbForkLowers.rotation.z = flexRad;
+        }
+        if (g.glbStanchionTel) {
+          g.glbStanchionTel.rotation.z = Math.atan2(g.forkDir.y, g.forkDir.x) + flexRad * 0.72;
+        } else if (g.glbStockForkUpper && g.glbStockForkUpper.visible) {
+          g.glbStockForkUpper.rotation.z = flexRad * 0.42;
+        }
+      } else {
+        if (g.glbForkLowers) g.glbForkLowers.rotation.z = 0;
+        if (g.glbStanchionTel && g.forkDir) g.glbStanchionTel.rotation.z = Math.atan2(g.forkDir.y, g.forkDir.x);
+        else if (g.glbStockForkUpper) g.glbStockForkUpper.rotation.z = 0;
+      }
+    }
+
+    // 2. Hardtail rear wheel "taco" 3D buckle & fold!
+    const rw = (g && g.glbRearWheel) ? g.glbRearWheel : rig.rearWheel;
+    if (rw) {
+      if (b.rearWheelTaco) {
+        const t = Math.max(0.15, Math.min(1.0, b.rearTacoAmt || 1.0));
+        rw.rotation.order = 'XYZ';
+        rw.rotation.set(0.46 * t, 0.62 * t, -b.rear.spin);
+        rw.scale.set(1.0 - 0.24 * t, 1.0 - 0.14 * t, 1.0 + 2.15 * t);
+      } else {
+        rw.rotation.order = 'XYZ';
+        rw.rotation.set(0, 0, -b.rear.spin);
+        rw.scale.set(1, 1, 1);
+      }
+    }
+  },
+
   updateBikeRig(rig, b, wbOpts = null) {
+    this._updateBikeRigCore(rig, b, wbOpts);
+    this._applyDamageDeformation(rig, b);
+  },
+
+  _updateBikeRigCore(rig, b, wbOpts = null) {
     const S = this.S;
     const motoWhip = (b && typeof b.whipAngle === 'number') ? b.whipAngle : 0;
+    const trickWhip = (b && b.trick && b.trick.active === 'whip')
+      ? (b.trick.whipDir || 1) * Math.sin(Math.max(0, Math.min(1, b.trick.t)) * Math.PI) * 1.18
+      : 0;
+    const effWhip = Math.max(-1.34, Math.min(1.34, motoWhip + trickWhip));
     rig.root.position.set(b.cx * S, -b.cy * S, 0);
     rig.root.rotation.order = 'ZYX';
     // Apply bike pitch (-b.ca) plus progressive Moto Whip yaw & laid-out table roll!
-    rig.root.rotation.set(-motoWhip * 0.44, motoWhip, -b.ca);
+    rig.root.rotation.set(-effWhip * 0.44, effWhip, -b.ca);
 
     const crownL = { x: b.front.mountX, y: b.front.mountY };
     const isTailwhip = b.trick && b.trick.active === 'tailwhip';
     const isBarspin = b.trick && b.trick.active === 'barspin';
-    const whipAng = isTailwhip ? Math.sin(b.trick.t * Math.PI) * Math.PI * 1.45 : 0;
+    const tailwhipAng = isTailwhip ? (0.5 - 0.5 * Math.cos(b.trick.t * Math.PI)) * Math.PI * 2 : 0;
     const barAng = isBarspin ? (0.5 - 0.5 * Math.cos(b.trick.t * Math.PI)) * Math.PI * 2 : 0;
-
-    rig.frameGroup.position.set(0, 0, 0);
-    if (isTailwhip) {
-      rig.frameGroup.rotation.y = whipAng;
-      rig.frameGroup.position.set(Math.sin(whipAng) * 0.10, 0, -Math.sin(whipAng) * 0.22);
-    } else {
-      rig.frameGroup.rotation.y = 0;
-    }
+    const whipCounterSteer = Math.max(-0.42, Math.min(0.42, -effWhip * 0.36));
+    const steerAng = isBarspin ? barAng : (isTailwhip ? 0 : whipCounterSteer);
 
     const rearL = worldToLocal(b, b.rear.x, b.rear.y);
     const frontL = worldToLocal(b, b.front.x, b.front.y);
@@ -4659,9 +4805,7 @@ const Bike3DBuilder = {
       const fdx = wX - cX, fdy = wY - cY, fLen = Math.hypot(fdx, fdy) || 0.5;
       const fux = fdx / fLen, fuy = fdy / fLen;
       const rWX = rearL.x * S, rWY = -rearL.y * S;
-
-      g.glbChassis.rotation.y = isTailwhip ? whipAng : 0;
-      if (g.glbSteering) g.glbSteering.rotation.y = barAng;
+      let fwX = null, fwY = null;
 
       // Cockpit visibility & lift (workbench bars removal)
       if (g.glbCockpit) {
@@ -4676,8 +4820,8 @@ const Bike3DBuilder = {
         this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (!snapped) {
-          g.glbFrontWheel.position.set(wX + fux * forkSlideM, wY + fuy * forkSlideM - wheelDropM, 0);
-          g.glbFrontWheel.rotation.z = -b.front.spin;
+          fwX = wX + fux * forkSlideM;
+          fwY = wY + fuy * forkSlideM - wheelDropM;
         }
       } else {
         if (g.glbStockForkUpper) {
@@ -4698,12 +4842,8 @@ const Bike3DBuilder = {
               g.forkLowersRest.z
             );
           }
-          g.glbFrontWheel.position.set(
-            g.restFX + uxF * (dAlong + forkSlideM),
-            g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM,
-            0
-          );
-          g.glbFrontWheel.rotation.z = -b.front.spin;
+          fwX = g.restFX + uxF * (dAlong + forkSlideM);
+          fwY = g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM;
         }
       }
 
@@ -4759,10 +4899,10 @@ const Bike3DBuilder = {
 
       rig._lastShA = { x: g.shockFront.x * g.sFrame + g.offX, y: g.shockFront.y * g.sFrame + g.offY };
       rig._lastShB = { x: shRearLive.x * g.sFrame + g.offX, y: shRearLive.y * g.sFrame + g.offY };
-      g.glbRearWheel.position.set(axG.x * g.sFrame + g.offX, axG.y * g.sFrame + g.offY, 0);
-      g.glbRearWheel.rotation.z = -b.rear.spin;
+      const rwX = axG.x * g.sFrame + g.offX, rwY = axG.y * g.sFrame + g.offY;
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       this._updateGlbDropper(g, b);
+      this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, g.forkDir.x, g.forkDir.y, fwX, fwY, rwX, rwY, b);
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -4786,9 +4926,7 @@ const Bike3DBuilder = {
       const fdx = wX - cX, fdy = wY - cY, fLen = Math.hypot(fdx, fdy) || 0.5;
       const fux = fdx / fLen, fuy = fdy / fLen;
       const rWX = rearL.x * S, rWY = -rearL.y * S;
-
-      g.glbChassis.rotation.y = isTailwhip ? whipAng : 0;
-      if (g.glbSteering) g.glbSteering.rotation.y = barAng;
+      let fwX = null, fwY = null;
 
       if (g.glbCockpit) {
         g.glbCockpit.visible = !hideBars;
@@ -4801,8 +4939,8 @@ const Bike3DBuilder = {
         this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (!snapped) {
-          g.glbFrontWheel.position.set(wX + fux * forkSlideM, wY + fuy * forkSlideM - wheelDropM, 0);
-          g.glbFrontWheel.rotation.z = -b.front.spin;
+          fwX = wX + fux * forkSlideM;
+          fwY = wY + fuy * forkSlideM - wheelDropM;
         }
       } else {
         if (g.glbStockForkUpper) {
@@ -4823,12 +4961,8 @@ const Bike3DBuilder = {
               g.forkLowersRest.z
             );
           }
-          g.glbFrontWheel.position.set(
-            g.restFX + uxF * (dAlong + forkSlideM),
-            g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM,
-            0
-          );
-          g.glbFrontWheel.rotation.z = -b.front.spin;
+          fwX = g.restFX + uxF * (dAlong + forkSlideM);
+          fwY = g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM;
         }
       }
 
@@ -4899,10 +5033,10 @@ const Bike3DBuilder = {
 
       rig._lastShA = { x: shTopLive.x * g.sFrame + g.offX, y: shTopLive.y * g.sFrame + g.offY };
       rig._lastShB = { x: shBotLive.x * g.sFrame + g.offX, y: shBotLive.y * g.sFrame + g.offY };
-      g.glbRearWheel.position.set(axG.x * g.sFrame + g.offX, axG.y * g.sFrame + g.offY, 0);
-      g.glbRearWheel.rotation.z = -b.rear.spin;
+      const rwX = axG.x * g.sFrame + g.offX, rwY = axG.y * g.sFrame + g.offY;
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       this._updateGlbDropper(g, b);
+      this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, g.forkDir.x, g.forkDir.y, fwX, fwY, rwX, rwY, b);
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -4926,9 +5060,7 @@ const Bike3DBuilder = {
       const fdx = wX - cX, fdy = wY - cY, fLen = Math.hypot(fdx, fdy) || 0.5;
       const fux = fdx / fLen, fuy = fdy / fLen;
       const rWX = rearL.x * S, rWY = -rearL.y * S;
-
-      g.glbChassis.rotation.y = isTailwhip ? whipAng : 0;
-      if (g.glbSteering) g.glbSteering.rotation.y = barAng;
+      let fwX = null, fwY = null;
 
       // Strictly coaxial telescoping along exact GLB headtube/fork axis g.forkDir!
       const uxF = g.forkDir.x, uyF = g.forkDir.y;
@@ -4944,8 +5076,8 @@ const Bike3DBuilder = {
         this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (!snapped) {
-          g.glbFrontWheel.position.set(wX + fux * forkSlideM, wY + fuy * forkSlideM - wheelDropM, 0);
-          g.glbFrontWheel.rotation.z = -b.front.spin;
+          fwX = wX + fux * forkSlideM;
+          fwY = wY + fuy * forkSlideM - wheelDropM;
         }
       } else {
         if (g.glbStockForkUpper) {
@@ -4964,12 +5096,8 @@ const Bike3DBuilder = {
               g.forkLowersRest.z
             );
           }
-          g.glbFrontWheel.position.set(
-            g.restFX + uxF * (dAlong + forkSlideM),
-            g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM,
-            0
-          );
-          g.glbFrontWheel.rotation.z = -b.front.spin;
+          fwX = g.restFX + uxF * (dAlong + forkSlideM);
+          fwY = g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM;
         }
       }
 
@@ -5037,10 +5165,10 @@ const Bike3DBuilder = {
 
       rig._lastShA = { x: g.shockFront.x * g.sFrame + g.offX, y: g.shockFront.y * g.sFrame + g.offY };
       rig._lastShB = { x: shRearLive.x * g.sFrame + g.offX, y: shRearLive.y * g.sFrame + g.offY };
-      g.glbRearWheel.position.set(axG.x * g.sFrame + g.offX, axG.y * g.sFrame + g.offY, 0);
-      g.glbRearWheel.rotation.z = -b.rear.spin;
+      const rwX = axG.x * g.sFrame + g.offX, rwY = axG.y * g.sFrame + g.offY;
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       this._updateGlbDropper(g, b);
+      this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, rwX, rwY, b);
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -5065,9 +5193,7 @@ const Bike3DBuilder = {
       const fux = fdx / fLen, fuy = fdy / fLen;
       const uxF = g.forkDir.x, uyF = g.forkDir.y;
       const rWX = rearL.x * S, rWY = -rearL.y * S;
-
-      g.glbChassis.rotation.y = isTailwhip ? whipAng : 0;
-      if (g.glbSteering) g.glbSteering.rotation.y = barAng;
+      let fwX = null, fwY = null;
 
       if (g.glbCockpit) {
         g.glbCockpit.visible = !hideBars;
@@ -5080,8 +5206,8 @@ const Bike3DBuilder = {
         this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (!snapped) {
-          g.glbFrontWheel.position.set(wX + fux * forkSlideM, wY + fuy * forkSlideM - wheelDropM, 0);
-          g.glbFrontWheel.rotation.z = -b.front.spin;
+          fwX = wX + fux * forkSlideM;
+          fwY = wY + fuy * forkSlideM - wheelDropM;
         }
       } else {
         if (g.glbStockForkUpper) {
@@ -5100,12 +5226,8 @@ const Bike3DBuilder = {
               g.forkLowersRest.z
             );
           }
-          g.glbFrontWheel.position.set(
-            g.restFX + uxF * (dAlong + forkSlideM),
-            g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM,
-            0
-          );
-          g.glbFrontWheel.rotation.z = -b.front.spin;
+          fwX = g.restFX + uxF * (dAlong + forkSlideM);
+          fwY = g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM;
         }
       }
 
@@ -5158,10 +5280,10 @@ const Bike3DBuilder = {
 
       rig._lastShA = { x: g.shockFront.x * g.sFrame + g.offX, y: g.shockFront.y * g.sFrame + g.offY };
       rig._lastShB = { x: shRearLive.x * g.sFrame + g.offX, y: shRearLive.y * g.sFrame + g.offY };
-      g.glbRearWheel.position.set(axG.x * g.sFrame + g.offX, axG.y * g.sFrame + g.offY, 0);
-      g.glbRearWheel.rotation.z = -b.rear.spin;
+      const rwX = axG.x * g.sFrame + g.offX, rwY = axG.y * g.sFrame + g.offY;
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       this._updateGlbDropper(g, b);
+      this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, rwX, rwY, b);
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -5185,9 +5307,7 @@ const Bike3DBuilder = {
       const fdx = wX - cX, fdy = wY - cY, fLen = Math.hypot(fdx, fdy) || 0.5;
       const fux = fdx / fLen, fuy = fdy / fLen;
       const uxF = g.forkDir.x, uyF = g.forkDir.y;
-
-      g.glbChassis.rotation.y = isTailwhip ? whipAng : 0;
-      if (g.glbSteering) g.glbSteering.rotation.y = barAng;
+      let fwX = null, fwY = null;
 
       if (g.glbCockpit) {
         g.glbCockpit.visible = !hideBars;
@@ -5200,8 +5320,8 @@ const Bike3DBuilder = {
         this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (!snapped) {
-          g.glbFrontWheel.position.set(wX + fux * forkSlideM, wY + fuy * forkSlideM - wheelDropM, 0);
-          g.glbFrontWheel.rotation.z = -b.front.spin;
+          fwX = wX + fux * forkSlideM;
+          fwY = wY + fuy * forkSlideM - wheelDropM;
         }
       } else {
         if (g.glbStockForkUpper) {
@@ -5220,19 +5340,14 @@ const Bike3DBuilder = {
               g.forkLowersRest.z
             );
           }
-          g.glbFrontWheel.position.set(
-            g.restFX + uxF * (dAlong + forkSlideM),
-            g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM,
-            0
-          );
-          g.glbFrontWheel.rotation.z = -b.front.spin;
+          fwX = g.restFX + uxF * (dAlong + forkSlideM);
+          fwY = g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM;
         }
       }
 
       // Rigid hardtail rear wheel spins cleanly at fixed rear dropout!
-      g.glbRearWheel.position.set(g.restRX, g.restRY, 0);
-      g.glbRearWheel.rotation.z = -b.rear.spin;
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
+      this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, g.restRX, g.restRY, b);
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -5262,14 +5377,15 @@ const Bike3DBuilder = {
         g.glbCockpit.position.set((-fux * barLiftM) / g.sFrame, (-fuy * barLiftM) / g.sFrame, 0);
       }
 
+      let fwX = null, fwY = null;
       if (g.isCustomFork && g.swapFork) {
         if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
         if (g.glbForkLowers) g.glbForkLowers.visible = false;
         this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (!snapped) {
-          g.glbFrontWheel.position.set(wX + fux * forkSlideM, wY + fuy * forkSlideM - wheelDropM, 0);
-          g.glbFrontWheel.rotation.z = -b.front.spin;
+          fwX = wX + fux * forkSlideM;
+          fwY = wY + fuy * forkSlideM - wheelDropM;
         }
       } else {
         if (g.glbStockForkUpper) {
@@ -5290,17 +5406,10 @@ const Bike3DBuilder = {
               g.forkLowersRest.z
             );
           }
-          g.glbFrontWheel.position.set(
-            g.restFX + uxF * (dAlong + forkSlideM),
-            g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM,
-            0
-          );
-          g.glbFrontWheel.rotation.z = -b.front.spin;
+          fwX = g.restFX + uxF * (dAlong + forkSlideM);
+          fwY = g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM;
         }
       }
-
-      g.glbRearWheel.position.set(rWX, rWY, 0);
-      g.glbRearWheel.rotation.z = -b.rear.spin;
 
       if (g.glbRearSwingarm) {
         const restAng = Math.atan2(g.restRY - g.pivWY, g.restRX - g.pivWX);
@@ -5326,6 +5435,8 @@ const Bike3DBuilder = {
       rig._lastShA = { x: g.shTopWX, y: g.shTopWY - rComp * 0.06 };
       rig._lastShB = { x: g.shBotWX, y: g.shBotWY };
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
+      // Dual-crown Commencal: allow subtle Moto Whip counter-steer only (zero barspin/tailwhip)
+      this._applyGlbSteeringAndTailwhip(g, whipCounterSteer, 0, cX, cY, g.forkDir.x, g.forkDir.y, fwX, fwY, rWX, rWY, b);
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -5486,7 +5597,16 @@ const Bike3DBuilder = {
     this._solveLinkage(rig, b, b.rear.x, b.rear.y);
     if (wbOpts) b._wbHideShock = false;
 
-    const cX = crownL.x * S, cY = -crownL.y * S, wX = frontL.x * S, wY = -frontL.y * S;
+    const cX = crownL.x * S, cY = -crownL.y * S;
+    let wX = frontL.x * S, wY = -frontL.y * S;
+    // Procedural bikes: bend axle backward around crown during stanchion flex-before-snap!
+    if (!b.forkSnapped && b.forkFlexAmt > 0.002) {
+      const fRad = -b.forkFlexAmt * 0.44;
+      const cF = Math.cos(fRad), sF = Math.sin(fRad);
+      const dx0 = wX - cX, dy0 = wY - cY;
+      wX = cX + dx0 * cF - dy0 * sF;
+      wY = cY + dx0 * sF + dy0 * cF;
+    }
     const fdx = wX - cX, fdy = wY - cY, fLen = Math.hypot(fdx, fdy) || 0.5;
     const fux = fdx / fLen, fuy = fdy / fLen;
     const fwdX = -fuy, fwdY = fux;
@@ -5517,8 +5637,15 @@ const Bike3DBuilder = {
       new THREE.Vector3(-fux, -fuy, 0),
       new THREE.Vector3(0, 0, 1)
     );
-    if (barAng !== 0) mSteer.multiply(new THREE.Matrix4().makeRotationY(barAng));
     rig.barSpinGroup.quaternion.setFromRotationMatrix(mSteer);
+
+    // Rotate frame+rear wheel 360° around headtube for tailwhip; rotate fork+front wheel+bars TOGETHER around steerer axis for barspin/counter-steer!
+    if (!rig._procRestPos) {
+      rig._procRestPos = new THREE.Vector3(0, 0, 0);
+      rig._procRestQuat = new THREE.Quaternion();
+    }
+    this._rotateObjectAroundAxis(rig.frameGroup, rig._procRestPos, rig._procRestQuat, cX, cY, -fux, -fuy, tailwhipAng);
+    this._rotateObjectAroundAxis(rig.frontPivot, rig._procRestPos, rig._procRestQuat, cX, cY, -fux, -fuy, steerAng);
 
     if (snapped && b.detachedFront) {
       rig.detachedGroup.visible = true;
@@ -5546,9 +5673,9 @@ const Bike3DBuilder = {
     let shCX = p.shoulder.x * S, shCY = -p.shoulder.y * S;
     let headCX = p.head.x * S, headCY = -p.head.y * S;
 
-    // On GLB bikes during normal riding, lock feet to spinning GLB pedals & hands to GLB grips via 2-bone IK!
+    // On GLB bikes during normal riding or Moto Whip, lock feet to spinning GLB pedals & hands to GLB grips via 2-bone IK!
     const glbRig = rig.glbV10 || rig.glbCommencal || rig.glbCoop33 || rig.glbTyee || rig.glbCapra || rig.glbMetaSx || rig.glbCoop || rig.glbTrickshot || rig.glbCityOne;
-    if (glbRig && (!b.trick || !b.trick.active)) {
+    if (glbRig && (!b.trick || !b.trick.active || b.trick.active === 'whip')) {
       const g = glbRig;
       const cosA = Math.cos(-b.ca), sinA = Math.sin(-b.ca);
       const rWX = b.cx * S, rWY = -b.cy * S;
@@ -5576,7 +5703,11 @@ const Bike3DBuilder = {
       const pedNearL = [g.bbWX + caP * g.crankR, g.bbWY + saP * g.crankR + 0.032, 0.150];
       const pedFarL = [g.bbWX - caP * g.crankR, g.bbWY - saP * g.crankR + 0.032, -0.150];
 
-      if (b.whipAngle && Math.abs(b.whipAngle) > 0.004 && rig.root) {
+      const trickWhipR = (b && b.trick && b.trick.active === 'whip')
+        ? (b.trick.whipDir || 1) * Math.sin(Math.max(0, Math.min(1, b.trick.t)) * Math.PI) * 1.18
+        : 0;
+      const effWhipR = Math.max(-1.34, Math.min(1.34, (b.whipAngle || 0) + trickWhipR));
+      if (Math.abs(effWhipR) > 0.004 && rig.root) {
         rig.root.updateMatrixWorld(true);
         const toWhipW = (lx, ly, lz) => {
           const v = this._tmpA.set(lx, ly, lz);

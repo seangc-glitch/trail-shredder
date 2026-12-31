@@ -162,7 +162,14 @@ function createBike(startX = 120) {
     whipHoldTime: 0,
     frontTravelMm: frontMm,
     rearTravelMm: rearMm,
+    forkFlexing: false,
+    forkFlexTimer: 0,
+    forkFlexDur: 0.21,
+    forkFlexAmt: 0,
+    forkSnapData: null,
     forkSnapped: false,
+    rearWheelTaco: false,
+    rearTacoAmt: 0,
     detachedFront: null,
     // Qlife CityOne 2.0: 5% chance of lithium battery thermal-runaway explosion!
     batteryWillExplode: isCityOne && (Math.random() < 0.05),
@@ -468,8 +475,24 @@ function solveWheelTerrain(b, w, isRear, dt) {
             );
 
         if (snapped) {
-          snapFork(b, bestX, bestSurfY, n);
+          if (typeof startForkSnapFlex === 'function') startForkSnapFlex(b, bestX, bestSurfY, n);
+          else snapFork(b, bestX, bestSurfY, n);
           return;
+        } else if (!b.forkFlexing && -vn > 340) {
+          // Subtle elastic stanchion flex on big non-fatal hits
+          b.forkFlexAmt = Math.max(b.forkFlexAmt || 0, Math.min(0.22, (-vn - 320) / 1350));
+        }
+      }
+
+      // Hardtail rear wheel "taco" check: smashing the rigid rear wheel hard enough folds & breaks the rim!
+      if (isRear && w.isHardtail && !b.rearWheelTaco && !isCrashed) {
+        const isCityOneHT = (tuning.bikeModel === 'cityone' || tuning.bikeModel === 'cityone_legacy');
+        const tacoThresh = isCityOneHT ? 520 : 620;
+        if (-vn > tacoThresh || (w.compressionPct > 0.96 && -vn > tacoThresh - 55)) {
+          if (typeof tacoRearWheel === 'function') {
+            tacoRearWheel(b, bestX, bestSurfY, n);
+            return;
+          }
         }
       }
 
@@ -689,7 +712,8 @@ const AIR_TRICK_DEFS = {
   superman: { label: 'SUPERMAN',   dur: 0.84, pts: 500, bailMin: 0.18, bailMax: 0.84, bailMsg: 'Missed the Pedals!',   singleCrownOnly: false },
   nohander: { label: 'NO-HANDER',  dur: 0.70, pts: 450, bailMin: 0.18, bailMax: 0.84, bailMsg: 'Missed the Bars!',     singleCrownOnly: false },
   cancan:   { label: 'CAN-CAN',    dur: 0.68, pts: 420, bailMin: 0.18, bailMax: 0.82, bailMsg: 'Missed the Pedal!',    singleCrownOnly: false },
-  seatgrab: { label: 'SEAT GRAB',  dur: 0.88, pts: 600, bailMin: 0.18, bailMax: 0.84, bailMsg: 'Missed the Catch!',    singleCrownOnly: false }
+  seatgrab: { label: 'SEAT GRAB',  dur: 0.88, pts: 600, bailMin: 0.18, bailMax: 0.84, bailMsg: 'Missed the Catch!',    singleCrownOnly: false },
+  whip:     { label: 'MOTO WHIP',  dur: 0.72, pts: 480, bailMin: 0.22, bailMax: 0.78, bailMsg: 'Landed Sideways!',     singleCrownOnly: false }
 };
 
 function isSingleCrownBike(model) {
@@ -716,6 +740,9 @@ function triggerAirTrick(b, type) {
   b.trick.active = type;
   b.trick.t = 0;
   b.trick.dur = def.dur;
+  if (type === 'whip') {
+    b.trick.whipDir = (keys.keyD || keys.right) ? -1 : 1;
+  }
   if (typeof SoundEngine !== 'undefined' && SoundEngine.playTrickWhoosh) {
     SoundEngine.playTrickWhoosh(type);
   }
@@ -885,12 +912,20 @@ function stepPhysics(b, dt) {
     b.front.vy += GRAVITY * subDt;
     b.rear.vy += GRAVITY * subDt;
 
-    // Rider pitch & manual balance (In Behind Chase & First Person POV: W pitches UP, S pitches DOWN, A/D hold to Whip!)
+    // Rider pitch & manual balance (In Chase & First Person POV: W/S pitch ONLY when high enough off the ground; A/D hold to Whip!)
     const airborne = !b.front.grounded && !b.rear.grounded;
-    const isFpv = (typeof tuning !== 'undefined' && (tuning.cameraMode === 'fpv' || tuning.cameraMode === 'behind'));
-    const pitchUpInput = isFpv ? (keys.keyW || keys.keyQ) : keys.left;
-    const pitchDownInput = isFpv ? (keys.keyS || keys.keyE) : keys.right;
-    const pitchRate = (airborne ? 11.2 : (isFpv ? 3.2 : 6.4)) * (b.airPitchMul || 1.0);
+    const isFpv = (typeof tuning !== 'undefined' && (tuning.cameraMode === 'fpv' || tuning.cameraMode === 'chase' || tuning.cameraMode === 'behind'));
+    let groundClear = 0;
+    if (airborne && isFpv) {
+      const gF = getTerrainHeight(b.front.x) - (b.front.y + b.front.radius);
+      const gR = getTerrainHeight(b.rear.x) - (b.rear.y + b.rear.radius);
+      const gC = getTerrainHeight(b.cx) - (b.cy + 45);
+      groundClear = Math.min(gF, gR, gC);
+    }
+    const canTiltInFpv = airborne && groundClear >= 80;
+    const pitchUpInput = isFpv ? (canTiltInFpv && (keys.keyW || keys.keyQ)) : keys.left;
+    const pitchDownInput = isFpv ? (canTiltInFpv && (keys.keyS || keys.keyE)) : keys.right;
+    const pitchRate = (airborne ? 11.2 : 6.4) * (b.airPitchMul || 1.0);
     if (pitchUpInput) b.cva -= pitchRate * subDt;
     if (pitchDownInput) b.cva += pitchRate * subDt;
 
@@ -982,12 +1017,31 @@ function stepPhysics(b, dt) {
     }
   }
 
+  // Stanchion flex-before-snap progression (visibly bends stanchions backward over ~0.21s before shearing!)
+  if (b.forkFlexing && !b.forkSnapped) {
+    b.forkFlexTimer += dt;
+    const u = Math.min(1.0, b.forkFlexTimer / Math.max(0.05, b.forkFlexDur || 0.21));
+    b.forkFlexAmt = 0.18 + Math.pow(u, 1.5) * 0.82;
+    if (Math.random() < 0.45) {
+      const cTop = localToWorld(b, b.front.mountX, b.front.mountY);
+      spawnSparks(cTop.x + (b.front.x - cTop.x) * 0.42, cTop.y + (b.front.y - cTop.y) * 0.42, 2);
+    }
+    if (u >= 1.0) {
+      const d = b.forkSnapData || { hitX: b.front.x, hitY: b.front.y, normal: { nx: 0, ny: -1 } };
+      snapFork(b, d.hitX, d.hitY, d.normal);
+      return;
+    }
+  } else if (!b.forkSnapped && b.forkFlexAmt > 0) {
+    b.forkFlexAmt *= Math.pow(0.015, dt);
+    if (b.forkFlexAmt < 0.003) b.forkFlexAmt = 0;
+  }
+
   // Update dynamic standing rider & secondary leg-suspension spring-damper
   updateRiderSuspension(b, dt);
 
-  // Progressive Moto Whip physics in Behind Chase & First Person POV (hold A = Whip Left, hold D = Whip Right!)
+  // Progressive Moto Whip physics in Chase & First Person POV (hold A = Whip Left, hold D = Whip Right!)
   // Longer you hold A/D in the air, the deeper and more sideways/laid-out the whip gets; releasing brings it smoothly back straight!
-  const isFpvNow = (typeof tuning !== 'undefined' && (tuning.cameraMode === 'fpv' || tuning.cameraMode === 'behind'));
+  const isFpvNow = (typeof tuning !== 'undefined' && (tuning.cameraMode === 'fpv' || tuning.cameraMode === 'chase' || tuning.cameraMode === 'behind'));
   const airborneForWhip = !b.front.grounded && !b.rear.grounded;
   const whipInput = isFpvNow ? ((keys.keyA ? 1 : 0) - (keys.keyD ? 1 : 0)) : 0;
   if (whipInput !== 0) {
@@ -1080,8 +1134,9 @@ function stepPhysics(b, dt) {
 
     const flips = Math.round(Math.abs(airFlipAccum) / (Math.PI * 2));
     const trickCount = (b.trick && b.trick.completed) ? b.trick.completed.length : 0;
+    const didWhipTrick = b.trick && b.trick.completed && b.trick.completed.some((tr) => tr.label === 'MOTO WHIP');
     const whipDeg = Math.round(((b.whipPeak || 0) * 180) / Math.PI);
-    const landedWhip = whipDeg >= 22;
+    const landedWhip = !didWhipTrick && whipDeg >= 22;
     if (landedWhip && Math.abs(b.whipAngle || 0) < 0.62) {
       const wPts = whipDeg >= 55 ? 850 : whipDeg >= 38 ? 550 : 350;
       const wLabel = whipDeg >= 55 ? `MEGA MOTO WHIP ${whipDeg}°!` : whipDeg >= 38 ? `BIG WHIP ${whipDeg}°!` : `WHIP ${whipDeg}°!`;

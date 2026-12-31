@@ -306,6 +306,12 @@ function drawDHWheel(w, isFront, model) {
 
   ctx.save();
   ctx.translate(w.x, w.y);
+  // 2D Hardtail rear wheel "taco" buckle squash & crooked warp!
+  if (!isFront && typeof bike !== 'undefined' && bike && bike.rearWheelTaco) {
+    const t = Math.max(0.2, Math.min(1.0, bike.rearTacoAmt || 1.0));
+    ctx.rotate(0.42 * t);
+    ctx.scale(1.0 - 0.44 * t, 1.0 + 0.14 * t);
+  }
   ctx.rotate(w.spin);
 
   // Chunky knobby DH/Enduro/DJ tire carcass with radial rubber depth
@@ -5478,6 +5484,15 @@ function getRiderPose(b) {
       headLY = shoulderLY - 18.5;
       nearAnkle = lerpPt(nearAnkle, localToWorld(b, hipLX + 2, hipLY + 44), e);
       farAnkle = lerpPt(farAnkle, localToWorld(b, hipLX - 6, hipLY + 42), e);
+    } else if (b.trick.active === 'whip') {
+      const e = Math.sin(Math.max(0, Math.min(1, t)) * Math.PI);
+      hipLX -= 6 * e;
+      hipLY -= 5 * e;
+      shoulderLX -= 4 * e;
+      shoulderLY -= 3 * e;
+      headLX = shoulderLX + 8;
+      headLY = shoulderLY - 18.5;
+      headAngle = lerp(headAngle, b.ca + 0.08, e);
     }
   }
 
@@ -5590,8 +5605,50 @@ function drawBike(b) {
   const isSingleCrown = (typeof isSingleCrownBike === 'function') ? isSingleCrownBike(model) : (model === 'trickshot' || model === 'trickshot_legacy' || model === 'capra' || model === 'capra_legacy' || model === 'coop' || model === 'coop_legacy' || model === 'coop33' || model === 'coop33_legacy' || model === 'metasx' || model === 'metasx_legacy' || model === 'tyee' || model === 'tyee_legacy');
   const isTailwhip = isSingleCrown && b.trick && b.trick.active === 'tailwhip';
   const isBarspin = isSingleCrown && b.trick && b.trick.active === 'barspin';
+  const trickWhip2D = (b.trick && b.trick.active === 'whip')
+    ? (b.trick.whipDir || 1) * Math.sin(Math.max(0, Math.min(1, b.trick.t)) * Math.PI) * 1.18
+    : 0;
+  const effWhip2D = Math.max(-1.34, Math.min(1.34, (b.whipAngle || 0) + trickWhip2D));
+  const isWhip2D = !isTailwhip && !isBarspin && Math.abs(effWhip2D) > 0.08;
 
-  if (isTailwhip) {
+  if (isWhip2D) {
+    // 2D foreshortened Moto Whip silhouette pivoting around the headtube/cockpit
+    const whipScaleX = Math.max(0.56, Math.cos(effWhip2D * 0.78));
+    const whipSkewY = effWhip2D * 0.12;
+    const pivot2D = localToWorld(b, b.front.mountX, b.front.mountY);
+    ctx.save();
+    ctx.translate(pivot2D.x, pivot2D.y);
+    ctx.rotate(b.ca);
+    ctx.transform(whipScaleX, whipSkewY, 0, 1, 0, 0);
+    ctx.rotate(-b.ca);
+    ctx.translate(-pivot2D.x, -pivot2D.y);
+    drawDHWheel(b.rear, false, model);
+    if (model === 'commencal' || model === 'commencal_legacy') drawCommencalFrame(b);
+    else if (model === 'metasx' || model === 'metasx_legacy') drawMetaSxFrame(b);
+    else if (model === 'tyee' || model === 'tyee_legacy') drawTyeeFrame(b);
+    else if (model === 'capra' || model === 'capra_legacy') drawCapraFrame(b);
+    else if (model === 'trickshot' || model === 'trickshot_legacy') drawTrickshotFrame(b);
+    else if (model === 'monster') drawMonsterFrame(b);
+    else if (model === 'coop33' || model === 'coop33_legacy') drawCoop33Frame(b);
+    else if (model === 'coop' || model === 'coop_legacy') drawCoopFrame(b);
+    else if (model === 'cityone' || model === 'cityone_legacy') drawCityOneFrame(b);
+    else drawV10Frame(b);
+    ctx.restore();
+
+    if (b.forkSnapped && b.detachedFront) {
+      drawDHWheel(b.detachedFront, true, model);
+    } else {
+      const steerCos = Math.max(0.76, Math.cos(effWhip2D * 0.36));
+      ctx.save();
+      ctx.translate(b.front.x, b.front.y);
+      ctx.rotate(b.ca);
+      ctx.scale(steerCos, 1);
+      ctx.rotate(-b.ca);
+      ctx.translate(-b.front.x, -b.front.y);
+      drawDHWheel(b.front, true, model);
+      ctx.restore();
+    }
+  } else if (isTailwhip) {
     // 360° frame + rear-wheel whip pivoting around the headtube center (single-crown forks)!
     const whipAng = (0.5 - 0.5 * Math.cos(b.trick.t * Math.PI)) * Math.PI * 2;
     const whipCos = Math.cos(whipAng);
