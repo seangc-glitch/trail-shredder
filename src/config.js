@@ -80,13 +80,25 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v2.7.0';
+const GAME_VERSION = 'v2.8.0';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v2.8.0',
+    title: "Rear-Wheel Landing Speed, Plush Suspension, Whoops & Devil's Spine",
+    tag: 'Latest',
+    items: [
+      'Fixed rear-wheel landings killing forward speed (33 → 14 mph) by aligning bottom-out pushes and damping strictly to the ground normal and conserving tangential momentum.',
+      'Re-tuned default suspension for silky chatter float: supple initial stroke, early progressive ramp (58%+), high-speed compression blow-off, strong Hydraulic Bottom-Out, and critically-damped chassis rebound with fast wheel ground-tracking.',
+      'Toned down Rebound Whoops to smooth 22cm rollers across a 34m test track so bikes track the terrain cleanly instead of launching every bump.',
+      'Organized the Map menu into color-coded difficulty tiers (Green Beginner, Blue Intermediate, Black Expert / Pro DH) with fresh trail names.',
+      "Added new double-black trail: ◆◆ Devil's Spine — steep alpine plunge chute, huge cliff drops, rocky rollers, heavy granite garden, and pro canyon gap."
+    ]
+  },
+  {
     version: 'v2.7.0',
     title: 'Physics Rework: Weight, Wheel Sizes, Slams & Unified Manual',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Combined Manual and Lean Back into one unified control (A / Q / Shift / ArrowLeft) with smooth PD ramp-up — fixes the first-run Shift flip launch completely.',
       'Added real gravity pivot torque on single-wheel landings so steep rear-wheel landings slam the front end down briskly (and nose-first landings slam the rear end down).',
@@ -1063,7 +1075,7 @@ function getLegacyBikeKeys() {
 
 const DIFF_CONFIG = {
   green: {
-    label: '● Green Flow',
+    label: '● Mossy Meadow',
     grade: 0.055,
     chatterAmp: 0.55,
     rockAmp: 0.0,
@@ -1073,7 +1085,7 @@ const DIFF_CONFIG = {
     dropDepth: 0
   },
   blue: {
-    label: '■ Blue Trail',
+    label: '■ Pine Ridge',
     grade: 0.082,
     chatterAmp: 1.0,
     rockAmp: 0.9,
@@ -1083,7 +1095,7 @@ const DIFF_CONFIG = {
     dropDepth: 145
   },
   black: {
-    label: '◆ Black DH',
+    label: '◆ Granite Gorge',
     grade: 0.115,
     chatterAmp: 1.3,
     rockAmp: 1.3,
@@ -1092,8 +1104,18 @@ const DIFF_CONFIG = {
     gapDepth: 165,
     dropDepth: 195
   },
+  black_extreme: {
+    label: "◆◆ Devil's Spine",
+    grade: 0.148,
+    chatterAmp: 1.45,
+    rockAmp: 1.55,
+    kickerH: 185,
+    gapWidth: 410,
+    gapDepth: 205,
+    dropDepth: 260
+  },
   aline: {
-    label: '★ Whistler A-Line',
+    label: '◆ Whistler A-Line',
     grade: 0.092,
     chatterAmp: 0.85,
     rockAmp: 0.0,
@@ -1103,7 +1125,7 @@ const DIFF_CONFIG = {
     dropDepth: 160
   },
   dhpark: {
-    label: '❖ DH Park',
+    label: '■ Timberline Park',
     grade: 0.095,
     chatterAmp: 1.15,
     rockAmp: 1.15,

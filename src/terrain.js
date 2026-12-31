@@ -3,8 +3,9 @@
 // =========================================================================
 function getSectionLen() {
   if (tuning.difficulty === 'dhpark') return 24000;
+  if (tuning.difficulty === 'black_extreme') return 14800;
   if (tuning.difficulty === 'test_chatter') return 3600;
-  if (tuning.difficulty === 'test_whoops') return 2200;
+  if (tuning.difficulty === 'test_whoops') return 3400;
   if (tuning.difficulty === 'test_stairs') return 2100;
   if (tuning.difficulty === 'test_huck') return 7600;
   if (tuning.difficulty === 'test_rocks') return 2300;
@@ -57,14 +58,14 @@ function _computeSectionFeatures(secIdx) {
   }
 
   if (tuning.difficulty === 'test_whoops') {
-    // Dedicated Rebound Whoops Track
+    // Dedicated Rebound Whoops Track (smooth 22cm rollers tuned to test tracking without launching bikes!)
     features.push({
       type: 'rollers',
       label: 'REBOUND WHOOPS',
       x0: base + 480,
-      x1: base + 1900,
-      count: 7,
-      height: 46
+      x1: base + 2980,
+      count: 8,
+      height: 22
     });
     return features;
   }
@@ -329,6 +330,80 @@ function _computeSectionFeatures(secIdx) {
     return features;
   }
 
+  if (tuning.difficulty === 'black_extreme') {
+    // ◆◆ DEVIL'S SPINE: Double-Black Pro DH gauntlet — steep chutes, huge cliff drops, rocky rollers & canyon gap
+    features.push({
+      type: 'chatter',
+      x0: base + 450,
+      x1: base + 1250,
+      amp: cfg.chatterAmp
+    });
+    features.push({
+      type: 'chute',
+      x0: base + 1500,
+      x1: base + 3100,
+      depth: 230
+    });
+    features.push({
+      type: 'drop',
+      x0: base + 3450,
+      x1: base + 3920,
+      depth: 255
+    });
+    // Rocky rollers: overlapping rolling waves + jagged granite slabs
+    features.push({
+      type: 'rollers',
+      x0: base + 4550,
+      x1: base + 6550,
+      count: 5,
+      height: 32
+    });
+    features.push({
+      type: 'rocks',
+      x0: base + 4550,
+      x1: base + 6550,
+      amp: 1.35
+    });
+    features.push({
+      type: 'chatter',
+      x0: base + 6800,
+      x1: base + 7550,
+      amp: cfg.chatterAmp
+    });
+    features.push({
+      type: 'kicker',
+      x0: base + 7850,
+      x1: base + 8320,
+      height: cfg.kickerH
+    });
+    features.push({
+      type: 'gap',
+      x0: base + 8320,
+      x1: base + 8320 + cfg.gapWidth,
+      landX1: base + 8320 + cfg.gapWidth + 520,
+      depth: cfg.gapDepth
+    });
+    features.push({
+      type: 'rocks',
+      x0: base + 9600,
+      x1: base + 11100,
+      amp: cfg.rockAmp
+    });
+    features.push({
+      type: 'drop',
+      x0: base + 11600,
+      x1: base + 12120,
+      depth: 285
+    });
+    features.push({
+      type: 'chatter',
+      x0: base + 12850,
+      x1: base + 14100,
+      amp: cfg.chatterAmp
+    });
+    return features;
+  }
+
   // BLUE & BLACK trails: upscaled features, very common trail chatter & flat recovery sections
   features.push({
     type: 'chatter',
@@ -553,6 +628,12 @@ function getDirtHeight(x) {
       } else if (f.type === 'drop' && x > f.x1 && x < f.x1 + 360) {
         const u = (x - f.x1) / 360;
         y += Math.sin(u * Math.PI) * (f.depth * 0.65);
+      } else if (f.type === 'chute' && x > f.x0 && x < f.x1) {
+        // Steep alpine plunge chute into smooth high-speed catch bowl
+        const u = (x - f.x0) / (f.x1 - f.x0);
+        const dive = smoothstep(Math.min(1, u / 0.42));
+        const catchOut = u > 0.42 ? smoothstep((u - 0.42) / 0.58) : 0;
+        y += (dive - catchOut) * f.depth;
       } else if (f.type === 'chatter' && x > f.x0 && x < f.x1) {
         // Smooth rolling high-speed trail chatter (makes suspension dance without acting like a wall)
         const u = (x - f.x0) / (f.x1 - f.x0);

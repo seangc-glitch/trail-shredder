@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Trail Shredder</title>
-  <link rel="stylesheet" href="styles.css?v=20261231n" />
+  <link rel="stylesheet" href="styles.css?v=20261231o" />
 </head>
 <body>
   <div id="game-wrap">
@@ -82,11 +82,12 @@
 
       <div class="telemetry-title" style="margin-bottom: 6px;">Maps</div>
       <div class="diff-group map-pane" data-drawer-pane="trails" style="margin-bottom: 10px;">
-        <button class="diff-btn" data-diff="green">● Green</button>
-        <button class="diff-btn active" data-diff="blue">■ Blue</button>
-        <button class="diff-btn" data-diff="black">◆ Black</button>
-        <button class="diff-btn" data-diff="aline">★ A-Line</button>
-        <button class="diff-btn" data-diff="dhpark">❖ DH Park</button>
+        <button class="diff-btn" data-diff="green">● Mossy Meadow</button>
+        <button class="diff-btn active" data-diff="blue">■ Pine Ridge</button>
+        <button class="diff-btn" data-diff="dhpark">■ Timberline Park</button>
+        <button class="diff-btn" data-diff="aline">◆ Whistler A-Line</button>
+        <button class="diff-btn" data-diff="black">◆ Granite Gorge</button>
+        <button class="diff-btn" data-diff="black_extreme">◆◆ Devil's Spine</button>
         <button class="diff-btn susp-test-nav" id="btn-open-tests-drawer">🧪 Susp. Test →</button>
       </div>
       <div class="map-pane hidden" data-drawer-pane="tests" style="margin-bottom: 10px;">
@@ -225,7 +226,7 @@
       </div>
       <div class="cover-version-bar">
         <button class="cover-version-pill open-changelog-btn" type="button" title="View Patch Notes &amp; Changelog">
-          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v2.7.0</span>
+          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v2.8.0</span>
         </button>
       </div>
     </div>
@@ -268,7 +269,7 @@
       </div>
       <div class="cover-version-bar">
         <button class="cover-version-pill open-changelog-btn" type="button" title="View Patch Notes &amp; Changelog">
-          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v2.7.0</span>
+          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v2.8.0</span>
         </button>
       </div>
     </div>
@@ -497,30 +498,49 @@
         <div class="menu-pane" data-menu-pane="maps">
           <div class="menu-section">
             <div class="map-subtabs">
-              <button class="map-subtab active" data-map-cat="trails">Trails (5)</button>
+              <button class="map-subtab active" data-map-cat="trails">Trails (6)</button>
               <button class="map-subtab" data-map-cat="tests">🧪 Susp. Test (6)</button>
             </div>
-            <div class="diff-group" data-map-grid="trails" style="margin-bottom: 4px;">
-              <button class="diff-btn" data-diff="green">
-                <span>● GREEN</span>
-                <span class="diff-sub">Smooth Flow</span>
-              </button>
-              <button class="diff-btn active" data-diff="blue">
-                <span>■ BLUE</span>
-                <span class="diff-sub">Long Chatter &amp; Gaps</span>
-              </button>
-              <button class="diff-btn" data-diff="black">
-                <span>◆ BLACK</span>
-                <span class="diff-sub">Pro DH Senders</span>
-              </button>
-              <button class="diff-btn" data-diff="aline">
-                <span>★ A-LINE</span>
-                <span class="diff-sub">Whistler Jump Park</span>
-              </button>
-              <button class="diff-btn" data-diff="dhpark">
-                <span>❖ DH PARK</span>
-                <span class="diff-sub">Flow, Drops &amp; Tech</span>
-              </button>
+            <div class="trail-tiers" data-map-grid="trails" style="margin-bottom: 4px;">
+              <div class="trail-tier-group">
+                <div class="trail-tier-hdr tier-green">● Green — Beginner</div>
+                <div class="trail-tier-grid">
+                  <button class="diff-btn" data-diff="green">
+                    <span>● Mossy Meadow</span>
+                    <span class="diff-sub">Smooth Flow &amp; Bridges</span>
+                  </button>
+                </div>
+              </div>
+              <div class="trail-tier-group">
+                <div class="trail-tier-hdr tier-blue">■ Blue — Intermediate</div>
+                <div class="trail-tier-grid">
+                  <button class="diff-btn active" data-diff="blue">
+                    <span>■ Pine Ridge</span>
+                    <span class="diff-sub">Chatter, Rocks &amp; Gaps</span>
+                  </button>
+                  <button class="diff-btn" data-diff="dhpark">
+                    <span>■ Timberline Park</span>
+                    <span class="diff-sub">Canopy Coaster &amp; Loop</span>
+                  </button>
+                </div>
+              </div>
+              <div class="trail-tier-group">
+                <div class="trail-tier-hdr tier-black">◆ Black — Expert / Pro DH</div>
+                <div class="trail-tier-grid">
+                  <button class="diff-btn" data-diff="aline">
+                    <span>◆ Whistler A-Line</span>
+                    <span class="diff-sub">Massive Jump Park</span>
+                  </button>
+                  <button class="diff-btn" data-diff="black">
+                    <span>◆ Granite Gorge</span>
+                    <span class="diff-sub">Steep Technical DH</span>
+                  </button>
+                  <button class="diff-btn" data-diff="black_extreme">
+                    <span>◆◆ Devil's Spine</span>
+                    <span class="diff-sub">Chutes, Drops &amp; Rocky Rollers</span>
+                  </button>
+                </div>
+              </div>
             </div>
             <div class="diff-group hidden" data-map-grid="tests" style="margin-bottom: 4px;">
               <button class="diff-btn" data-diff="test_chatter">
@@ -932,7 +952,7 @@
       <div class="modal settings-modal changelog-modal">
         <div class="settings-header">
           <div>
-            <div class="modal-badge" style="margin-bottom: 4px; color: #fde68a; background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.42);">📋 Release History • <span class="game-version-label">v2.7.0</span></div>
+            <div class="modal-badge" style="margin-bottom: 4px; color: #fde68a; background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.42);">📋 Release History • <span class="game-version-label">v2.8.0</span></div>
             <h2 class="settings-title">Patch Notes &amp; Changelog</h2>
           </div>
           <button id="btn-close-changelog" class="close-btn" type="button" title="Close Patch Notes (Esc)">✕</button>
@@ -948,17 +968,17 @@
   </div>
 
   <script src="lib/three.min.js"></script>
-  <script src="lib/glb_loader.js?v=20261231n"></script>
-  <script src="src/webgl.js?v=20261231n"></script>
-  <script src="src/config.js?v=20261231n"></script>
-  <script src="src/audio.js?v=20261231n"></script>
-  <script src="src/terrain.js?v=20261231n"></script>
-  <script src="src/physics.js?v=20261231n"></script>
-  <script src="src/crash.js?v=20261231n"></script>
-  <script src="src/bikes.js?v=20261231n"></script>
-  <script src="src/bikes3d.js?v=20261231n"></script>
-  <script src="src/scene3d.js?v=20261231n"></script>
-  <script src="src/garage.js?v=20261231n"></script>
-  <script src="src/main.js?v=20261231n"></script>
+  <script src="lib/glb_loader.js?v=20261231o"></script>
+  <script src="src/webgl.js?v=20261231o"></script>
+  <script src="src/config.js?v=20261231o"></script>
+  <script src="src/audio.js?v=20261231o"></script>
+  <script src="src/terrain.js?v=20261231o"></script>
+  <script src="src/physics.js?v=20261231o"></script>
+  <script src="src/crash.js?v=20261231o"></script>
+  <script src="src/bikes.js?v=20261231o"></script>
+  <script src="src/bikes3d.js?v=20261231o"></script>
+  <script src="src/scene3d.js?v=20261231o"></script>
+  <script src="src/garage.js?v=20261231o"></script>
+  <script src="src/main.js?v=20261231o"></script>
 </body>
 </html>

@@ -1048,6 +1048,7 @@ document.getElementById('btn-chatter').addEventListener('click', () => {
   const warpX = tuning.difficulty === 'dhpark' ? 560
     : isTestMap(tuning.difficulty) ? 380
     : tuning.difficulty === 'aline' ? 420
+    : tuning.difficulty === 'black_extreme' ? 420
     : tuning.difficulty === 'green' ? 1300
     : 500;
   resetGame(warpX);

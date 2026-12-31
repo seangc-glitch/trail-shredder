@@ -285,6 +285,10 @@ function lockWheelToRail(b, w) {
   const invW = 1 / w.mass;
   const invC = 1 / b.mass;
   const invSum = invW + invC;
+  const gN = w.grounded ? getTerrainNormal(w.x, !!w.onWood) : null;
+  const vtBefore = gN
+    ? (((b.cvx * b.mass + w.vx * w.mass) * gN.tx + (b.cvy * b.mass + w.vy * w.mass) * gN.ty) / (b.mass + w.mass))
+    : 0;
   w.x -= px * perpErr * (invW / invSum);
   w.y -= py * perpErr * (invW / invSum);
   b.cx += px * perpErr * (invC / invSum);
@@ -312,8 +316,13 @@ function lockWheelToRail(b, w) {
   const along = (w.x - mx) * ax + (w.y - my) * ay;
   if (along < w.minLen) {
     const push = w.minLen - along;
-    // When grounded, push the chassis upward off the hard stop so the lowers NEVER telescope past full travel
-    if (w.grounded) {
+    // When grounded, push chassis upward along ground normal so tilted landings NEVER shove the bike backward!
+    if (w.grounded && gN) {
+      const align = Math.max(0.35, -(ax * gN.nx + ay * gN.ny));
+      const pushN = Math.min(push * 1.4, push / align);
+      b.cx += gN.nx * pushN;
+      b.cy += gN.ny * pushN;
+    } else if (w.grounded) {
       b.cx -= ax * push;
       b.cy -= ay * push;
     } else {
@@ -334,14 +343,17 @@ function lockWheelToRail(b, w) {
           SoundEngine.playBottomOut(-vAlong, isRearWheel);
         }
       }
-      if (w.grounded) {
-        // Hardtails absorb rear-edge impacts via tire/rider compliance; full-sus softens hard-stop bounce
+      if (w.grounded && gN) {
+        // Damp ONLY into-ground normal velocity so tilted rear-wheel landings keep forward speed!
         const cShare = w.isHardtail ? 0.52 : 0.72;
+        const cVn = b.cvx * gN.nx + b.cvy * gN.ny;
+        if (cVn < 0) {
+          b.cvx -= gN.nx * cVn * cShare;
+          b.cvy -= gN.ny * cVn * cShare;
+        }
         const wShare = 1.0 - cShare;
-        b.cvx += ax * vAlong * cShare;
-        b.cvy += ay * vAlong * cShare;
-        w.vx -= ax * vAlong * wShare;
-        w.vy -= ay * vAlong * wShare;
+        w.vx -= ax * vAlong * wShare * 0.45;
+        w.vy -= ay * vAlong * wShare * 0.45;
       } else {
         w.vx -= ax * vAlong * (invW / invSum);
         w.vy -= ay * vAlong * (invW / invSum);
@@ -361,6 +373,18 @@ function lockWheelToRail(b, w) {
       w.vy -= ay * vAlong * (invW / invSum);
       b.cvx += ax * vAlong * (invC / invSum);
       b.cvy += ay * vAlong * (invC / invSum);
+    }
+  }
+
+  // Conserve forward tangential momentum across grounded rail & bottom-out constraints (no 33→14 mph kill!)
+  if (w.grounded && gN && !keys.down && gN.ty >= -0.25 && vtBefore > 60) {
+    const vtAfter = ((b.cvx * b.mass + w.vx * w.mass) * gN.tx + (b.cvy * b.mass + w.vy * w.mass) * gN.ty) / (b.mass + w.mass);
+    if (vtAfter < vtBefore * 0.992) {
+      const dvT = (vtBefore * 0.992) - vtAfter;
+      b.cvx += gN.tx * dvT;
+      b.cvy += gN.ty * dvT;
+      w.vx += gN.tx * dvT;
+      w.vy += gN.ty * dvT;
     }
   }
 }
@@ -391,46 +415,54 @@ function solveSuspensionStrut(b, w, dt) {
   const rvy = w.vy - mvy;
   const velAlong = rvx * ax + rvy * ay;
 
-  // Linear spring + smooth progressive air/coil bottom-out ramp (skip air ramp on hardtail rears!)
+  // Supple initial small-bump zone + early progressive air/coil ramp so bikes float over chatter without bottoming out!
   const k = w.kSpring * tuning.springMul;
-  let springForce = comp * k;
-  if (!w.isHardtail && w.compressionPct > 0.72) {
-    const over = (w.compressionPct - 0.72) / 0.28;
-    springForce += (over * over * 1.15 + over * over * over * 1.55) * k * travel;
+  const smallBumpMul = (!w.isHardtail && w.compressionPct < 0.25)
+    ? (0.86 + (w.compressionPct / 0.25) * 0.14)
+    : 1.0;
+  let springForce = comp * k * smallBumpMul;
+  if (!w.isHardtail && w.compressionPct > 0.58) {
+    const over = (w.compressionPct - 0.58) / 0.42;
+    springForce += (over * over * 1.45 + over * over * over * 2.85) * k * travel;
   }
 
-  // Asymmetric velocity-sensitive damping + Hydraulic Bottom-Out (HBO) above 78% travel
+  // 2-stage High-Speed Compression (HSC) blow-off + Hydraulic Bottom-Out (HBO) above 70% travel
   // Cavitated RockShox 35 Gold RL loses ~42% hydraulic damping due to aerated damper oil!
   const cavDampMul = (w === b.front && b.forkCavitated) ? 0.58 : 1.0;
   let dampForce = 0;
+  let wheelDampScale = 1.0;
   if (velAlong < 0) {
     const speed = -velAlong;
-    const digressive = speed / (1 + speed * 0.0028);
-    const hboMul = (!w.isHardtail && w.compressionPct > 0.78)
-      ? 1 + ((w.compressionPct - 0.78) / 0.22) * 2.2
+    const digressive = speed / (1 + speed * 0.0068);
+    const hboMul = (!w.isHardtail && w.compressionPct > 0.70)
+      ? 1 + Math.pow((w.compressionPct - 0.70) / 0.30, 1.5) * 3.8
       : 1.0;
     dampForce = digressive * w.cComp * tuning.compMul * hboMul * cavDampMul;
   } else {
-    // Smooth rear rebound control on full-sus recovers quickly between successive bumps without packing down
-    const rebMul = (w === b.rear && !w.isHardtail) ? 1.38 : 1.0;
+    // Critically-damped chassis rebound kills post-impact hop; light wheel tracking lets tires drop straight into troughs!
+    const rebMul = w.isHardtail ? 1.15 : (w === b.rear ? 2.35 : 1.95);
     dampForce = -velAlong * w.cReb * tuning.rebMul * rebMul * cavDampMul;
+    if (!w.isHardtail && w.compressionPct > 0.12 && !w.grounded) {
+      wheelDampScale = 0.42;
+    }
   }
 
   const fCapMul = Math.max(1.0, (b.mass / 15.0) * 1.22);
-  const totalForce = w.isHardtail
-    ? Math.max(-9000 * fCapMul, Math.min(13500 * fCapMul, springForce + dampForce))
-    : Math.max(-12000 * fCapMul, Math.min(48000 * fCapMul, springForce + dampForce));
-  const fx = ax * totalForce;
-  const fy = ay * totalForce;
+  const fMin = (w.isHardtail ? -9000 : -12000) * fCapMul;
+  const fMax = (w.isHardtail ? 13500 : 48000) * fCapMul;
+  const totalForceChassis = Math.max(fMin, Math.min(fMax, springForce + dampForce));
+  const totalForceWheel = Math.max(fMin, Math.min(fMax, springForce + dampForce * wheelDampScale));
+  const fxC = ax * totalForceChassis;
+  const fyC = ay * totalForceChassis;
 
-  // Apply equal & opposite force to wheel and chassis
-  w.vx += (fx / w.mass) * dt;
-  w.vy += (fy / w.mass) * dt;
-  b.cvx -= (fx / b.mass) * dt;
-  b.cvy -= (fy / b.mass) * dt;
+  // Apply spring + tuned damping forces (wheel tracks chatter troughs fast while chassis floats level!)
+  w.vx += ((ax * totalForceWheel) / w.mass) * dt;
+  w.vy += ((ay * totalForceWheel) / w.mass) * dt;
+  b.cvx -= (fxC / b.mass) * dt;
+  b.cvy -= (fyC / b.mass) * dt;
 
   // Torque on chassis about center of mass
-  const torque = -(rmx * fy - rmy * fx);
+  const torque = -(rmx * fyC - rmy * fxC);
   b.cva += (torque / b.inertia) * dt;
 }
 

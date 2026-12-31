@@ -426,6 +426,49 @@ canvas {
   color: #fee2e2;
 }
 
+.diff-btn.active[data-diff="black_extreme"] {
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.65), rgba(15, 23, 42, 0.92));
+  border-color: #ef4444;
+  color: #fecaca;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.35);
+}
+
+.trail-tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trail-tiers.hidden {
+  display: none;
+}
+
+.trail-tier-group {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 7px 9px 8px;
+}
+
+.trail-tier-hdr {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  text-align: left;
+  margin-bottom: 6px;
+}
+
+.trail-tier-hdr.tier-green { color: #4ade80; }
+.trail-tier-hdr.tier-blue { color: #60a5fa; }
+.trail-tier-hdr.tier-black { color: #f87171; }
+
+.trail-tier-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
 .diff-btn.active[data-diff="aline"] {
   background: rgba(245, 158, 11, 0.28);
   border-color: #fbbf24;
