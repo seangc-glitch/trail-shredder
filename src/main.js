@@ -8,11 +8,47 @@ const showroomOverlay = document.getElementById('showroom-overlay');
 const startOverlay = document.getElementById('start-overlay');
 const testMenuOverlay = document.getElementById('test-menu-overlay');
 const crashOverlay = document.getElementById('crash-overlay');
+const settingsOverlay = document.getElementById('settings-overlay');
+const fpsCounterEl = document.getElementById('fps-counter');
 const tuningPanel = document.getElementById('tuning-panel');
 const gameWrap = document.getElementById('game-wrap');
 const btnSlomo = document.getElementById('btn-slomo');
+const btnCamHud = document.getElementById('btn-cam-hud');
 const slomoBar = document.getElementById('slomo-bar');
 const trickBar = document.getElementById('trick-bar');
+
+const CAMERA_MODES = [
+  { id: 'side',    btn: '🎥 Side',      toast: '🎥 SIDE CAMERA' },
+  { id: 'closeup', btn: '🔍 Close-Up',  toast: '🔍 BIKE CLOSE-UP CAM' },
+  { id: 'fork',    btn: '🔧 Fork Cam',  toast: '🔧 DOWNTUBE FORK CAM' },
+  { id: 'fpv',     btn: '🪖 First Person', toast: '🪖 FIRST PERSON — W/S Pitch • Hold A/D Whip!' }
+];
+
+function setCameraMode(modeId, announce = false) {
+  const found = CAMERA_MODES.find((m) => m.id === modeId) || CAMERA_MODES[0];
+  tuning.cameraMode = found.id;
+  if (btnCamHud) {
+    btnCamHud.textContent = found.btn;
+    btnCamHud.classList.toggle('cam-active', found.id !== 'side');
+  }
+  if (announce) {
+    const note = (found.id === 'fpv' && tuning.rendererMode !== '2.5d')
+      ? '🪖 FIRST PERSON (BEST IN 2.5D!)'
+      : found.toast;
+    showTrickToast(note, found.id !== 'side' ? 'good' : '');
+    if (typeof SoundEngine !== 'undefined' && SoundEngine.playUiClick) SoundEngine.playUiClick('tab');
+  }
+}
+
+function cycleCameraMode() {
+  const idx = CAMERA_MODES.findIndex((m) => m.id === (tuning.cameraMode || 'side'));
+  const next = CAMERA_MODES[(idx + 1) % CAMERA_MODES.length];
+  setCameraMode(next.id, true);
+}
+
+if (btnCamHud) {
+  btnCamHud.addEventListener('click', () => cycleCameraMode());
+}
 
 function setTimeScale(scale, announce = false) {
   const clamped = Math.max(0.05, Math.min(1.0, Number(scale) || 1.0));
@@ -53,6 +89,7 @@ function menusHidden() {
     (!hubOverlay || hubOverlay.classList.contains('hidden')) &&
     (!garageOverlay || garageOverlay.classList.contains('hidden')) &&
     (!showroomOverlay || showroomOverlay.classList.contains('hidden')) &&
+    (!settingsOverlay || settingsOverlay.classList.contains('hidden')) &&
     startOverlay.classList.contains('hidden') &&
     testMenuOverlay.classList.contains('hidden');
 }
@@ -62,6 +99,7 @@ function hideAllOverlays() {
   if (hubOverlay) hubOverlay.classList.add('hidden');
   if (garageOverlay) garageOverlay.classList.add('hidden');
   if (showroomOverlay) showroomOverlay.classList.add('hidden');
+  if (settingsOverlay) settingsOverlay.classList.add('hidden');
   if (typeof Bike3DPreview !== 'undefined' && Bike3DPreview.closeShowroom) {
     Bike3DPreview.closeShowroom();
   }
@@ -288,6 +326,13 @@ function hideBikePreview() {
 }
 
 function handleKey(code, pressed) {
+  if (code === 'KeyW') keys.keyW = pressed;
+  else if (code === 'KeyS') keys.keyS = pressed;
+  else if (code === 'KeyA') keys.keyA = pressed;
+  else if (code === 'KeyD') keys.keyD = pressed;
+  else if (code === 'KeyQ') keys.keyQ = pressed;
+  else if (code === 'KeyE') keys.keyE = pressed;
+
   if (code === 'KeyW' || code === 'ArrowUp') keys.up = pressed;
   else if (code === 'KeyS' || code === 'ArrowDown') keys.down = pressed;
   else if (code === 'KeyA' || code === 'KeyQ' || code === 'ArrowLeft') keys.left = pressed;
@@ -295,6 +340,7 @@ function handleKey(code, pressed) {
   else if (code === 'Space') keys.hop = pressed;
   else if (code === 'ShiftLeft' || code === 'ShiftRight') keys.manual = pressed;
   else if (pressed && code === 'KeyF' && menusHidden()) toggleSlomo();
+  else if (pressed && code === 'KeyC' && menusHidden()) cycleCameraMode();
   else if (pressed && code === 'Digit1' && menusHidden()) setTimeScale(1.0, true);
   else if (pressed && code === 'Digit2' && menusHidden()) setTimeScale(0.5, true);
   else if (pressed && code === 'Digit3' && menusHidden()) setTimeScale(0.25, true);
@@ -314,9 +360,13 @@ window.addEventListener('keydown', (e) => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
     e.preventDefault();
   }
-  // ESC key opens the menu while riding, or steps cleanly back from Setup/Showroom/Garage/Menus!
+  // ESC key opens the menu while riding, or steps cleanly back from Settings/Setup/Showroom/Garage/Menus!
   if (e.code === 'Escape') {
     e.preventDefault();
+    if (settingsOverlay && !settingsOverlay.classList.contains('hidden')) {
+      closeSettingsModal();
+      return;
+    }
     if (typeof ManualWorkbench !== 'undefined' && ManualWorkbench.active) {
       ManualWorkbench.close();
       return;
@@ -357,6 +407,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => handleKey(e.code, false));
 window.addEventListener('blur', () => {
   keys.up = keys.down = keys.left = keys.right = keys.hop = keys.manual = false;
+  keys.keyW = keys.keyS = keys.keyA = keys.keyD = keys.keyQ = keys.keyE = false;
 });
 
 // On-screen touch/mouse buttons
@@ -1047,16 +1098,22 @@ const unitMphBtn = document.getElementById('unit-mph');
 const unitKphBtn = document.getElementById('unit-kph');
 unitMphBtn.addEventListener('click', () => {
   tuning.speedUnit = 'mph';
+  gameSettings.speedUnit = 'mph';
+  saveGameSettings();
   unitMphBtn.classList.add('active');
   unitKphBtn.classList.remove('active');
+  syncSettingsUI();
 });
 unitKphBtn.addEventListener('click', () => {
   tuning.speedUnit = 'kph';
+  gameSettings.speedUnit = 'kph';
+  saveGameSettings();
   unitKphBtn.classList.add('active');
   unitMphBtn.classList.remove('active');
+  syncSettingsUI();
 });
 
-// Graphics mode toggle (2.5D Three.js vs classic 2D — synced across Main Menu, Hub, Garage & Setup Drawer!)
+// Graphics mode toggle (2.5D Three.js vs classic 2D — synced across Main Menu, Hub, Garage, Settings & Setup Drawer!)
 const mode25dBtn = document.getElementById('mode-25d');
 const mode2dBtn = document.getElementById('mode-2d');
 function setRendererMode(mode) {
@@ -1065,6 +1122,7 @@ function setRendererMode(mode) {
   if (mode === '2.5d' && typeof Scene3DAdapter !== 'undefined' && Scene3DAdapter.init(c25)) {
     tuning.rendererMode = '2.5d';
     Scene3DAdapter.enabled = true;
+    Scene3DAdapter.applyQuality(gameSettings.quality || 'high');
     if (c25) c25.classList.remove('hidden');
     if (c2d) c2d.classList.add('hidden');
   } else {
@@ -1073,11 +1131,14 @@ function setRendererMode(mode) {
     if (c25) c25.classList.add('hidden');
     if (c2d) c2d.classList.remove('hidden');
   }
+  gameSettings.rendererMode = tuning.rendererMode;
+  saveGameSettings();
   document.querySelectorAll('.gfx-mode-btn[data-gfx-mode]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.gfxMode === tuning.rendererMode);
   });
   if (mode25dBtn) mode25dBtn.classList.toggle('active', tuning.rendererMode === '2.5d');
   if (mode2dBtn) mode2dBtn.classList.toggle('active', tuning.rendererMode === '2d');
+  syncSettingsUI();
 
   // Refresh any visible Garage, Showroom or Bike Selector preview so it immediately switches 3D <-> 2D!
   if (garageOverlay && !garageOverlay.classList.contains('hidden')) {
@@ -1097,6 +1158,9 @@ document.querySelectorAll('.gfx-mode-btn[data-gfx-mode]').forEach((btn) => {
 // Show rider toggle
 document.getElementById('chk-rider').addEventListener('change', (e) => {
   tuning.showRider = e.target.checked;
+  gameSettings.showRider = tuning.showRider;
+  saveGameSettings();
+  syncSettingsUI();
 });
 
 // Slomo controls
@@ -1110,6 +1174,189 @@ const chkSlomoZoom = document.getElementById('chk-slomo-zoom');
 if (chkSlomoZoom) {
   chkSlomoZoom.addEventListener('change', (e) => {
     slomoZoom = e.target.checked;
+    gameSettings.slomoZoom = slomoZoom;
+    saveGameSettings();
+    syncSettingsUI();
+  });
+}
+
+// =========================================================================
+// 8B. SETTINGS MODAL (VSYNC, GRAPHICS QUALITY LOW/MED/HIGH, AUDIO & MISC)
+// =========================================================================
+const QUALITY_DESCS = {
+  low: 'Low: 0.78× render scale, shadows OFF, post-processing OFF, sunbeams & dust OFF for max FPS.',
+  medium: 'Medium: 1.0×–1.15× crisp scale, 1024px dynamic shadows, bloom post-pass & balanced particles.',
+  high: 'High: Native HiDPI (up to 2×), 2048px soft shadows, post-processing bloom, sunbeams & full particles.'
+};
+
+function syncSettingsUI() {
+  if (!settingsOverlay) return;
+  const setSeg = (name, val) => {
+    const grp = settingsOverlay.querySelector(`.seg-group[data-setting="${name}"]`);
+    if (!grp) return;
+    const strVal = String(val);
+    grp.querySelectorAll('.seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.val === strVal);
+    });
+  };
+  setSeg('vsync', gameSettings.vsync ? 'on' : 'off');
+  setSeg('vsyncRate', gameSettings.vsyncRate || 'auto');
+  setSeg('fpsCap', String(gameSettings.fpsCap ?? 144));
+  setSeg('quality', gameSettings.quality || 'high');
+  setSeg('rendererMode', tuning.rendererMode || '2.5d');
+  setSeg('showFps', gameSettings.showFps ? 'on' : 'off');
+  setSeg('audioEnabled', SoundEngine.enabled ? 'on' : 'off');
+  setSeg('menuMusic', gameSettings.menuMusic ? 'on' : 'off');
+  setSeg('speedUnit', tuning.speedUnit || 'mph');
+  setSeg('showRider', tuning.showRider ? 'on' : 'off');
+  setSeg('slomoZoom', slomoZoom ? 'on' : 'off');
+  setSeg('touchControls', gameSettings.touchControls || 'show');
+  setSeg('uiScale', gameSettings.uiScale || 'auto');
+
+  const rowVsRate = document.getElementById('row-vsync-rate');
+  const rowFpsCap = document.getElementById('row-fps-cap');
+  if (rowVsRate) rowVsRate.classList.toggle('hidden', !gameSettings.vsync);
+  if (rowFpsCap) rowFpsCap.classList.toggle('hidden', !!gameSettings.vsync);
+
+  const descVs = document.getElementById('desc-vsync');
+  if (descVs) {
+    descVs.textContent = gameSettings.vsync
+      ? 'ON: Locks frame pacing to monitor VBlank refresh to eliminate screen tearing & micro-stutter.'
+      : 'OFF: Disables VBlank lock for lower input latency with an optional custom FPS cap.';
+  }
+  const descQ = document.getElementById('desc-quality');
+  if (descQ) descQ.textContent = QUALITY_DESCS[gameSettings.quality] || QUALITY_DESCS.high;
+
+  const slVol = document.getElementById('sl-settings-vol');
+  const valVol = document.getElementById('val-settings-vol');
+  const volPct = Math.round((gameSettings.masterVolume ?? 0.85) * 100);
+  if (slVol) slVol.value = String(volPct);
+  if (valVol) valVol.textContent = `${volPct}%`;
+}
+
+function applyAllSettings() {
+  // 1. Graphics Quality (3D world + Showroom/Garage previews + DPR)
+  const q = gameSettings.quality || 'high';
+  if (typeof Scene3DAdapter !== 'undefined' && Scene3DAdapter.applyQuality) {
+    Scene3DAdapter.applyQuality(q);
+  }
+  if (typeof Bike3DPreview !== 'undefined' && Bike3DPreview.applyQuality) {
+    Bike3DPreview.applyQuality(q);
+  }
+  resizeCanvas();
+
+  // 2. FPS Counter visibility
+  if (fpsCounterEl) fpsCounterEl.classList.toggle('hidden', !gameSettings.showFps);
+
+  // 3. Audio settings
+  SoundEngine.setMasterVolume(gameSettings.masterVolume ?? 0.85);
+  SoundEngine.setMenuMusicEnabled(gameSettings.menuMusic !== false);
+  syncAudioButtons();
+
+  // 4. Gameplay & UI Misc settings
+  tuning.speedUnit = gameSettings.speedUnit || 'mph';
+  if (unitMphBtn) unitMphBtn.classList.toggle('active', tuning.speedUnit === 'mph');
+  if (unitKphBtn) unitKphBtn.classList.toggle('active', tuning.speedUnit === 'kph');
+
+  tuning.showRider = gameSettings.showRider !== false;
+  const chkRider = document.getElementById('chk-rider');
+  if (chkRider) chkRider.checked = tuning.showRider;
+
+  slomoZoom = gameSettings.slomoZoom !== false;
+  if (chkSlomoZoom) chkSlomoZoom.checked = slomoZoom;
+
+  const ctrlBar = document.querySelector('.controls-bar');
+  if (ctrlBar) ctrlBar.classList.toggle('user-hidden', gameSettings.touchControls === 'hide');
+
+  // 5. Restart frame loop scheduler mode cleanly if VSync state changed
+  if (typeof restartFrameScheduler === 'function') restartFrameScheduler();
+  syncSettingsUI();
+}
+
+function openSettingsModal() {
+  if (!settingsOverlay) return;
+  syncSettingsUI();
+  settingsOverlay.classList.remove('hidden');
+  SoundEngine.playUiClick('tab');
+}
+
+function closeSettingsModal() {
+  if (!settingsOverlay) return;
+  settingsOverlay.classList.add('hidden');
+  SoundEngine.playUiClick('back');
+}
+
+document.querySelectorAll('.open-settings-btn').forEach((btn) => {
+  btn.addEventListener('click', openSettingsModal);
+});
+const btnCloseSettings = document.getElementById('btn-close-settings');
+const btnDoneSettings = document.getElementById('btn-settings-done');
+const btnResetSettings = document.getElementById('btn-settings-reset');
+if (btnCloseSettings) btnCloseSettings.addEventListener('click', closeSettingsModal);
+if (btnDoneSettings) btnDoneSettings.addEventListener('click', closeSettingsModal);
+if (settingsOverlay) {
+  settingsOverlay.addEventListener('click', (e) => {
+    if (e.target === settingsOverlay) closeSettingsModal();
+  });
+  // Settings tabs
+  settingsOverlay.querySelectorAll('.settings-tab[data-settings-tab]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.settingsTab;
+      settingsOverlay.querySelectorAll('.settings-tab').forEach((t) => t.classList.toggle('active', t === tab));
+      settingsOverlay.querySelectorAll('.settings-pane').forEach((p) => p.classList.toggle('hidden', p.dataset.settingsPane !== target));
+      SoundEngine.playUiClick('tab');
+    });
+  });
+  // Segmented option buttons
+  settingsOverlay.querySelectorAll('.seg-group[data-setting]').forEach((grp) => {
+    const key = grp.dataset.setting;
+    grp.querySelectorAll('.seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.val;
+        if (key === 'vsync') gameSettings.vsync = (val === 'on');
+        else if (key === 'vsyncRate') gameSettings.vsyncRate = val;
+        else if (key === 'fpsCap') gameSettings.fpsCap = Number(val);
+        else if (key === 'quality') gameSettings.quality = val;
+        else if (key === 'rendererMode') {
+          setRendererMode(val);
+          SoundEngine.playUiClick('tab');
+          return;
+        } else if (key === 'showFps') gameSettings.showFps = (val === 'on');
+        else if (key === 'audioEnabled') {
+          SoundEngine.init();
+          SoundEngine.setEnabled(val === 'on');
+        } else if (key === 'menuMusic') gameSettings.menuMusic = (val === 'on');
+        else if (key === 'speedUnit') gameSettings.speedUnit = val;
+        else if (key === 'showRider') gameSettings.showRider = (val === 'on');
+        else if (key === 'slomoZoom') gameSettings.slomoZoom = (val === 'on');
+        else if (key === 'touchControls') gameSettings.touchControls = val;
+        else if (key === 'uiScale') gameSettings.uiScale = val;
+        saveGameSettings();
+        applyAllSettings();
+        SoundEngine.playUiClick('tab');
+      });
+    });
+  });
+  const slVol = document.getElementById('sl-settings-vol');
+  if (slVol) {
+    slVol.addEventListener('input', (e) => {
+      const pct = Number(e.target.value);
+      gameSettings.masterVolume = Math.max(0, Math.min(1, pct / 100));
+      const valVol = document.getElementById('val-settings-vol');
+      if (valVol) valVol.textContent = `${pct}%`;
+      SoundEngine.setMasterVolume(gameSettings.masterVolume);
+      saveGameSettings();
+    });
+  }
+}
+if (btnResetSettings) {
+  btnResetSettings.addEventListener('click', () => {
+    Object.assign(gameSettings, DEFAULT_GAME_SETTINGS);
+    SoundEngine.setEnabled(true);
+    saveGameSettings();
+    setRendererMode(gameSettings.rendererMode);
+    applyAllSettings();
+    showTrickToast('SETTINGS RESET!', 'good');
   });
 }
 
@@ -1292,8 +1539,47 @@ let lastTime = 0;
 let simAccum = 0;
 const FIXED_DT = 1 / 120;
 
-function gameLoop(ts) {
-  const rawDt = Math.min(0.033, Math.max(0.001, (ts - lastTime) / 1000 || 0.016));
+// Hardware VSync Frame Pacer + Uncapped/Capped Scheduler + Live FPS Monitor
+const _framePacer = {
+  rafId: null,
+  timerId: null,
+  channel: (typeof MessageChannel !== 'undefined') ? new MessageChannel() : null,
+  running: false,
+  lastRafTs: 0,
+  vblankMs: 16.6667,
+  lastRenderTs: 0,
+  fpsFrames: 0,
+  fpsAccumMs: 0,
+  lastFpsTs: 0,
+  displayFps: 60,
+  displayMs: 16.7
+};
+
+function _updateFpsReadout(nowMs, frameDeltaMs) {
+  _framePacer.fpsFrames++;
+  _framePacer.fpsAccumMs += frameDeltaMs;
+  if (!_framePacer.lastFpsTs) _framePacer.lastFpsTs = nowMs;
+  const elapsed = nowMs - _framePacer.lastFpsTs;
+  if (elapsed >= 350) {
+    _framePacer.displayFps = Math.round((_framePacer.fpsFrames * 1000) / Math.max(1, elapsed));
+    _framePacer.displayMs = _framePacer.fpsAccumMs / Math.max(1, _framePacer.fpsFrames);
+    _framePacer.fpsFrames = 0;
+    _framePacer.fpsAccumMs = 0;
+    _framePacer.lastFpsTs = nowMs;
+    if (fpsCounterEl && gameSettings.showFps) {
+      const modeTag = gameSettings.vsync
+        ? (gameSettings.vsyncRate === 'auto' ? 'VSync' : `VSync ${gameSettings.vsyncRate}Hz`)
+        : (gameSettings.fpsCap > 0 ? `Cap ${gameSettings.fpsCap}` : 'Uncapped');
+      fpsCounterEl.textContent = `${_framePacer.displayFps} FPS • ${_framePacer.displayMs.toFixed(1)}ms • ${modeTag} • ${(gameSettings.quality || 'high').toUpperCase()}`;
+    }
+  }
+}
+
+function stepAndRenderFrame(ts, quantizedDtSec = null) {
+  const rawDt = quantizedDtSec !== null
+    ? quantizedDtSec
+    : Math.min(0.033, Math.max(0.001, (ts - lastTime) / 1000 || 0.016));
+  const realFrameMs = Math.max(0.5, (ts - (lastTime || (ts - 16.67))));
   lastTime = ts;
 
   // Smoothly ramp time scale for cinematic Slomo transitions
@@ -1386,15 +1672,40 @@ function gameLoop(ts) {
     SoundEngine.silence();
   }
 
-  // Render active graphics backend: 2.5D Three.js PBR OR classic 2D + WebGL sky
+    // Render active graphics backend: 2.5D Three.js PBR OR classic 2D + WebGL sky
   if (tuning.rendererMode === '2.5d' && typeof Scene3DAdapter !== 'undefined' && Scene3DAdapter.active) {
     Scene3DAdapter.syncFrame(bike, camera, simTime, ragdoll);
     Scene3DAdapter.render();
+    // Flush WebGL command buffer promptly when VSync is ON so GPU presents cleanly inside VBlank!
+    if (gameSettings.vsync && Scene3DAdapter.renderer && Scene3DAdapter.renderer.getContext) {
+      const glCtx = Scene3DAdapter.renderer.getContext();
+      if (glCtx && glCtx.flush) glCtx.flush();
+    }
   } else {
+    // Support Close-Up / Fork Cam / FPV zoom framing in classic 2D mode too!
+    let rCamX = camera.x, rCamY = camera.y, rCamZoom = camera.zoom;
+    if (bike && !isCrashed && tuning.cameraMode && tuning.cameraMode !== 'side') {
+      if (tuning.cameraMode === 'closeup') {
+        rCamZoom = Math.max(camera.zoom, 1.75);
+        rCamX = bike.cx - (viewW / rCamZoom) * 0.45;
+        rCamY = bike.cy - (viewH / rCamZoom) * 0.52;
+      } else if (tuning.cameraMode === 'fork') {
+        const fW = localToWorld(bike, bike.front.mountX + 26, bike.front.mountY + 46);
+        rCamZoom = Math.max(camera.zoom, 2.55);
+        rCamX = fW.x - (viewW / rCamZoom) * 0.50;
+        rCamY = fW.y - (viewH / rCamZoom) * 0.50;
+      } else if (tuning.cameraMode === 'fpv') {
+        const fW = localToWorld(bike, bike.front.mountX + 45, bike.front.mountY + 10);
+        rCamZoom = Math.max(camera.zoom, 2.10);
+        rCamX = fW.x - (viewW / rCamZoom) * 0.25;
+        rCamY = fW.y - (viewH / rCamZoom) * 0.50;
+      }
+    }
+    const cam2d = { x: rCamX, y: rCamY, zoom: rCamZoom, focusX: camera.focusX, focusY: camera.focusY };
     drawBackground();
     ctx.save();
-    ctx.scale(camera.zoom, camera.zoom);
-    ctx.translate(-camera.x, -camera.y);
+    ctx.scale(rCamZoom, rCamZoom);
+    ctx.translate(-rCamX, -rCamY);
     drawTerrain();
     drawWoodenFeatures();
     drawDistanceMarkers();
@@ -1410,8 +1721,8 @@ function gameLoop(ts) {
       let headlight = null;
       if (pal.isNight && bike) {
         const barW = localToWorld(bike, bike.front.mountX, bike.front.mountY - 6);
-        const sx = (barW.x - camera.x) * camera.zoom;
-        const sy = (barW.y - camera.y) * camera.zoom;
+        const sx = (barW.x - rCamX) * rCamZoom;
+        const sy = (barW.y - rCamY) * rCamZoom;
         const beamAng = bike.ca + 0.14;
         headlight = {
           on: true,
@@ -1421,12 +1732,88 @@ function gameLoop(ts) {
           dy: -Math.sin(beamAng)
         };
       }
-      WebGLRenderer.render(pal, camera, headlight, simTime, viewW, viewH);
+      WebGLRenderer.render(pal, cam2d, headlight, simTime, viewW, viewH);
     }
   }
 
   updateHUD(simDt);
-  requestAnimationFrame(gameLoop);
+  _updateFpsReadout(ts, realFrameMs);
+}
+
+function _vsyncLoop(ts) {
+  if (!_framePacer.running || !gameSettings.vsync) return;
+  // Measure hardware monitor VBlank interval smoothly (60/90/120/144/165/240Hz)
+  if (_framePacer.lastRafTs > 0) {
+    const rafGap = ts - _framePacer.lastRafTs;
+    if (rafGap >= 3.5 && rafGap <= 25.0) {
+      _framePacer.vblankMs = _framePacer.vblankMs * 0.90 + rafGap * 0.10;
+    }
+  }
+  _framePacer.lastRafTs = ts;
+
+  // Enforce VSync refresh target strictly on hardware VBlank boundaries (Native / 60Hz / 30Hz)
+  const targetHz = gameSettings.vsyncRate === '30' ? 30 : gameSettings.vsyncRate === '60' ? 60 : 0;
+  const minIntervalMs = targetHz > 0 ? (1000 / targetHz) : 0;
+  const sinceRender = ts - _framePacer.lastRenderTs;
+  if (minIntervalMs === 0 || sinceRender >= minIntervalMs - _framePacer.vblankMs * 0.35) {
+    // Quantize simulation dt to exact VBlank multiple when within jitter tolerance -> eliminates micro-stutter!
+    let qDtSec = null;
+    if (_framePacer.lastRenderTs > 0 && sinceRender > 2 && sinceRender < 40) {
+      const vb = Math.max(4.0, _framePacer.vblankMs);
+      const mult = Math.max(1, Math.round(sinceRender / vb));
+      const snappedMs = mult * vb;
+      if (Math.abs(sinceRender - snappedMs) <= vb * 0.30) {
+        qDtSec = Math.min(0.033, snappedMs / 1000);
+      }
+    }
+    _framePacer.lastRenderTs = ts;
+    stepAndRenderFrame(ts, qDtSec);
+  }
+  _framePacer.rafId = requestAnimationFrame(_vsyncLoop);
+}
+
+function _unlockedTick() {
+  if (!_framePacer.running || gameSettings.vsync) return;
+  if (document.hidden) {
+    _framePacer.timerId = setTimeout(_unlockedTick, 50);
+    return;
+  }
+  const now = performance.now();
+  const cap = Number(gameSettings.fpsCap) || 0;
+  const minMs = cap > 0 ? (1000 / cap) : 0;
+  if (minMs === 0 || (now - _framePacer.lastRenderTs) >= minMs - 0.6) {
+    _framePacer.lastRenderTs = now;
+    stepAndRenderFrame(now, null);
+  }
+  if (cap === 0 && _framePacer.channel) {
+    _framePacer.channel.port2.postMessage(null);
+  } else {
+    const waitMs = minMs > 0 ? Math.max(0, Math.floor(minMs - (performance.now() - _framePacer.lastRenderTs) - 1)) : 0;
+    _framePacer.timerId = setTimeout(_unlockedTick, waitMs);
+  }
+}
+
+if (_framePacer.channel) {
+  _framePacer.channel.port1.onmessage = () => _unlockedTick();
+}
+
+function restartFrameScheduler() {
+  if (_framePacer.rafId) {
+    cancelAnimationFrame(_framePacer.rafId);
+    _framePacer.rafId = null;
+  }
+  if (_framePacer.timerId) {
+    clearTimeout(_framePacer.timerId);
+    _framePacer.timerId = null;
+  }
+  if (!_framePacer.running) return;
+  _framePacer.lastRenderTs = performance.now();
+  _framePacer.lastRafTs = 0;
+  if (gameSettings.vsync) {
+    _framePacer.rafId = requestAnimationFrame(_vsyncLoop);
+  } else {
+    _framePacer.timerId = setTimeout(_unlockedTick, 0);
+  }
 }
 
 window.onload = function () {
@@ -1442,6 +1829,8 @@ window.onload = function () {
   syncSlidersFromTuning();
   renderMenuBikeList();
   updateMenuSummary();
-  setRendererMode(tuning.rendererMode || '2.5d');
-  requestAnimationFrame(gameLoop);
+  setRendererMode(gameSettings.rendererMode || tuning.rendererMode || '2.5d');
+  applyAllSettings();
+  _framePacer.running = true;
+  restartFrameScheduler();
 };

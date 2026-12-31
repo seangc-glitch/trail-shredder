@@ -4,6 +4,8 @@
 const SoundEngine = {
   ctx: null,
   enabled: true,
+  masterVolume: (typeof gameSettings !== 'undefined' && typeof gameSettings.masterVolume === 'number') ? gameSettings.masterVolume : 0.85,
+  menuMusicEnabled: (typeof gameSettings !== 'undefined' && typeof gameSettings.menuMusic === 'boolean') ? gameSettings.menuMusic : true,
   initialized: false,
   masterGain: null,
   noiseBuffer: null,
@@ -49,7 +51,7 @@ const SoundEngine = {
       if (!AudioCtx) return;
       this.ctx = new AudioCtx();
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.enabled ? 0.85 : 0;
+      this.masterGain.gain.value = this.enabled ? this.masterVolume : 0;
       this.masterGain.connect(this.ctx.destination);
 
       // Generate 2-second brown/pink-weighted noise buffer for organic dirt & forest breeze
@@ -203,7 +205,7 @@ const SoundEngine = {
       mWet.connect(this.musicGain);
 
       this.initialized = true;
-      if (this.menuMusicActive) {
+      if (this.menuMusicActive && this.menuMusicEnabled) {
         this.startMenuMusic();
       }
     } catch (e) {}
@@ -394,7 +396,7 @@ const SoundEngine = {
   // Atmospheric PNW freeride / indie-MTB menu soundtrack (86 BPM, D minor loop)
   setMenuMusicActive(active) {
     this.menuMusicActive = !!active;
-    if (this.menuMusicActive) {
+    if (this.menuMusicActive && this.menuMusicEnabled) {
       if (this.initialized) this.startMenuMusic();
     } else {
       this.stopMenuMusic();
@@ -402,7 +404,7 @@ const SoundEngine = {
   },
 
   startMenuMusic() {
-    if (!this.initialized || !this.ctx || !this.musicGain) return;
+    if (!this.initialized || !this.ctx || !this.musicGain || !this.menuMusicEnabled) return;
     const now = this.ctx.currentTime;
     this.musicGain.gain.cancelScheduledValues(now);
     this.musicGain.gain.setTargetAtTime(0.24, now, 0.35);
@@ -584,7 +586,23 @@ const SoundEngine = {
   setEnabled(flag) {
     this.enabled = !!flag;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.enabled ? 0.85 : 0, this.ctx.currentTime, 0.03);
+      this.masterGain.gain.setTargetAtTime(this.enabled ? this.masterVolume : 0, this.ctx.currentTime, 0.03);
+    }
+  },
+
+  setMasterVolume(vol01) {
+    this.masterVolume = Math.max(0, Math.min(1, Number(vol01) || 0));
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.enabled ? this.masterVolume : 0, this.ctx.currentTime, 0.025);
+    }
+  },
+
+  setMenuMusicEnabled(flag) {
+    this.menuMusicEnabled = !!flag;
+    if (!this.menuMusicEnabled) {
+      this.stopMenuMusic();
+    } else if (this.menuMusicActive && this.initialized) {
+      this.startMenuMusic();
     }
   },
 

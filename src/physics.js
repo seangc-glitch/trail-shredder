@@ -45,14 +45,14 @@ function createBike(startX = 120) {
   let rearDirX = -0.10 / rDirLen;
   let rearDirY = 0.995 / rDirLen;
 
-  // True-to-scale 200mm DH suspension (21px = 210mm @ 100 px/m — realistic physical travel, zero over-compression!)
-  let frontMountX = 28, frontMountY = -56, frontRest = 108, frontTravel = 21, frontMm = 200;
+  // Full usable stanchion travel calibrated 1:1 to scaled 3D GLB forks (leaves ~1.6cm bottom-out bumper below crown!)
+  let frontMountX = 28, frontMountY = -56, frontRest = 108, frontTravel = 23.0, frontMm = 200;
   let rearMountX = -72, rearMountY = -18, rearRest = 60, rearTravel = 21, rearMm = 200;
   let frontRadius = 39, rearRadius = 37;
-  let fSpring = 2310, rSpring = 2450, fComp = 76, rComp = 82, fReb = 126, rReb = 132;
+  let fSpring = 2160, rSpring = 2450, fComp = 76, rComp = 82, fReb = 126, rReb = 132;
 
   if (model === 'v10') {
-    // Santa Cruz V10 8: true 200mm VPP rear travel (21cm physical stroke = Fox 40 vertical travel, zero ground clipping!)
+    // Santa Cruz V10 8: true 200mm VPP rear travel (21cm physical stroke, zero ground clipping!)
     rearTravel = 21;
     rSpring = 2450;
     rComp = 82;
@@ -69,49 +69,49 @@ function createBike(startX = 120) {
     rComp = 82;
     rReb = 132;
   } else if (isMonster) {
-    frontMountX = 26; frontMountY = -64; frontRest = 132; frontTravel = 40; frontMm = 400;
+    frontMountX = 26; frontMountY = -64; frontRest = 132; frontTravel = 42.0; frontMm = 400;
     rearMountX = -72; rearMountY = -34; rearRest = 84; rearTravel = 38; rearMm = 380;
-    fSpring = 1430; rSpring = 1540; fComp = 82; rComp = 88; fReb = 118; rReb = 124;
+    fSpring = 1400; rSpring = 1540; fComp = 82; rComp = 88; fReb = 118; rReb = 124;
   } else if (isCapra) {
-    frontMountX = 32; frontMountY = -48; frontRest = 96; frontTravel = 17.5; frontMm = 170;
+    frontMountX = 32; frontMountY = -48; frontRest = 96; frontTravel = 22.4; frontMm = 170;
     rearMountX = -68; rearMountY = -15; rearRest = 54; rearTravel = 18; rearMm = 170;
     frontRadius = 38; rearRadius = 36;
-    fSpring = 2760; rSpring = 2820; fComp = 83; rComp = 88; fReb = 132; rReb = 136;
+    fSpring = 2420; rSpring = 2820; fComp = 83; rComp = 88; fReb = 132; rReb = 136;
   } else if (isTrickshot) {
-    frontMountX = 32; frontMountY = -42; frontRest = 80; frontTravel = 10.5; frontMm = 100;
+    frontMountX = 32; frontMountY = -42; frontRest = 80; frontTravel = 14.8; frontMm = 100;
     rearMountX = -60; rearMountY = 20; rearRest = 10; rearTravel = 4; rearMm = 0;
     frontRadius = 33; rearRadius = 33;
-    fSpring = 4450; rSpring = 1850; fComp = 112; rComp = 320; fReb = 152; rReb = 540;
+    fSpring = 3880; rSpring = 1850; fComp = 112; rComp = 320; fReb = 152; rReb = 540;
   } else if (isCityOne) {
     // Qlife CityOne 2.0: true 80mm chrome coil commuter fork & rigid hardtail 500W hub rear
-    frontMountX = 32; frontMountY = -44; frontRest = 82; frontTravel = 8.5; frontMm = 80;
+    frontMountX = 32; frontMountY = -44; frontRest = 82; frontTravel = 9.5; frontMm = 80;
     rearMountX = -64; rearMountY = 21; rearRest = 10; rearTravel = 4; rearMm = 0;
     frontRadius = 34; rearRadius = 34;
-    fSpring = 5200; rSpring = 1850; fComp = 122; rComp = 320; fReb = 145; rReb = 540;
+    fSpring = 4850; rSpring = 1850; fComp = 122; rComp = 320; fReb = 145; rReb = 540;
   } else if (isCoop) {
     // Co-op DRT 1.1 (2024): true 100mm SR Suntour XCT coil fork & XC hardtail rear
-    frontMountX = 32; frontMountY = -46; frontRest = 84; frontTravel = 10.5; frontMm = 100;
+    frontMountX = 32; frontMountY = -46; frontRest = 84; frontTravel = 13.0; frontMm = 100;
     rearMountX = -64; rearMountY = 21; rearRest = 10; rearTravel = 4; rearMm = 0;
     frontRadius = 36; rearRadius = 36;
-    fSpring = 5250; rSpring = 1850; fComp = 125; rComp = 320; fReb = 148; rReb = 540;
+    fSpring = 4650; rSpring = 1850; fComp = 125; rComp = 320; fReb = 148; rReb = 540;
   } else if (isCoop33) {
     // Co-op DRT 3.3 (2024): true 140mm RockShox 35 air fork & 130mm Horst-link Deluxe Select+ rear
-    frontMountX = 32; frontMountY = -45; frontRest = 90; frontTravel = 14.5; frontMm = 140;
+    frontMountX = 32; frontMountY = -45; frontRest = 90; frontTravel = 17.2; frontMm = 140;
     rearMountX = -68; rearMountY = -14; rearRest = 50; rearTravel = 14; rearMm = 130;
     frontRadius = 38; rearRadius = 38;
-    fSpring = 3050; rSpring = 3480; fComp = 89; rComp = 94; fReb = 140; rReb = 144;
+    fSpring = 2780; rSpring = 3480; fComp = 89; rComp = 94; fReb = 140; rReb = 144;
   } else if (isMetaSx) {
     // Commencal META SX V5: true 170mm Fox 38 / 165mm VCS Mullet 29/27.5
-    frontMountX = 32; frontMountY = -47; frontRest = 96; frontTravel = 17.5; frontMm = 170;
+    frontMountX = 32; frontMountY = -47; frontRest = 96; frontTravel = 22.4; frontMm = 170;
     rearMountX = -70; rearMountY = -16; rearRest = 54; rearTravel = 17.5; rearMm = 165;
     frontRadius = 38; rearRadius = 36;
-    fSpring = 2760; rSpring = 2900; fComp = 83; rComp = 88; fReb = 132; rReb = 136;
+    fSpring = 2420; rSpring = 2900; fComp = 83; rComp = 88; fReb = 132; rReb = 136;
   } else if (isTyee) {
     // Propain Tyee 6 AL: true 170mm ZEB / 160mm PRO10 full 29er
-    frontMountX = 32; frontMountY = -47; frontRest = 96; frontTravel = 17.5; frontMm = 170;
+    frontMountX = 32; frontMountY = -47; frontRest = 96; frontTravel = 23.0; frontMm = 170;
     rearMountX = -69; rearMountY = -15; rearRest = 52; rearTravel = 17; rearMm = 160;
     frontRadius = 38; rearRadius = 38;
-    fSpring = 2810; rSpring = 2980; fComp = 85; rComp = 90; fReb = 134; rReb = 138;
+    fSpring = 2420; rSpring = 2980; fComp = 85; rComp = 90; fReb = 134; rReb = 138;
   }
 
   // Apply custom installed Garage fork & rear shock overrides (including Monster 400mm!)
@@ -155,6 +155,11 @@ function createBike(startX = 120) {
     hopCooldown: 0,
     hopPreloadTimer: 0,
     manualGrace: 0,
+    whipAngle: 0,
+    whipVel: 0,
+    whipPeak: 0,
+    whipHoldDir: 0,
+    whipHoldTime: 0,
     frontTravelMm: frontMm,
     rearTravelMm: rearMm,
     forkSnapped: false,
@@ -880,11 +885,14 @@ function stepPhysics(b, dt) {
     b.front.vy += GRAVITY * subDt;
     b.rear.vy += GRAVITY * subDt;
 
-    // Rider pitch & manual balance
+    // Rider pitch & manual balance (In First Person POV: W pitches UP, S pitches DOWN, A/D hold to Whip!)
     const airborne = !b.front.grounded && !b.rear.grounded;
-    const pitchRate = (airborne ? 11.2 : 6.4) * (b.airPitchMul || 1.0);
-    if (keys.left) b.cva -= pitchRate * subDt;
-    if (keys.right) b.cva += pitchRate * subDt;
+    const isFpv = (typeof tuning !== 'undefined' && tuning.cameraMode === 'fpv');
+    const pitchUpInput = isFpv ? (keys.keyW || keys.keyQ) : keys.left;
+    const pitchDownInput = isFpv ? (keys.keyS || keys.keyE) : keys.right;
+    const pitchRate = (airborne ? 11.2 : (isFpv ? 3.2 : 6.4)) * (b.airPitchMul || 1.0);
+    if (pitchUpInput) b.cva -= pitchRate * subDt;
+    if (pitchDownInput) b.cva += pitchRate * subDt;
 
     // Brief grace window so trail chatter never cancels a manual mid-hold
     if (b.rear.grounded) b.manualGrace = 0.14;
@@ -896,7 +904,7 @@ function stepPhysics(b, dt) {
       const mMul = b.manualMul || 1.0;
       const mNorm = getTerrainNormal(b.rear.x, !!b.rear.onWood);
       const mSlopeAng = Math.max(-0.55, Math.min(0.55, Math.atan2(mNorm.ty, mNorm.tx)));
-      const tiltAdj = keys.left ? -0.14 : keys.right ? 0.10 : 0;
+      const tiltAdj = pitchUpInput ? -0.14 : pitchDownInput ? 0.10 : 0;
       const targetAngle = mSlopeAng - 0.40 + tiltAdj;
       const err = targetAngle - b.ca;
       const kp = 94 * mMul;
@@ -977,6 +985,43 @@ function stepPhysics(b, dt) {
   // Update dynamic standing rider & secondary leg-suspension spring-damper
   updateRiderSuspension(b, dt);
 
+  // Progressive Moto Whip physics in First Person POV (hold A = Whip Left, hold D = Whip Right!)
+  // Longer you hold A/D in the air, the deeper and more sideways/laid-out the whip gets; releasing brings it smoothly back straight!
+  const isFpvNow = (typeof tuning !== 'undefined' && tuning.cameraMode === 'fpv');
+  const airborneForWhip = !b.front.grounded && !b.rear.grounded;
+  const whipInput = isFpvNow ? ((keys.keyA ? 1 : 0) - (keys.keyD ? 1 : 0)) : 0;
+  if (whipInput !== 0) {
+    if (b.whipHoldDir !== whipInput) {
+      b.whipHoldDir = whipInput;
+      b.whipHoldTime = 0;
+      if (airborneForWhip && typeof SoundEngine !== 'undefined' && SoundEngine.playTrickWhoosh) {
+        SoundEngine.playTrickWhoosh('tailwhip');
+      }
+    }
+    b.whipHoldTime = Math.min(2.2, (b.whipHoldTime || 0) + dt);
+    const maxWhipRad = airborneForWhip ? 1.28 : 0.24; // Up to ~73° laid-out moto whip in air, subtle ~14° carve on dirt
+    const ramp = Math.min(1.0, 0.28 + b.whipHoldTime * 0.92);
+    const targetWhip = whipInput * maxWhipRad * ramp;
+    const kWhip = airborneForWhip ? 32 : 24;
+    const cWhip = airborneForWhip ? 8.5 : 9.0;
+    b.whipVel = (b.whipVel || 0) + (kWhip * (targetWhip - (b.whipAngle || 0)) - cWhip * (b.whipVel || 0)) * dt;
+    b.whipAngle = Math.max(-1.34, Math.min(1.34, (b.whipAngle || 0) + b.whipVel * dt));
+    if (airborneForWhip) {
+      b.whipPeak = Math.max(b.whipPeak || 0, Math.abs(b.whipAngle));
+    }
+  } else {
+    b.whipHoldDir = 0;
+    b.whipHoldTime = 0;
+    const kRet = airborneForWhip ? 22 : 44;
+    const cRet = airborneForWhip ? 7.2 : 11.5;
+    b.whipVel = (b.whipVel || 0) + (-kRet * (b.whipAngle || 0) - cRet * (b.whipVel || 0)) * dt;
+    b.whipAngle = (b.whipAngle || 0) + b.whipVel * dt;
+    if (Math.abs(b.whipAngle) < 0.004 && Math.abs(b.whipVel) < 0.01) {
+      b.whipAngle = 0;
+      b.whipVel = 0;
+    }
+  }
+
   // Qlife CityOne 2.0: 5% random battery explosion countdown while under electric motor load!
   if (b.batteryWillExplode && !b.batteryExploded && !isCrashed) {
     const spdNow = Math.hypot(b.cvx, b.cvy);
@@ -1035,6 +1080,15 @@ function stepPhysics(b, dt) {
 
     const flips = Math.round(Math.abs(airFlipAccum) / (Math.PI * 2));
     const trickCount = (b.trick && b.trick.completed) ? b.trick.completed.length : 0;
+    const whipDeg = Math.round(((b.whipPeak || 0) * 180) / Math.PI);
+    const landedWhip = whipDeg >= 22;
+    if (landedWhip && Math.abs(b.whipAngle || 0) < 0.62) {
+      const wPts = whipDeg >= 55 ? 850 : whipDeg >= 38 ? 550 : 350;
+      const wLabel = whipDeg >= 55 ? `MEGA MOTO WHIP ${whipDeg}°!` : whipDeg >= 38 ? `BIG WHIP ${whipDeg}°!` : `WHIP ${whipDeg}°!`;
+      score += wPts;
+      showTrickToast(`${wLabel} +${wPts}`, 'perfect');
+    }
+    b.whipPeak = 0;
     if (airTime > 0.88 || flips >= 1 || trickCount > 0) {
       // Compare bike angle to the terrain slope under the bike
       const onWoodNow = (b.front.grounded && b.front.onWood) || (b.rear.grounded && b.rear.onWood);

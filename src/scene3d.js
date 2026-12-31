@@ -601,7 +601,7 @@ const Scene3DAdapter = {
       this.active = true;
       this.enabled = true;
 
-      this.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 1.5));
+      this.applyQuality((typeof gameSettings !== 'undefined' && gameSettings.quality) ? gameSettings.quality : 'high');
       return true;
     } catch (err) {
       console.warn('[Scene3DAdapter] Three.js init failed; falling back to 2D:', err);
@@ -1311,25 +1311,27 @@ const Scene3DAdapter = {
       this.cloudGroup.position.set(cxM * 0.92 + ((timeSec || 0) * 0.22) % 30, cyM * 0.45, 0);
     }
     if (this._sunbeamGroup) {
-      this._sunbeamGroup.visible = !pal.isNight;
+      this._sunbeamGroup.visible = !pal.isNight && (this._qualityLevel !== 'low');
       const bWrap = (((cxM * 0.55) % 16.8) + 16.8) % 16.8;
       this._sunbeamGroup.position.set(cxM - bWrap + 4.0, cyM * 0.5 + 1.0, 0);
     }
     if (this._dustPoints && this._dustBase) {
-      this._dustPoints.visible = !pal.isNight;
+      this._dustPoints.visible = !pal.isNight && (this._qualityLevel !== 'low');
       this._dustPoints.material.color.set(tod === 'sunset' || tod === 'sunrise' ? 0xffd199 : 0xfff5d6);
-      const t = timeSec || 0;
-      const dPos = this._dustPoints.geometry.attributes.position.array;
-      const base = this._dustBase;
-      const wrapW = 26;
-      for (let i = 0; i < base.length; i += 3) {
-        const bx = base[i], by = base[i + 1], bz = base[i + 2];
-        const relX = (((bx - cxM * 0.85 + t * 0.28) % wrapW) + wrapW) % wrapW - wrapW * 0.5;
-        dPos[i]     = cxM + relX;
-        dPos[i + 1] = cyM + by + Math.sin(t * 0.65 + i * 0.7) * 0.35;
-        dPos[i + 2] = bz;
+      if (this._dustPoints.visible) {
+        const t = timeSec || 0;
+        const dPos = this._dustPoints.geometry.attributes.position.array;
+        const base = this._dustBase;
+        const wrapW = 26;
+        for (let i = 0; i < base.length; i += 3) {
+          const bx = base[i], by = base[i + 1], bz = base[i + 2];
+          const relX = (((bx - cxM * 0.85 + t * 0.28) % wrapW) + wrapW) % wrapW - wrapW * 0.5;
+          dPos[i]     = cxM + relX;
+          dPos[i + 1] = cyM + by + Math.sin(t * 0.65 + i * 0.7) * 0.35;
+          dPos[i + 2] = bz;
+        }
+        this._dustPoints.geometry.attributes.position.needsUpdate = true;
       }
-      this._dustPoints.geometry.attributes.position.needsUpdate = true;
     }
 
     const bx = bike ? bike.cx * this.S : cxM;
@@ -1347,9 +1349,43 @@ const Scene3DAdapter = {
     }
   },
 
+  applyQuality(level = 'high') {
+    const q = (level === 'low' || level === 'medium' || level === 'high') ? level : 'high';
+    this._qualityLevel = q;
+    this._usePost = (q !== 'low');
+    this.particleLimit = q === 'low' ? 60 : q === 'medium' ? 140 : this.particleMax;
+    if (!this.renderer) return;
+
+    const shadowsOn = (q !== 'low');
+    this.renderer.shadowMap.enabled = shadowsOn;
+    if (this.sunLight) {
+      this.sunLight.castShadow = shadowsOn;
+      const wantSz = q === 'high' ? 2048 : 1024;
+      if (this.sunLight.shadow.mapSize.x !== wantSz) {
+        this.sunLight.shadow.mapSize.set(wantSz, wantSz);
+        if (this.sunLight.shadow.map) {
+          this.sunLight.shadow.map.dispose();
+          this.sunLight.shadow.map = null;
+        }
+      }
+    }
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this._sunbeamGroup) this._sunbeamGroup.visible = (q !== 'low');
+    if (this._dustPoints) {
+      this._dustPoints.visible = (q !== 'low');
+      if (this._dustPoints.material) {
+        this._dustPoints.material.opacity = q === 'high' ? 0.45 : 0.22;
+      }
+    }
+    const maxDpr = q === 'low' ? 0.78 : q === 'medium' ? 1.15 : 2.0;
+    this.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, maxDpr));
+  },
+
   resize(viewW, viewH, dpr = 1) {
     if (!this.renderer || !this.camera) return;
-    const effDpr = Math.min(dpr, 1.5);
+    const q = this._qualityLevel || (typeof gameSettings !== 'undefined' ? gameSettings.quality : 'high');
+    const maxDpr = q === 'low' ? 0.78 : q === 'medium' ? 1.15 : 2.0;
+    const effDpr = Math.min(dpr, maxDpr);
     this.renderer.setPixelRatio(effDpr);
     this.renderer.setSize(viewW, viewH, false);
     this.camera.aspect = viewW / Math.max(1, viewH);
@@ -1368,23 +1404,19 @@ const Scene3DAdapter = {
       this.invalidateWorld();
     }
 
+    const camMode = (typeof tuning !== 'undefined' && tuning.cameraMode) ? tuning.cameraMode : 'side';
     const visH = viewH / Math.max(0.25, cam.zoom || 1);
     const visW = viewW / Math.max(0.25, cam.zoom || 1);
-    const halfHM = (visH * this.S) * 0.5;
-    const fovRad = (this.CAMERA_25D.fovDeg * Math.PI) / 180;
-    const distZ = Math.max(5.2, Math.min(26.0, halfHM / Math.tan(fovRad * 0.5)));
 
-    const targetX = (cam.x + visW * 0.5) * this.S;
-    const targetY = -(cam.y + visH * 0.5) * this.S;
-    this.camera.position.set(targetX - 0.80, targetY + 0.88, distZ);
-    this.camera.lookAt(targetX, targetY, 0);
-
-    // Wide sliding terrain ribbon (67.2m continuous: -21m behind to +46.2m ahead -> zero pop-in!)
-    this._updateTerrainRibbon(cam.x - 2100, cam.x + visW + 4600);
+    // Extend forward terrain & forest sections further ahead in Fork Cam & First Person views!
+    const aheadExtra = (camMode === 'fpv' || camMode === 'fork') ? 6800 : 4600;
+    const baseMinX = b ? Math.min(cam.x - 2100, b.cx - 1600) : (cam.x - 2100);
+    const baseMaxX = b ? Math.max(cam.x + visW + aheadExtra, b.cx + aheadExtra + 1800) : (cam.x + visW + aheadExtra);
+    this._updateTerrainRibbon(baseMinX, baseMaxX);
 
     const secLen = getSectionLen();
-    const firstSec = Math.max(0, Math.floor((cam.x - 1800) / secLen));
-    const lastSec = Math.floor((cam.x + visW + 2600) / secLen);
+    const firstSec = Math.max(0, Math.floor((baseMinX + 300) / secLen));
+    const lastSec = Math.floor((baseMaxX - 1200) / secLen);
     for (let s = firstSec; s <= lastSec; s++) {
       if (!this.sectionCache.has(s)) {
         const grp = this._buildSection(s);
@@ -1399,6 +1431,7 @@ const Scene3DAdapter = {
       }
     });
 
+    // Build & update bike + rider BEFORE camera placement so attached Fork Cam & FPV read exact frame transforms!
     if (b && typeof Bike3DBuilder !== 'undefined') {
       const forkSpec = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(tuning.bikeModel) : null;
       const shockSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec(tuning.bikeModel) : null;
@@ -1420,10 +1453,138 @@ const Scene3DAdapter = {
       } else {
         Bike3DBuilder.updateRiderRig(this.bikeRig, b, tuning.showRider);
       }
+
+      // In Experimental First Person (FPV), hide head/neck/torso/upper-arms/elbows so nothing blocks the helmet lens while keeping gloved hands on the bars!
+      if (this.bikeRig.rider) {
+        const rd = this.bikeRig.rider;
+        const hideUpper = (camMode === 'fpv' && !ragdollObj);
+        const upperParts = [rd.head, rd.neck, rd.torso, rd.stripe, rd.pack, rd.hipJ, rd.shL, rd.shR, rd.uaL, rd.uaR, rd.elL, rd.elR];
+        for (let i = 0; i < upperParts.length; i++) {
+          if (upperParts[i]) upperParts[i].visible = !hideUpper;
+        }
+      }
+      this.bikeRig.root.updateMatrixWorld(true);
+    }
+
+    // Position 3D Camera according to active cameraMode: 'side' | 'closeup' | 'fork' | 'fpv'
+    let wantFov = this.CAMERA_25D.fovDeg;
+    let wantNear = 0.2;
+
+    if (b && this.bikeRig && camMode !== 'side') {
+      const g = this.bikeRig.glbV10 || this.bikeRig.glbCommencal || this.bikeRig.glbCoop33 ||
+        this.bikeRig.glbTyee || this.bikeRig.glbCapra || this.bikeRig.glbMetaSx ||
+        this.bikeRig.glbCoop || this.bikeRig.glbTrickshot || this.bikeRig.glbCityOne;
+      const bbX = g ? g.bbWX : -0.18;
+      const bbY = g ? g.bbWY : -0.26;
+      const htTopX = g ? g.htTopWX : (b.front.mountX * this.S);
+      const htTopY = g ? g.htTopWY : (-b.front.mountY * this.S);
+      const htBotX = g ? g.htBotWX : (b.front.mountX * this.S + 0.05);
+      const htBotY = g ? g.htBotWY : (-b.front.mountY * this.S - 0.14);
+      const barX = g ? g.barWX : (b.front.mountX * this.S - 0.04);
+      const barY = g ? g.barWY : (-b.front.mountY * this.S + 0.16);
+      const fAxX = g ? g.restFX : (b.front.mountX + b.front.dirX * b.front.restLen) * this.S;
+      const fAxY = g ? g.restFY : -(b.front.mountY + b.front.dirY * b.front.restLen) * this.S;
+
+      if (camMode === 'closeup') {
+        // Pulled back comfortably & speed-locked dead-center onto the bike so it NEVER falls behind at any speed!
+        wantFov = 38;
+        wantNear = 0.08;
+        const bx = b.cx * this.S;
+        const by = -b.cy * this.S;
+        const leadX = Math.max(0.04, Math.min(0.20, (b.cvx || 0) * this.S * 0.022));
+        if (this._cuY === undefined || Math.abs(this._cuY - by) > 6) {
+          this._cuY = by;
+        } else {
+          this._cuY += (by - this._cuY) * 0.65;
+        }
+        this.camera.up.set(0, 1, 0);
+        this.camera.position.set(bx + leadX - 0.18, this._cuY + 0.44, 4.45);
+        this.camera.lookAt(bx + leadX, this._cuY + 0.06, 0);
+      } else if (camMode === 'fork') {
+        // Downtube-mounted wide action cam pulled cleanly back to show the ENTIRE fork (upper crown to front axle + tire!)
+        wantFov = 66;
+        wantNear = 0.04;
+        const dtX = bbX * 0.72 + htBotX * 0.28;
+        const dtY = bbY * 0.65 + htBotY * 0.35;
+        const pCam = new THREE.Vector3(dtX - 0.14, dtY + 0.10, 0.74);
+        const pLook = new THREE.Vector3(
+          htTopX * 0.36 + fAxX * 0.64 + 0.03,
+          htTopY * 0.40 + fAxY * 0.60 - 0.04,
+          0.0
+        );
+        this.bikeRig.root.localToWorld(pCam);
+        this.bikeRig.root.localToWorld(pLook);
+
+        const ca = -b.ca;
+        const ux = -Math.sin(ca) * 0.68;
+        const uy = Math.cos(ca) * 0.68 + 0.32;
+        const uLen = Math.hypot(ux, uy) || 1;
+        this.camera.up.set(ux / uLen, uy / uLen, 0);
+        this.camera.position.copy(pCam);
+        this.camera.lookAt(pLook);
+      } else if (camMode === 'fpv') {
+        // Experimental First Person (Helmet POV): head stays aimed down the 3D trail while bike pitches (W/S) & whips sideways (A/D) beneath you!
+        wantFov = 78;
+        wantNear = 0.04;
+        if (ragdollObj && ragdollObj.nodes && ragdollObj.nodes[0]) {
+          const h = ragdollObj.nodes[0];
+          const hx = h.x * this.S, hy = -h.y * this.S;
+          this.camera.up.set(0, 1, 0);
+          this.camera.position.set(hx - 1.6, hy + 0.75, 1.35);
+          this.camera.lookAt(hx + 0.5, hy, 0);
+        } else {
+          // Compute helmet eye & forward look in pitch-only bike space (NO whip yaw/roll) so you watch the bars & bike whip dramatically left/right!
+          const ca = -b.ca;
+          const cosA = Math.cos(ca), sinA = Math.sin(ca);
+          const bx = b.cx * this.S, by = -b.cy * this.S;
+          const toPitchWorld = (lx, ly) => new THREE.Vector3(
+            bx + lx * cosA - ly * sinA,
+            by + lx * sinA + ly * cosA,
+            0
+          );
+          const pEye = toPitchWorld(barX - 0.48, barY + 0.36);
+          const pLook = toPitchWorld(barX + 2.80, barY - 0.78);
+
+          // Gently look toward upcoming trail elevation ahead so steep drops & landings stay framed!
+          if (typeof getTerrainHeight === 'function') {
+            const aheadGroundY = -getTerrainHeight(b.cx + 480) * this.S;
+            pLook.y = pLook.y * 0.68 + (aheadGroundY + 0.42) * 0.32;
+          }
+          if (this._fpvLookY === undefined || Math.abs(this._fpvLookY - pLook.y) > 4) {
+            this._fpvLookY = pLook.y;
+          } else {
+            this._fpvLookY += (pLook.y - this._fpvLookY) * 0.32;
+          }
+          pLook.y = this._fpvLookY;
+
+          // Subtle head bank follow during big A/D moto whips for intense GoPro feel!
+          const whipTilt = -(b.whipAngle || 0) * 0.14;
+          this.camera.up.set(0, Math.cos(whipTilt), Math.sin(whipTilt));
+          this.camera.position.copy(pEye);
+          this.camera.lookAt(pLook);
+        }
+      }
+    } else {
+      // Classic Side 2.5D Camera
+      const halfHM = (visH * this.S) * 0.5;
+      const fovRad = (wantFov * Math.PI) / 180;
+      const distZ = Math.max(5.2, Math.min(26.0, halfHM / Math.tan(fovRad * 0.5)));
+      const targetX = (cam.x + visW * 0.5) * this.S;
+      const targetY = -(cam.y + visH * 0.5) * this.S;
+      this.camera.up.set(0, 1, 0);
+      this.camera.position.set(targetX - 0.80, targetY + 0.88, distZ);
+      this.camera.lookAt(targetX, targetY, 0);
+    }
+
+    if (Math.abs(this.camera.fov - wantFov) > 0.05 || Math.abs(this.camera.near - wantNear) > 0.005) {
+      this.camera.fov = wantFov;
+      this.camera.near = wantNear;
+      this.camera.updateProjectionMatrix();
     }
 
     if (this.particleMesh && typeof particles !== 'undefined') {
-      const count = Math.min(this.particleMax, particles.length);
+      const lim = this.particleLimit || this.particleMax;
+      const count = Math.min(lim, this.particleMax, particles.length);
       this.particleMesh.count = count;
       const colObj = new THREE.Color();
       for (let i = 0; i < count; i++) {
@@ -1447,7 +1608,8 @@ const Scene3DAdapter = {
 
   render() {
     if (!this.active || !this.renderer || !this.scene || !this.camera) return;
-    if (this._postRT && this._postScene && this._postCam) {
+    const usePost = (this._usePost !== false) && this._postRT && this._postScene && this._postCam;
+    if (usePost) {
       this.renderer.setRenderTarget(this._postRT);
       this.renderer.render(this.scene, this.camera);
       this.renderer.setRenderTarget(null);

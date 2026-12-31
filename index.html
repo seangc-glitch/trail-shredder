@@ -4,12 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Trail Shredder</title>
-  <link rel="stylesheet" href="styles.css?v=20261231d" />
+  <link rel="stylesheet" href="styles.css?v=20261231g" />
 </head>
 <body>
   <div id="game-wrap">
     <canvas id="game-canvas"></canvas>
     <canvas id="canvas-25d"></canvas>
+    <div id="fps-counter" class="fps-counter hidden">60 FPS • 16.7ms • VSync</div>
 
     <!-- TOP HUD -->
     <div class="hud-top">
@@ -55,8 +56,10 @@
         </div>
 
         <div class="btn-row-top">
+          <button id="btn-cam-hud" class="pill-btn" title="Cycle Camera Angle (C): Side • Close-Up • Fork Cam • First Person">🎥 Side</button>
           <button id="btn-slomo" class="pill-btn" title="Slow Motion (F to toggle • Click to cycle)">⏱ Slomo</button>
           <button id="btn-sound" class="pill-btn" title="Toggle Sound Effects">🔊 SFX</button>
+          <button id="btn-settings-hud" class="pill-btn open-settings-btn" title="Open Settings (VSync, Graphics, Audio)">⚙ Settings</button>
           <button id="btn-menu-hud" class="pill-btn" title="Back to Main Menu">☰ Menu</button>
           <button id="btn-chatter" class="pill-btn" title="Jump to Long Trail Chatter">⚡ Chatter</button>
           <button id="btn-tuning" class="pill-btn" title="Adjust Suspension &amp; Trail">⚙ Setup</button>
@@ -200,7 +203,10 @@
 
     <!-- COVER TITLE SCREEN -->
     <div id="title-overlay" class="overlay cover-overlay">
-      <button class="cover-audio-btn" type="button" title="Toggle Music &amp; SFX">🔊 Audio</button>
+      <div class="cover-corner-bar">
+        <button class="cover-settings-btn open-settings-btn" type="button" title="Settings (VSync, Graphics Quality, Audio)">⚙ Settings</button>
+        <button class="cover-audio-btn" type="button" title="Toggle Music &amp; SFX">🔊 Audio</button>
+      </div>
       <div class="cover-content">
         <div class="cover-badge">DH • Enduro • Trail • Freeride • Slopestyle • XC</div>
         <h1 class="cover-title">Trail Shredder</h1>
@@ -220,7 +226,10 @@
 
     <!-- MAIN HUB SCREEN (GARAGE / RIDE — SAME WHIP COVER BACKGROUND) -->
     <div id="hub-overlay" class="overlay cover-overlay hidden">
-      <button class="cover-audio-btn" type="button" title="Toggle Music &amp; SFX">🔊 Audio</button>
+      <div class="cover-corner-bar">
+        <button class="cover-settings-btn open-settings-btn" type="button" title="Settings (VSync, Graphics Quality, Audio)">⚙ Settings</button>
+        <button class="cover-audio-btn" type="button" title="Toggle Music &amp; SFX">🔊 Audio</button>
+      </div>
       <div class="cover-content hub-content">
         <button id="btn-hub-back" class="cover-back-btn" type="button">← Back</button>
         <div class="cover-badge">Choose Mode</div>
@@ -276,6 +285,7 @@
           <button id="btn-showroom-fly" class="showroom-pill-btn" type="button" title="Free Fly Camera (WASD + Space/E + Q/C + Drag)">✈ Free Fly</button>
           <button id="btn-showroom-susp" class="showroom-pill-btn" type="button" title="Cycle Suspension Travel at Your Desired Speed">↕ Suspension</button>
           <button id="btn-showroom-cranks" class="showroom-pill-btn" type="button" title="Hide Chainring &amp; Crankset to Inspect Linkage">⚙ Hide Cranks</button>
+          <button id="btn-showroom-settings" class="showroom-pill-btn open-settings-btn" type="button" title="Settings (VSync, Graphics Quality, Audio)">⚙ Settings</button>
           <button id="btn-showroom-hide-ui" class="showroom-pill-btn" type="button" title="Hide UI for clean view (H)">👁️ Hide UI</button>
         </div>
       </div>
@@ -367,7 +377,10 @@
 
     <!-- GARAGE CUSTOMIZATION WORKSHOP -->
     <div id="garage-overlay" class="overlay cover-overlay hidden">
-      <button class="cover-audio-btn" type="button" title="Toggle Music &amp; SFX">🔊 Audio</button>
+      <div class="cover-corner-bar">
+        <button class="cover-settings-btn open-settings-btn" type="button" title="Settings (VSync, Graphics Quality, Audio)">⚙ Settings</button>
+        <button class="cover-audio-btn" type="button" title="Toggle Music &amp; SFX">🔊 Audio</button>
+      </div>
       <div class="modal garage-modal">
         <div class="menu-modal-top">
           <button id="btn-garage-back" class="menu-back-chip" type="button">← Back</button>
@@ -447,6 +460,10 @@
 
     <!-- RIDE: MAP & BIKE SELECTION OVERLAY -->
     <div id="start-overlay" class="overlay hidden">
+      <div class="cover-corner-bar">
+        <button class="cover-settings-btn open-settings-btn" type="button" title="Settings (VSync, Graphics Quality, Audio)">⚙ Settings</button>
+        <button class="cover-audio-btn" type="button" title="Toggle Music &amp; SFX">🔊 Audio</button>
+      </div>
       <div class="modal menu-modal">
         <div class="menu-modal-top">
           <button id="btn-start-back-hub" class="menu-back-chip" type="button">← Back</button>
@@ -634,6 +651,7 @@
           <span><kbd>Q</kbd>/<kbd>E</kbd> Lean</span>
           <span><kbd>Shift</kbd> Manual</span>
           <span><kbd>Space</kbd> Hop</span>
+          <span><kbd>C</kbd> Camera</span>
           <span><kbd>F</kbd> Slomo</span>
           <span><kbd>R</kbd> Reset</span>
         </div>
@@ -642,6 +660,10 @@
 
     <!-- SUSPENSION TEST ZONES SUB-MENU OVERLAY -->
     <div id="test-menu-overlay" class="overlay hidden">
+      <div class="cover-corner-bar">
+        <button class="cover-settings-btn open-settings-btn" type="button" title="Settings (VSync, Graphics Quality, Audio)">⚙ Settings</button>
+        <button class="cover-audio-btn" type="button" title="Toggle Music &amp; SFX">🔊 Audio</button>
+      </div>
       <div class="modal">
         <div class="modal-badge" style="color: #67e8f9; background: rgba(6, 182, 212, 0.18); border-color: rgba(34, 211, 238, 0.4);">🧪 Suspension Test Lab</div>
         <h1>Select Test Zone</h1>
@@ -692,20 +714,220 @@
         <button id="btn-menu-crash" class="secondary-btn">☰ Main Menu</button>
       </div>
     </div>
+
+    <!-- SETTINGS MODAL OVERLAY (ACCESSIBLE FROM CORNER OF ANY MENU OR HUD) -->
+    <div id="settings-overlay" class="overlay hidden" style="z-index: 75;">
+      <div class="modal settings-modal">
+        <div class="settings-header">
+          <div>
+            <div class="modal-badge" style="margin-bottom: 4px; color: #7dd3fc; background: rgba(14, 165, 233, 0.16); border-color: rgba(56, 189, 248, 0.42);">⚙ System Settings</div>
+            <h2 class="settings-title">Game Settings</h2>
+          </div>
+          <button id="btn-close-settings" class="close-btn" type="button" title="Close Settings (Esc)">✕</button>
+        </div>
+
+        <div class="settings-tabs">
+          <button class="settings-tab active" data-settings-tab="display" type="button">🖥 Display &amp; Graphics</button>
+          <button class="settings-tab" data-settings-tab="audio" type="button">🔊 Audio</button>
+          <button class="settings-tab" data-settings-tab="misc" type="button">🎮 Misc &amp; UI</button>
+        </div>
+
+        <!-- TAB 1: DISPLAY & GRAPHICS -->
+        <div class="settings-pane" data-settings-pane="display">
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-meta">
+                <span class="settings-label">VSync (Vertical Sync)</span>
+                <span id="desc-vsync" class="settings-desc">Locks frame pacing to your monitor refresh (VBlank) to eliminate tearing &amp; micro-stutter.</span>
+              </div>
+              <div class="seg-group" data-setting="vsync">
+                <button class="seg-btn active" data-val="on" type="button">ON</button>
+                <button class="seg-btn" data-val="off" type="button">OFF</button>
+              </div>
+            </div>
+
+            <div id="row-vsync-rate" class="settings-row settings-subrow">
+              <div class="settings-meta">
+                <span class="settings-label">VSync Refresh Target</span>
+                <span class="settings-desc">Native matches your monitor; 60 Hz gives locked tear-free pacing on high-Hz screens.</span>
+              </div>
+              <div class="seg-group" data-setting="vsyncRate">
+                <button class="seg-btn active" data-val="auto" type="button">Native</button>
+                <button class="seg-btn" data-val="60" type="button">60 Hz</button>
+                <button class="seg-btn" data-val="30" type="button">30 Hz</button>
+              </div>
+            </div>
+
+            <div id="row-fps-cap" class="settings-row settings-subrow hidden">
+              <div class="settings-meta">
+                <span class="settings-label">Frame Rate Cap (VSync Off)</span>
+                <span class="settings-desc">Choose max frame rate when VSync is disabled.</span>
+              </div>
+              <div class="seg-group" data-setting="fpsCap">
+                <button class="seg-btn" data-val="60" type="button">60</button>
+                <button class="seg-btn" data-val="120" type="button">120</button>
+                <button class="seg-btn active" data-val="144" type="button">144</button>
+                <button class="seg-btn" data-val="0" type="button">Uncapped</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-meta">
+                <span class="settings-label">Graphics Quality</span>
+                <span id="desc-quality" class="settings-desc">High: Native HiDPI, 2048px soft shadows, post-processing bloom, sunbeams &amp; full particles.</span>
+              </div>
+              <div class="seg-group" data-setting="quality">
+                <button class="seg-btn" data-val="low" type="button">Low</button>
+                <button class="seg-btn" data-val="medium" type="button">Medium</button>
+                <button class="seg-btn active" data-val="high" type="button">High</button>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-meta">
+                <span class="settings-label">Graphics Mode</span>
+                <span class="settings-desc">Switch between 3D PBR 2.5D engine and classic 2D vector renderer.</span>
+              </div>
+              <div class="seg-group" data-setting="rendererMode">
+                <button class="seg-btn active" data-val="2.5d" type="button">🧊 2.5D</button>
+                <button class="seg-btn" data-val="2d" type="button">🎨 2D</button>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-meta">
+                <span class="settings-label">Show FPS &amp; Frame Time</span>
+                <span class="settings-desc">Displays a live FPS, frame-time (ms), and VSync badge in the corner.</span>
+              </div>
+              <div class="seg-group" data-setting="showFps">
+                <button class="seg-btn" data-val="on" type="button">ON</button>
+                <button class="seg-btn active" data-val="off" type="button">OFF</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: AUDIO -->
+        <div class="settings-pane hidden" data-settings-pane="audio">
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-meta">
+                <span class="settings-label">Master Audio</span>
+                <span class="settings-desc">Mute or unmute all sound effects and menu music.</span>
+              </div>
+              <div class="seg-group" data-setting="audioEnabled">
+                <button class="seg-btn active" data-val="on" type="button">ON</button>
+                <button class="seg-btn" data-val="off" type="button">OFF</button>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-meta">
+                <span class="settings-label">Master Volume</span>
+                <span class="settings-desc">Adjust overall loudness of tire dirt, suspension, motor &amp; music.</span>
+              </div>
+              <div class="settings-slider-wrap">
+                <input id="sl-settings-vol" type="range" min="0" max="100" value="85" />
+                <span id="val-settings-vol" class="settings-slider-val">85%</span>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-meta">
+                <span class="settings-label">Menu Soundtrack</span>
+                <span class="settings-desc">Play ambient PNW freeride synth soundtrack while browsing menus.</span>
+              </div>
+              <div class="seg-group" data-setting="menuMusic">
+                <button class="seg-btn active" data-val="on" type="button">ON</button>
+                <button class="seg-btn" data-val="off" type="button">OFF</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: MISC & UI -->
+        <div class="settings-pane hidden" data-settings-pane="misc">
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-meta">
+                <span class="settings-label">Speed Units</span>
+                <span class="settings-desc">Display ride speed telemetry in MPH or KPH.</span>
+              </div>
+              <div class="seg-group" data-setting="speedUnit">
+                <button class="seg-btn active" data-val="mph" type="button">MPH</button>
+                <button class="seg-btn" data-val="kph" type="button">KPH</button>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-meta">
+                <span class="settings-label">Show Rider</span>
+                <span class="settings-desc">Toggle animated 3D/2D rider on the bike (hide to inspect linkage while riding).</span>
+              </div>
+              <div class="seg-group" data-setting="showRider">
+                <button class="seg-btn active" data-val="on" type="button">ON</button>
+                <button class="seg-btn" data-val="off" type="button">OFF</button>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-meta">
+                <span class="settings-label">Slomo Auto-Zoom</span>
+                <span class="settings-desc">Automatically zoom camera in during slow-motion hits &amp; tricks.</span>
+              </div>
+              <div class="seg-group" data-setting="slomoZoom">
+                <button class="seg-btn active" data-val="on" type="button">ON</button>
+                <button class="seg-btn" data-val="off" type="button">OFF</button>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-meta">
+                <span class="settings-label">On-Screen Touch Controls</span>
+                <span class="settings-desc">Hide bottom touch buttons for a cleaner desktop keyboard HUD.</span>
+              </div>
+              <div class="seg-group" data-setting="touchControls">
+                <button class="seg-btn active" data-val="show" type="button">Show</button>
+                <button class="seg-btn" data-val="hide" type="button">Hide</button>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-meta">
+                <span class="settings-label">Menu UI Scale</span>
+                <span class="settings-desc">Adjust menu sizing on ultrawide or compact displays.</span>
+              </div>
+              <div class="seg-group" data-setting="uiScale">
+                <button class="seg-btn" data-val="compact" type="button">Compact</button>
+                <button class="seg-btn active" data-val="auto" type="button">Auto</button>
+                <button class="seg-btn" data-val="large" type="button">Large</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-footer">
+          <button id="btn-settings-reset" class="secondary-btn" type="button">↺ Reset Defaults</button>
+          <button id="btn-settings-done" class="primary-btn" type="button">Done</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="lib/three.min.js"></script>
-  <script src="lib/glb_loader.js?v=20261231d"></script>
-  <script src="src/webgl.js?v=20261231d"></script>
-  <script src="src/config.js?v=20261231d"></script>
-  <script src="src/audio.js?v=20261231d"></script>
-  <script src="src/terrain.js?v=20261231d"></script>
-  <script src="src/physics.js?v=20261231d"></script>
-  <script src="src/crash.js?v=20261231d"></script>
-  <script src="src/bikes.js?v=20261231d"></script>
-  <script src="src/bikes3d.js?v=20261231d"></script>
-  <script src="src/scene3d.js?v=20261231d"></script>
-  <script src="src/garage.js?v=20261231d"></script>
-  <script src="src/main.js?v=20261231d"></script>
+  <script src="lib/glb_loader.js?v=20261231g"></script>
+  <script src="src/webgl.js?v=20261231g"></script>
+  <script src="src/config.js?v=20261231g"></script>
+  <script src="src/audio.js?v=20261231g"></script>
+  <script src="src/terrain.js?v=20261231g"></script>
+  <script src="src/physics.js?v=20261231g"></script>
+  <script src="src/crash.js?v=20261231g"></script>
+  <script src="src/bikes.js?v=20261231g"></script>
+  <script src="src/bikes3d.js?v=20261231g"></script>
+  <script src="src/scene3d.js?v=20261231g"></script>
+  <script src="src/garage.js?v=20261231g"></script>
+  <script src="src/main.js?v=20261231g"></script>
 </body>
 </html>

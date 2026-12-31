@@ -159,6 +159,81 @@ const Bike3DBuilder = {
     d.stanchionAxis.scale.set(1, Math.max(0.06, 1.0 - drop * 0.90), 1);
   },
 
+  // Exact plane-clipping split of a baked world-space mesh along plane (x-ox)*ux + (y-oy)*uy = 0
+  // Returns { negGeo, posGeo, maxS } so upper stanchions stay rigid while exposed lowers telescope cleanly inside seals!
+  _splitMeshByPlane2D(srcMesh, ox, oy, ux, uy) {
+    const geo = srcMesh.geometry.clone();
+    geo.applyMatrix4(srcMesh.matrixWorld);
+    const pos = geo.attributes.position;
+    const norm = geo.attributes.normal;
+    const uv = geo.attributes.uv;
+    const idx = geo.index ? geo.index.array : null;
+    const triCount = idx ? (idx.length / 3) : (pos.count / 3);
+    const negPos = [], negNorm = [], negUv = [];
+    const posPos = [], posNorm = [], posUv = [];
+    let maxS = 0.05;
+
+    const readV = (vi) => ({
+      x: pos.getX(vi), y: pos.getY(vi), z: pos.getZ(vi),
+      nx: norm ? norm.getX(vi) : 0, ny: norm ? norm.getY(vi) : 0, nz: norm ? norm.getZ(vi) : 1,
+      u: uv ? uv.getX(vi) : 0, v: uv ? uv.getY(vi) : 0,
+      s: (pos.getX(vi) - ox) * ux + (pos.getY(vi) - oy) * uy
+    });
+    const lerpV = (a, b, t) => ({
+      x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t,
+      nx: a.nx + (b.nx - a.nx) * t, ny: a.ny + (b.ny - a.ny) * t, nz: a.nz + (b.nz - a.nz) * t,
+      u: a.u + (b.u - a.u) * t, v: a.v + (b.v - a.v) * t,
+      s: 0
+    });
+    const pushPoly = (poly, outP, outN, outU) => {
+      if (poly.length < 3) return;
+      for (let k = 1; k < poly.length - 1; k++) {
+        const vs = [poly[0], poly[k], poly[k + 1]];
+        for (let m = 0; m < 3; m++) {
+          outP.push(vs[m].x, vs[m].y, vs[m].z);
+          if (norm) outN.push(vs[m].nx, vs[m].ny, vs[m].nz);
+          if (uv) outU.push(vs[m].u, vs[m].v);
+        }
+      }
+    };
+    const clipPoly = (poly, keepPos) => {
+      const out = [];
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length];
+        const aIn = keepPos ? (a.s >= 0) : (a.s <= 0);
+        const bIn = keepPos ? (b.s >= 0) : (b.s <= 0);
+        if (aIn) out.push(a);
+        if (aIn !== bIn) {
+          const denom = b.s - a.s;
+          const t = Math.abs(denom) > 1e-8 ? (-a.s / denom) : 0.5;
+          out.push(lerpV(a, b, Math.max(0, Math.min(1, t))));
+        }
+      }
+      return out;
+    };
+
+    for (let t = 0; t < triCount; t++) {
+      const i0 = idx ? idx[t * 3] : (t * 3);
+      const i1 = idx ? idx[t * 3 + 1] : (t * 3 + 1);
+      const i2 = idx ? idx[t * 3 + 2] : (t * 3 + 2);
+      const tri = [readV(i0), readV(i1), readV(i2)];
+      for (let k = 0; k < 3; k++) if (tri[k].s > maxS) maxS = tri[k].s;
+      pushPoly(clipPoly(tri, false), negPos, negNorm, negUv);
+      pushPoly(clipPoly(tri, true), posPos, posNorm, posUv);
+    }
+
+    const buildG = (pArr, nArr, uArr) => {
+      if (pArr.length === 0) return null;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pArr, 3));
+      if (nArr.length) g.setAttribute('normal', new THREE.Float32BufferAttribute(nArr, 3));
+      else g.computeVertexNormals();
+      if (uArr.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(uArr, 2));
+      return g;
+    };
+    return { negGeo: buildG(negPos, negNorm, negUv), posGeo: buildG(posPos, posNorm, posUv), maxS };
+  },
+
   _ensureV10Glb() {
     if (this._v10GlbPromise) return this._v10GlbPromise;
     if (typeof GLBLoader === 'undefined') return null;
@@ -215,6 +290,22 @@ const Bike3DBuilder = {
 
     const glbForkLowers = new THREE.Group();
     const glbStockForkUpper = new THREE.Group();
+    // Telescoping lower half of Fox 40 gold Kashima stanchions (sliced cleanly at lower crown clamp so they ALWAYS end inside the black dust wiper seals!)
+    const v10ForkDir = { x: 0.45580, y: -0.89008 }; // Exact measured +Z Fox 40 stanchion centerline from santa_cruz_v10_dh_bicycle.glb
+    const v10CrownPt = { x: 0.3654, y: 0.3250 };
+    const v10StAng = Math.atan2(v10ForkDir.y, v10ForkDir.x);
+    const glbStanchionTel = new THREE.Group();
+    glbStanchionTel.position.set(v10CrownPt.x, v10CrownPt.y, 0);
+    glbStanchionTel.rotation.z = v10StAng;
+    const glbStanchionTelUnrot = new THREE.Group();
+    glbStanchionTelUnrot.rotation.z = -v10StAng;
+    const glbStanchionTelMeshGrp = new THREE.Group();
+    glbStanchionTelMeshGrp.position.set(-v10CrownPt.x, -v10CrownPt.y, 0);
+    glbStanchionTelUnrot.add(glbStanchionTelMeshGrp);
+    glbStanchionTel.add(glbStanchionTelUnrot);
+    glbStockForkUpper.add(glbStanchionTel);
+    let v10StanchionMaxS = 0.226;
+
     const glbCockpit = new THREE.Group();
     // Rear triangle baked around lower VPP rear-triangle eye (loSwing0) so it moves as a true 4-bar VPP coupler!
     const glbRearSwingarm = new THREE.Group();
@@ -315,6 +406,22 @@ const Bike3DBuilder = {
         return;
       }
       // 4b. Fox 40 upper stanchions & dual crowns (hidden when swapping custom 3D fork!)
+      if (nn.startsWith('1Circle.003') && mn === 'M_Fox40_1') {
+        // Slice gold Kashima stanchion tubes right at lower crown clamp plane so lower exposed half telescopes strictly inside dust seals!
+        const split = this._splitMeshByPlane2D(obj, v10CrownPt.x, v10CrownPt.y, v10ForkDir.x, v10ForkDir.y);
+        if (split.maxS > 0.10) v10StanchionMaxS = split.maxS;
+        if (split.negGeo) {
+          const mUp = new THREE.Mesh(split.negGeo, obj.material);
+          mUp.castShadow = true; mUp.receiveShadow = true; mUp.frustumCulled = false;
+          glbStockForkUpper.add(mUp);
+        }
+        if (split.posGeo) {
+          const mLo = new THREE.Mesh(split.posGeo, obj.material);
+          mLo.castShadow = true; mLo.receiveShadow = true; mLo.frustumCulled = false;
+          glbStanchionTelMeshGrp.add(mLo);
+        }
+        return;
+      }
       if (mn === 'M_Fox40_1' || mn === 'M_Fox40_2') {
         addBaked(obj, glbStockForkUpper, 0, 0, 0);
         return;
@@ -372,6 +479,8 @@ const Bike3DBuilder = {
       glbRoot,
       glbChassis,
       glbStockForkUpper,
+      glbStanchionTel,
+      v10StanchionMaxS,
       glbCockpit,
       glbForkLowers,
       glbRearSwingarm,
@@ -404,8 +513,8 @@ const Bike3DBuilder = {
       sFrame,
       offX,
       offY,
-      forkDir: { x: 0.38607, y: -0.92247 }, // Exact 3D Fox 40 stanchion axis from santa_cruz_v10_dh_bicycle.glb!
-      maxForkTravel: 0.21,
+      forkDir: v10ForkDir, // Exact 3D Fox 40 stanchion axis (0.45580, -0.89008) from santa_cruz_v10_dh_bicycle.glb!
+      maxForkTravel: 0.225,
       htTopWX: 0.300 * sFrame + offX,
       htTopWY: 0.455 * sFrame + offY,
       htBotWX: 0.362 * sFrame + offX,
@@ -580,6 +689,8 @@ const Bike3DBuilder = {
       sFrame,
       offX,
       offY,
+      forkDir,
+      maxForkTravel: 0.235,
       htTopWX: htTop.x * sFrame + offX,
       htTopWY: htTop.y * sFrame + offY,
       htBotWX: htBot.x * sFrame + offX,
@@ -751,6 +862,8 @@ const Bike3DBuilder = {
       sFrame,
       offX,
       offY,
+      forkDir: { x: 0.42446, y: -0.90545 },
+      maxForkTravel: 0.172,
       mainPivot,
       rAxle,
       rockerPivot,
@@ -939,7 +1052,7 @@ const Bike3DBuilder = {
       offX,
       offY,
       forkDir: { x: 0.45824, y: -0.88883 }, // Exact RockShox ZEB stanchion axis (forkCrown -> forkSeal)
-      maxForkTravel: 0.18,
+      maxForkTravel: 0.232,
       upFramePivot,
       upStayPivot,
       lowFramePivot,
@@ -1160,6 +1273,7 @@ const Bike3DBuilder = {
       offX,
       offY,
       forkDir,
+      maxForkTravel: 0.222,
       mainPivot,
       rAxle,
       rockerPivot,
@@ -1351,6 +1465,7 @@ const Bike3DBuilder = {
       offX,
       offY,
       forkDir,
+      maxForkTravel: 0.224,
       mainPivot,
       rAxle,
       rockerPivot,
@@ -1504,6 +1619,7 @@ const Bike3DBuilder = {
       offX,
       offY,
       forkDir,
+      maxForkTravel: 0.128,
       htTopWX: htTop.x * sFrame + offX,
       htTopWY: htTop.y * sFrame + offY,
       htBotWX: htBot.x * sFrame + offX,
@@ -1637,6 +1753,7 @@ const Bike3DBuilder = {
       offX,
       offY,
       forkDir,
+      maxForkTravel: 0.148,
       htTopWX: htTop.x * sFrame + offX,
       htTopWY: htTop.y * sFrame + offY,
       htBotWX: htBot.x * sFrame + offX,
@@ -1770,6 +1887,7 @@ const Bike3DBuilder = {
       offX,
       offY,
       forkDir,
+      maxForkTravel: 0.094,
       htTopWX: htTop.x * sFrame + offX,
       htTopWY: htTop.y * sFrame + offY,
       htBotWX: htBot.x * sFrame + offX,
@@ -4446,8 +4564,11 @@ const Bike3DBuilder = {
 
   updateBikeRig(rig, b, wbOpts = null) {
     const S = this.S;
+    const motoWhip = (b && typeof b.whipAngle === 'number') ? b.whipAngle : 0;
     rig.root.position.set(b.cx * S, -b.cy * S, 0);
-    rig.root.rotation.z = -b.ca;
+    rig.root.rotation.order = 'ZYX';
+    // Apply bike pitch (-b.ca) plus progressive Moto Whip yaw & laid-out table roll!
+    rig.root.rotation.set(-motoWhip * 0.44, motoWhip, -b.ca);
 
     const crownL = { x: b.front.mountX, y: b.front.mountY };
     const isTailwhip = b.trick && b.trick.active === 'tailwhip';
@@ -4566,9 +4687,10 @@ const Bike3DBuilder = {
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (g.glbForkLowers) g.glbForkLowers.visible = !snapped && !hideFork;
         if (!snapped) {
-          // Slide RockShox 35 lowers strictly along true stanchion axis (zero misalignment!)
-          const uxF = 0.42446, uyF = -0.90545;
-          const dAlong = Math.max(-0.15, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
+          // Slide RockShox 35 lowers strictly along true stanchion axis across 100% usable stanchion travel!
+          const uxF = g.forkDir.x, uyF = g.forkDir.y;
+          const fComp = Math.max(0, Math.min(1, b.front.compressionPct || 0));
+          const dAlong = -fComp * g.maxForkTravel;
           if (g.glbForkLowers) {
             g.glbForkLowers.position.set(
               g.forkLowersRest.x + (uxF * (dAlong + forkSlideM)) / g.sFrame,
@@ -4690,9 +4812,10 @@ const Bike3DBuilder = {
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (g.glbForkLowers) g.glbForkLowers.visible = !snapped && !hideFork;
         if (!snapped) {
-          // Slide ZEB red lowers strictly along true stanchion axis (zero misalignment!)
+          // Slide ZEB red lowers strictly along true stanchion axis across full 100% stanchion travel!
           const uxF = g.forkDir.x, uyF = g.forkDir.y;
-          const dAlong = Math.max(-0.18, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
+          const fComp = Math.max(0, Math.min(1, b.front.compressionPct || 0));
+          const dAlong = -fComp * g.maxForkTravel;
           if (g.glbForkLowers) {
             g.glbForkLowers.position.set(
               g.forkLowersRest.x + (uxF * (dAlong + forkSlideM)) / g.sFrame,
@@ -4832,7 +4955,8 @@ const Bike3DBuilder = {
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (g.glbForkLowers) g.glbForkLowers.visible = !snapped && !hideFork;
         if (!snapped) {
-          const dAlong = Math.max(-0.18, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
+          const fComp = Math.max(0, Math.min(1, b.front.compressionPct || 0));
+          const dAlong = -fComp * g.maxForkTravel;
           if (g.glbForkLowers) {
             g.glbForkLowers.position.set(
               g.forkLowersRest.x + (uxF * (dAlong + forkSlideM)) / g.sFrame,
@@ -4967,7 +5091,8 @@ const Bike3DBuilder = {
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (g.glbForkLowers) g.glbForkLowers.visible = !snapped && !hideFork;
         if (!snapped) {
-          const dAlong = Math.max(-0.18, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
+          const fComp = Math.max(0, Math.min(1, b.front.compressionPct || 0));
+          const dAlong = -fComp * g.maxForkTravel;
           if (g.glbForkLowers) {
             g.glbForkLowers.position.set(
               g.forkLowersRest.x + (uxF * (dAlong + forkSlideM)) / g.sFrame,
@@ -5086,8 +5211,8 @@ const Bike3DBuilder = {
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (g.glbForkLowers) g.glbForkLowers.visible = !snapped && !hideFork;
         if (!snapped) {
-          const maxHtFork = rig.glbCityOne ? -0.088 : -0.11;
-          const dAlong = Math.max(maxHtFork, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
+          const fComp = Math.max(0, Math.min(1, b.front.compressionPct || 0));
+          const dAlong = -fComp * g.maxForkTravel;
           if (g.glbForkLowers) {
             g.glbForkLowers.position.set(
               g.forkLowersRest.x + (uxF * (dAlong + forkSlideM)) / g.sFrame,
@@ -5154,9 +5279,10 @@ const Bike3DBuilder = {
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (g.glbForkLowers) g.glbForkLowers.visible = !snapped && !hideFork;
         if (!snapped) {
-          // Slide Commencal Supreme DH Fox 40 lowers strictly along true stanchion axis (zero misalignment!)
-          const uxF = 0.46462, uyF = -0.88551;
-          const dAlong = Math.max(-0.21, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
+          // Slide Commencal Supreme DH Fox 40 lowers strictly along true stanchion axis across full 100% stanchion travel!
+          const uxF = g.forkDir.x, uyF = g.forkDir.y;
+          const fComp = Math.max(0, Math.min(1, b.front.compressionPct || 0));
+          const dAlong = -fComp * g.maxForkTravel;
           if (g.glbForkLowers) {
             g.glbForkLowers.position.set(
               g.forkLowersRest.x + (uxF * (dAlong + forkSlideM)) / g.sFrame,
@@ -5246,10 +5372,18 @@ const Bike3DBuilder = {
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         g.glbForkLowers.visible = !snapped && !hideFork;
         if (!snapped) {
-          // Slide V10 Fox 40 lowers STRICTLY along true 3D stanchion axis (0.38607, -0.92247) — ZERO stanchion poke!
+          // Slide V10 Fox 40 lowers STRICTLY along exact measured stanchion axis (0.45580, -0.89008)
+          // AND telescope lower exposed Kashima stanchions cleanly inside the dust wiper seals — ZERO poke at any compression!
           const uxF = g.forkDir.x, uyF = g.forkDir.y;
-          const dAlong = Math.max(-g.maxForkTravel, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
+          const fComp = Math.max(0, Math.min(1, b.front.compressionPct || 0));
+          const dAlong = -fComp * g.maxForkTravel;
           g.glbForkLowers.position.set((uxF * (dAlong + forkSlideM)) / g.sFrame, (uyF * (dAlong + forkSlideM)) / g.sFrame, 0);
+          if (g.glbStanchionTel) {
+            const dGlb = dAlong / g.sFrame;
+            const targetLen = Math.max(0.015, 0.205 + dGlb + 0.012);
+            const telScale = Math.max(0.06, Math.min(1.0, targetLen / (g.v10StanchionMaxS || 0.226)));
+            g.glbStanchionTel.scale.set(telScale, 1, 1);
+          }
           g.glbFrontWheel.position.set(
             g.restFX + uxF * (dAlong + forkSlideM),
             g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM,
@@ -5439,24 +5573,39 @@ const Bike3DBuilder = {
       shL = [shCX, shCY, 0.165]; shR = [shCX, shCY, -0.165];
 
       const caP = Math.cos(-b.crankAngle), saP = Math.sin(-b.crankAngle);
-      const pedNear = toW(g.bbWX + caP * g.crankR, g.bbWY + saP * g.crankR + 0.032);
-      const pedFar = toW(g.bbWX - caP * g.crankR, g.bbWY - saP * g.crankR + 0.032);
-      const grips = toW(g.barWX, g.barWY);
+      const pedNearL = [g.bbWX + caP * g.crankR, g.bbWY + saP * g.crankR + 0.032, 0.150];
+      const pedFarL = [g.bbWX - caP * g.crankR, g.bbWY - saP * g.crankR + 0.032, -0.150];
 
-      ftL = [pedNear[0], pedNear[1], 0.150];
-      ftR = [pedFar[0], pedFar[1], -0.150];
-      haL = [grips[0], grips[1], 0.340];
-      haR = [grips[0], grips[1], -0.340];
+      if (b.whipAngle && Math.abs(b.whipAngle) > 0.004 && rig.root) {
+        rig.root.updateMatrixWorld(true);
+        const toWhipW = (lx, ly, lz) => {
+          const v = this._tmpA.set(lx, ly, lz);
+          rig.root.localToWorld(v);
+          return [v.x, v.y, v.z];
+        };
+        ftL = toWhipW(pedNearL[0], pedNearL[1], pedNearL[2]);
+        ftR = toWhipW(pedFarL[0], pedFarL[1], pedFarL[2]);
+        haL = toWhipW(g.barWX, g.barWY, 0.340);
+        haR = toWhipW(g.barWX, g.barWY, -0.340);
+      } else {
+        const pedNear = toW(pedNearL[0], pedNearL[1]);
+        const pedFar = toW(pedFarL[0], pedFarL[1]);
+        const grips = toW(g.barWX, g.barWY);
+        ftL = [pedNear[0], pedNear[1], 0.150];
+        ftR = [pedFar[0], pedFar[1], -0.150];
+        haL = [grips[0], grips[1], 0.340];
+        haR = [grips[0], grips[1], -0.340];
+      }
 
       const knL2 = solveIK(hipCX, hipCY, ftL[0], ftL[1], 0.44, 0.43, 1);
       const knR2 = solveIK(hipCX, hipCY, ftR[0], ftR[1], 0.44, 0.43, 1);
-      knL = [knL2[0], knL2[1], 0.135];
-      knR = [knR2[0], knR2[1], -0.135];
+      knL = [knL2[0], knL2[1], (hipL[2] + ftL[2]) * 0.52];
+      knR = [knR2[0], knR2[1], (hipR[2] + ftR[2]) * 0.52];
 
       const elL2 = solveIK(shCX, shCY, haL[0], haL[1], 0.32, 0.30, -1);
       const elR2 = solveIK(shCX, shCY, haR[0], haR[1], 0.32, 0.30, -1);
-      elL = [elL2[0], elL2[1], 0.285];
-      elR = [elR2[0], elR2[1], -0.285];
+      elL = [elL2[0], elL2[1], (shL[2] + haL[2]) * 0.55];
+      elR = [elR2[0], elR2[1], (shR[2] + haR[2]) * 0.55];
     }
 
     this._placeUnitLenTube(rd.torso, hipCX, hipCY, 0, shCX, shCY, 0);
@@ -5559,6 +5708,7 @@ const Bike3DPreview = {
       key.shadow.camera.left = -1.8; key.shadow.camera.right = 1.8;
       key.shadow.camera.top = 1.8; key.shadow.camera.bottom = -1.8;
       scene.add(key);
+      this._keyLight = key;
 
       const fill = new THREE.DirectionalLight(0xdbeafe, 1.05);
       fill.position.set(-3.0, 2.2, 2.4);
@@ -5597,12 +5747,37 @@ const Bike3DPreview = {
       this._prepPivot = prepPivot;
       this._floor = floor;
       this._ring = ring;
+      if (typeof gameSettings !== 'undefined' && gameSettings.quality) {
+        this.applyQuality(gameSettings.quality);
+      }
       return true;
     } catch (err) {
       console.warn('[Bike3DPreview] WebGL init failed; using 2D preview fallback:', err);
       this._failed = true;
       return false;
     }
+  },
+
+  applyQuality(level = 'high') {
+    const q = (level === 'low' || level === 'medium' || level === 'high') ? level : 'high';
+    this._qualityLevel = q;
+    if (!this._renderer) return;
+    const shadowsOn = q !== 'low';
+    this._renderer.shadowMap.enabled = shadowsOn;
+    if (this._keyLight) {
+      this._keyLight.castShadow = shadowsOn;
+      const wantSz = q === 'high' ? 1024 : 512;
+      if (this._keyLight.shadow.mapSize.x !== wantSz) {
+        this._keyLight.shadow.mapSize.set(wantSz, wantSz);
+        if (this._keyLight.shadow.map) {
+          this._keyLight.shadow.map.dispose();
+          this._keyLight.shadow.map = null;
+        }
+      }
+    }
+    this._renderer.shadowMap.needsUpdate = true;
+    if (this._showroom && this._showroom.active) this._renderShowroomFrame(0);
+    else this.refreshAll();
   },
 
   _bindOrbit(canvas) {
@@ -6249,7 +6424,9 @@ const Bike3DPreview = {
     const rect = canvas.getBoundingClientRect();
     const logW = Math.max(320, Math.round(rect.width || window.innerWidth));
     const logH = Math.max(240, Math.round(rect.height || window.innerHeight));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const qSr = this._qualityLevel || (typeof gameSettings !== 'undefined' ? gameSettings.quality : 'high');
+    const maxDprSr = qSr === 'low' ? 0.78 : qSr === 'medium' ? 1.15 : 2.0;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDprSr);
     const needW = Math.round(logW * dpr);
     const needH = Math.round(logH * dpr);
     if (canvas.width !== needW || canvas.height !== needH) {
