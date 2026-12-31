@@ -4,6 +4,7 @@
 const titleOverlay = document.getElementById('title-overlay');
 const hubOverlay = document.getElementById('hub-overlay');
 const garageOverlay = document.getElementById('garage-overlay');
+const showroomOverlay = document.getElementById('showroom-overlay');
 const startOverlay = document.getElementById('start-overlay');
 const testMenuOverlay = document.getElementById('test-menu-overlay');
 const crashOverlay = document.getElementById('crash-overlay');
@@ -51,6 +52,7 @@ function menusHidden() {
   return (!titleOverlay || titleOverlay.classList.contains('hidden')) &&
     (!hubOverlay || hubOverlay.classList.contains('hidden')) &&
     (!garageOverlay || garageOverlay.classList.contains('hidden')) &&
+    (!showroomOverlay || showroomOverlay.classList.contains('hidden')) &&
     startOverlay.classList.contains('hidden') &&
     testMenuOverlay.classList.contains('hidden');
 }
@@ -59,6 +61,10 @@ function hideAllOverlays() {
   if (titleOverlay) titleOverlay.classList.add('hidden');
   if (hubOverlay) hubOverlay.classList.add('hidden');
   if (garageOverlay) garageOverlay.classList.add('hidden');
+  if (showroomOverlay) showroomOverlay.classList.add('hidden');
+  if (typeof Bike3DPreview !== 'undefined' && Bike3DPreview.closeShowroom) {
+    Bike3DPreview.closeShowroom();
+  }
   startOverlay.classList.add('hidden');
   testMenuOverlay.classList.add('hidden');
   crashOverlay.classList.add('hidden');
@@ -308,6 +314,44 @@ window.addEventListener('keydown', (e) => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
     e.preventDefault();
   }
+  // ESC key opens the menu while riding, or steps cleanly back from Setup/Showroom/Garage/Menus!
+  if (e.code === 'Escape') {
+    e.preventDefault();
+    if (typeof ManualWorkbench !== 'undefined' && ManualWorkbench.active) {
+      ManualWorkbench.close();
+      return;
+    }
+    if (tuningPanel && tuningPanel.classList.contains('open')) {
+      tuningPanel.classList.remove('open');
+      return;
+    }
+    if (showroomOverlay && !showroomOverlay.classList.contains('hidden')) {
+      if (showroomOverlay.classList.contains('ui-hidden')) {
+        setShowroomUiHidden(false);
+      } else {
+        hideAllOverlays();
+        if (hubOverlay) hubOverlay.classList.remove('hidden');
+      }
+      return;
+    }
+    if ((garageOverlay && !garageOverlay.classList.contains('hidden')) ||
+        (startOverlay && !startOverlay.classList.contains('hidden')) ||
+        (testMenuOverlay && !testMenuOverlay.classList.contains('hidden'))) {
+      hideAllOverlays();
+      if (hubOverlay) hubOverlay.classList.remove('hidden');
+      return;
+    }
+    if (menusHidden()) {
+      openMainMenu();
+    }
+    return;
+  }
+  // Quick H shortcut to toggle Hide/Show UI inside the Showroom
+  if (e.code === 'KeyH' && showroomOverlay && !showroomOverlay.classList.contains('hidden')) {
+    e.preventDefault();
+    setShowroomUiHidden(!showroomOverlay.classList.contains('ui-hidden'));
+    return;
+  }
   handleKey(e.code, true);
 });
 window.addEventListener('keyup', (e) => handleKey(e.code, false));
@@ -514,11 +558,197 @@ if (btnHubBack) btnHubBack.addEventListener('click', () => {
   hideAllOverlays();
   if (titleOverlay) titleOverlay.classList.remove('hidden');
 });
+const showroomFilters = { type: 'all', brand: 'all', setup: 'all' };
+let showroomBikeKey = null;
+
+function setShowroomUiHidden(hidden) {
+  if (!showroomOverlay) return;
+  showroomOverlay.classList.toggle('ui-hidden', !!hidden);
+  if (typeof Bike3DPreview !== 'undefined' && Bike3DPreview.setShowroomUiHidden) {
+    Bike3DPreview.setShowroomUiHidden(!!hidden);
+  }
+}
+
+function updateShowroomInfo(modelKey) {
+  const s = BIKE_SPECS[modelKey] || BIKE_SPECS.v10;
+  const liveFork = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(modelKey) : null;
+  const rearPart = s.suspension === 'Hardtail'
+    ? 'Hardtail'
+    : ((s.travelText || '').split('/')[1] || '').trim();
+  const liveTravel = liveFork ? `${liveFork.travelMm}mm${rearPart ? ` / ${rearPart}` : ''}` : (s.travelText || s.sub);
+
+  const bEl = document.getElementById('showroom-bike-brand');
+  const nEl = document.getElementById('showroom-bike-name');
+  const tEl = document.getElementById('showroom-bike-travel');
+  const dEl = document.getElementById('showroom-bike-desc');
+  const spEl = document.getElementById('showroom-bike-specs');
+  if (bEl) bEl.textContent = s.brand;
+  if (nEl) nEl.textContent = s.name;
+  if (tEl) tEl.textContent = `• ${liveTravel}`;
+  if (dEl) dEl.textContent = s.description || s.sub;
+  if (spEl) {
+    spEl.innerHTML =
+      `<div class="preview-spec-box"><div class="preview-spec-lbl">Travel</div><div class="preview-spec-val">${liveTravel}</div></div>` +
+      `<div class="preview-spec-box"><div class="preview-spec-lbl">Wheels</div><div class="preview-spec-val">${s.wheelSize || '—'}</div></div>` +
+      `<div class="preview-spec-box"><div class="preview-spec-lbl">Drivetrain</div><div class="preview-spec-val">${s.gearsText || '—'}</div></div>` +
+      `<div class="preview-spec-box"><div class="preview-spec-lbl">Brakes</div><div class="preview-spec-val">${s.brakesText || '—'}</div></div>`;
+  }
+}
+
+function renderShowroomBikeList() {
+  const container = document.getElementById('showroom-bike-list');
+  if (!container) return;
+  const curKey = showroomBikeKey || tuning.bikeModel || 'v10';
+
+  const activeCount = (showroomFilters.type !== 'all' ? 1 : 0)
+    + (showroomFilters.brand !== 'all' ? 1 : 0)
+    + (showroomFilters.setup !== 'all' ? 1 : 0);
+  const badge = document.getElementById('showroom-filter-badge');
+  if (badge) {
+    badge.textContent = `${activeCount}`;
+    badge.classList.toggle('hidden', activeCount === 0);
+  }
+
+  const matches = (k) => {
+    const s = BIKE_SPECS[k];
+    if (showroomFilters.type !== 'all' && s.type !== showroomFilters.type) return false;
+    if (showroomFilters.brand !== 'all' && s.brand !== showroomFilters.brand) return false;
+    if (showroomFilters.setup !== 'all' && s.suspension !== showroomFilters.setup && s.crown !== showroomFilters.setup) return false;
+    return true;
+  };
+
+  const makeCard = (k) => {
+    const s = BIKE_SPECS[k];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `bike-btn${curKey === k ? ' active' : ''}`;
+    btn.dataset.bike = k;
+    btn.innerHTML =
+      `<span class="bike-brand-tag">${s.brand}${s.legacy ? ' • LEGACY' : ''}</span>` +
+      `<span>${s.name}</span>` +
+      `<span class="bike-sub">${s.sub}</span>`;
+    btn.addEventListener('click', () => {
+      showroomBikeKey = k;
+      selectBike(k);
+      updateShowroomInfo(k);
+      renderShowroomBikeList();
+      if (typeof Bike3DPreview !== 'undefined' && Bike3DPreview.setShowroomBike) {
+        Bike3DPreview.setShowroomBike(k);
+      }
+    });
+    return btn;
+  };
+
+  const filtered = getSortedBikeKeys(false).filter(matches);
+  container.innerHTML = '';
+  if (filtered.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'bike-empty-msg';
+    empty.textContent = 'No bikes match those filters.';
+    container.appendChild(empty);
+  } else {
+    filtered.forEach((k) => container.appendChild(makeCard(k)));
+  }
+
+  const legacySection = document.getElementById('showroom-legacy-section');
+  const legacyContainer = document.getElementById('showroom-legacy-bike-list');
+  if (legacyContainer) {
+    const legacyFiltered = ((typeof getLegacyBikeKeys === 'function') ? getLegacyBikeKeys() : []).filter(matches);
+    legacyContainer.innerHTML = '';
+    if (legacySection) legacySection.classList.toggle('hidden', legacyFiltered.length === 0);
+    legacyFiltered.forEach((k) => legacyContainer.appendChild(makeCard(k)));
+  }
+}
+
+function openShowroom() {
+  hideAllOverlays();
+  if (!showroomOverlay) return;
+  showroomBikeKey = tuning.bikeModel || 'v10';
+  showroomOverlay.classList.remove('hidden');
+  setShowroomUiHidden(false);
+  updateShowroomInfo(showroomBikeKey);
+  renderShowroomBikeList();
+  const canvasEl = document.getElementById('showroom-canvas');
+  if (canvasEl && typeof Bike3DPreview !== 'undefined' && Bike3DPreview.openShowroom) {
+    Bike3DPreview.openShowroom(canvasEl, showroomBikeKey);
+  }
+}
+
+function renderDrawerBikeList() {
+  const stdList = document.getElementById('drawer-bike-list');
+  const legList = document.getElementById('drawer-legacy-bike-list');
+  const legTitle = document.getElementById('drawer-legacy-title');
+  const makeBtn = (k) => {
+    const s = BIKE_SPECS[k];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `bike-btn${tuning.bikeModel === k ? ' active' : ''}`;
+    btn.dataset.bike = k;
+    btn.textContent = s.shortName;
+    btn.addEventListener('click', () => selectBike(k));
+    return btn;
+  };
+  if (stdList) {
+    stdList.innerHTML = '';
+    getSortedBikeKeys(false).forEach((k) => stdList.appendChild(makeBtn(k)));
+  }
+  if (legList) {
+    const legKeys = (typeof getLegacyBikeKeys === 'function') ? getLegacyBikeKeys() : [];
+    legList.innerHTML = '';
+    if (legTitle) legTitle.classList.toggle('hidden', legKeys.length === 0);
+    legKeys.forEach((k) => legList.appendChild(makeBtn(k)));
+  }
+}
+
 const btnHubGarage = document.getElementById('btn-hub-garage');
 if (btnHubGarage) btnHubGarage.addEventListener('click', () => {
   hideAllOverlays();
   updateGarageReadout();
   if (garageOverlay) garageOverlay.classList.remove('hidden');
+});
+const btnHubShowroom = document.getElementById('btn-hub-showroom');
+if (btnHubShowroom) btnHubShowroom.addEventListener('click', openShowroom);
+const btnShowroomBack = document.getElementById('btn-showroom-back');
+if (btnShowroomBack) btnShowroomBack.addEventListener('click', () => {
+  hideAllOverlays();
+  if (hubOverlay) hubOverlay.classList.remove('hidden');
+});
+const btnShowroomHideUi = document.getElementById('btn-showroom-hide-ui');
+if (btnShowroomHideUi) btnShowroomHideUi.addEventListener('click', () => setShowroomUiHidden(true));
+const btnShowroomShowUi = document.getElementById('btn-showroom-show-ui');
+if (btnShowroomShowUi) btnShowroomShowUi.addEventListener('click', () => setShowroomUiHidden(false));
+const btnShowroomSpin = document.getElementById('btn-showroom-spin');
+if (btnShowroomSpin) btnShowroomSpin.addEventListener('click', () => {
+  const on = btnShowroomSpin.classList.toggle('active');
+  if (typeof Bike3DPreview !== 'undefined' && Bike3DPreview.setShowroomAutoSpin) {
+    Bike3DPreview.setShowroomAutoSpin(on);
+  }
+});
+const btnShowroomToggleFilter = document.getElementById('btn-showroom-toggle-filter');
+const showroomFilterPanel = document.getElementById('showroom-filter-panel');
+if (btnShowroomToggleFilter && showroomFilterPanel) {
+  btnShowroomToggleFilter.addEventListener('click', () => {
+    const isHidden = showroomFilterPanel.classList.toggle('hidden');
+    btnShowroomToggleFilter.classList.toggle('open', !isHidden);
+  });
+}
+document.querySelectorAll('.filter-chips[data-sr-filter-group]').forEach((group) => {
+  const gName = group.dataset.srFilterGroup;
+  group.querySelectorAll('.filter-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      showroomFilters[gName] = chip.dataset.srFilterVal;
+      group.querySelectorAll('.filter-chip').forEach((c) => c.classList.toggle('active', c === chip));
+      renderShowroomBikeList();
+    });
+  });
+});
+const btnShowroomClearFilters = document.getElementById('btn-showroom-clear-filters');
+if (btnShowroomClearFilters) btnShowroomClearFilters.addEventListener('click', () => {
+  showroomFilters.type = showroomFilters.brand = showroomFilters.setup = 'all';
+  document.querySelectorAll('.filter-chips[data-sr-filter-group] .filter-chip').forEach((c) => {
+    c.classList.toggle('active', c.dataset.srFilterVal === 'all');
+  });
+  renderShowroomBikeList();
 });
 const btnHubRide = document.getElementById('btn-hub-ride');
 if (btnHubRide) btnHubRide.addEventListener('click', () => {
@@ -696,10 +926,8 @@ document.getElementById('btn-chatter').addEventListener('click', () => {
   showTrickToast(isTestMap(tuning.difficulty) ? 'TEST ZONE START!' : 'TRAIL CHATTER!');
 });
 
-// Bike selector buttons (Setup drawer; Main Menu buttons bound dynamically by renderMenuBikeList)
-document.querySelectorAll('#tuning-panel .bike-btn').forEach((btn) => {
-  btn.addEventListener('click', () => selectBike(btn.dataset.bike));
-});
+// Bike selector buttons (dynamically populated so Setup drawer always includes every bike & Legacy bike!)
+renderDrawerBikeList();
 
 // Trail & test-zone map buttons (Main Menu, Test Menu & Setup drawer)
 document.querySelectorAll('.diff-btn[data-diff]').forEach((btn) => {
@@ -784,9 +1012,12 @@ function setRendererMode(mode) {
   if (mode25dBtn) mode25dBtn.classList.toggle('active', tuning.rendererMode === '2.5d');
   if (mode2dBtn) mode2dBtn.classList.toggle('active', tuning.rendererMode === '2d');
 
-  // Refresh any visible Garage or Bike Selector preview so it immediately switches 3D <-> 2D!
+  // Refresh any visible Garage, Showroom or Bike Selector preview so it immediately switches 3D <-> 2D!
   if (garageOverlay && !garageOverlay.classList.contains('hidden')) {
     renderGarage();
+  }
+  if (showroomOverlay && !showroomOverlay.classList.contains('hidden') && typeof Bike3DPreview !== 'undefined' && Bike3DPreview._renderShowroomFrame) {
+    Bike3DPreview._renderShowroomFrame(0);
   }
   if (previewBikeOpen && startOverlay && !startOverlay.classList.contains('hidden')) {
     showBikePreview(tuning.bikeModel);

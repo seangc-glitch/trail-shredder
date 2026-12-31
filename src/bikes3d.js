@@ -183,18 +183,28 @@ const Bike3DBuilder = {
     const srcScene = this._v10GlbScene;
     srcScene.updateMatrixWorld(true);
 
-    // GLB world-space exact landmarks calibrated to 0% top-out pose (prevents fork extending past stanchions!)
+    // GLB world-space exact landmarks calibrated to 0% top-out pose + TRUE closed-loop 4-bar VPP pivots!
     const sFrame = 1.185;
     const offX = -0.0144;
     const offY = -0.1797;
     const fAxle = { x: 0.668, y: -0.183 };
     const rAxle = { x: -0.642, y: -0.200 };
-    const swPivot = { x: -0.209, y: -0.153 };
-    const vppPivot = { x: -0.152, y: 0.128 };
-    const loVppPivot = { x: -0.165, y: -0.175 };
+    // Exact machined VPP pivot eyes extracted directly from Cube.001 / Cube.002 / Cube.003 / Cylinder.003:
+    const upFrame = { x: -0.155, y: 0.120 };   // Upper VPP link (Cube.002) seat-mast frame pivot
+    const upSwing0 = { x: -0.144, y: 0.010 };  // Upper VPP link -> Rear triangle upper yoke eye
+    const loFrame = { x: -0.162, y: -0.152 };  // Lower VPP bellcrank (Cube.003) main frame pivot near BB
+    const loSwing0 = { x: -0.256, y: -0.208 }; // Lower VPP bellcrank -> Rear triangle chainstay eye
+    const shTop = { x: -0.029, y: 0.028 };     // Fixed DHX2 upper shock eyelet on front triangle
+    const shBot0 = { x: -0.232, y: -0.083 };   // Moving DHX2 lower shock eyelet on Cube.003 bellcrank arm
     const coilTop = { x: -0.068, y: 0.022 };
     const bbCtr = { x: -0.185, y: -0.195 };
-    const shockAng = Math.atan2(0.028 - (-0.077), -0.029 - (-0.217)); // ~0.509 rad
+    const shockAng = Math.atan2(shTop.y - shBot0.y, shTop.x - shBot0.x);
+    const restShVecAng = Math.atan2(shBot0.y - shTop.y, shBot0.x - shTop.x);
+    const vppLenUp = Math.hypot(upSwing0.x - upFrame.x, upSwing0.y - upFrame.y);
+    const vppLenCoupler = Math.hypot(upSwing0.x - loSwing0.x, upSwing0.y - loSwing0.y);
+    const vppAngUp0 = Math.atan2(upSwing0.y - upFrame.y, upSwing0.x - upFrame.x);
+    const vppAngCoupler0 = Math.atan2(upSwing0.y - loSwing0.y, upSwing0.x - loSwing0.x);
+    const vppShRestLen = Math.hypot(shBot0.x - shTop.x, shBot0.y - shTop.y);
 
     const glbRoot = new THREE.Group();
     glbRoot.frustumCulled = false;
@@ -206,12 +216,13 @@ const Bike3DBuilder = {
     const glbForkLowers = new THREE.Group();
     const glbStockForkUpper = new THREE.Group();
     const glbCockpit = new THREE.Group();
+    // Rear triangle baked around lower VPP rear-triangle eye (loSwing0) so it moves as a true 4-bar VPP coupler!
     const glbRearSwingarm = new THREE.Group();
-    glbRearSwingarm.position.set(swPivot.x, swPivot.y, 0);
+    glbRearSwingarm.position.set(loSwing0.x, loSwing0.y, 0);
     const glbUpperVpp = new THREE.Group();
-    glbUpperVpp.position.set(vppPivot.x, vppPivot.y, 0);
+    glbUpperVpp.position.set(upFrame.x, upFrame.y, 0);
     const glbLowerVpp = new THREE.Group();
-    glbLowerVpp.position.set(loVppPivot.x, loVppPivot.y, 0);
+    glbLowerVpp.position.set(loFrame.x, loFrame.y, 0);
     const glbStockShockGroup = new THREE.Group();
     const glbCoilAxis = new THREE.Group();
     glbCoilAxis.position.set(coilTop.x, coilTop.y, 0);
@@ -219,7 +230,9 @@ const Bike3DBuilder = {
     const glbCoil = new THREE.Group();
     glbCoil.rotation.z = -shockAng;
     glbCoilAxis.add(glbCoil);
+    // Lower DHX2 shock eyelet baked around shBot0 so it stays bolted to the rotating lower VPP bellcrank arm!
     const glbShockLower = new THREE.Group();
+    glbShockLower.position.set(shBot0.x, shBot0.y, 0);
     glbStockShockGroup.add(glbCoilAxis, glbShockLower);
     const glbCrank = new THREE.Group();
     glbCrank.position.set(bbCtr.x, bbCtr.y, 0);
@@ -287,9 +300,9 @@ const Bike3DBuilder = {
         addBaked(obj, glbCoil, coilTop.x, coilTop.y, 0);
         return;
       }
-      // 3b. DHX2 lower shock eyelet & spring retainer (moves up along shock axis with bottom coil!)
+      // 3b. DHX2 lower shock eyelet & spring retainer (bolted to rotating Cube.003 bellcrank arm at shBot0!)
       if (nn.startsWith('Cylinder.003') && mn === 'M_FoxDHX2') {
-        addBaked(obj, glbShockLower, 0, 0, 0);
+        addBaked(obj, glbShockLower, shBot0.x, shBot0.y, 0);
         return;
       }
       if (mn === 'M_FoxDHX2') {
@@ -311,7 +324,7 @@ const Bike3DBuilder = {
         addBaked(obj, glbCockpit, 0, 0, 0);
         return;
       }
-      // 5. Rear triangle, derailleur, rear brake caliper, brake adapter & chain
+      // 5. Rear triangle, derailleur, rear brake caliper, brake adapter & chain (4-bar VPP coupler baked at loSwing0!)
       if (
         nn.startsWith('Cube.001') ||
         mn.startsWith('M_RearDerailleur') ||
@@ -319,16 +332,16 @@ const Bike3DBuilder = {
         mn === 'M_Chain' ||
         ((mn === 'M_BrakeCaliper_1' || mn === 'M_BrakeCaliper_2') && cx < -0.2)
       ) {
-        addBaked(obj, glbRearSwingarm, swPivot.x, swPivot.y, 0);
+        addBaked(obj, glbRearSwingarm, loSwing0.x, loSwing0.y, 0);
         return;
       }
       // 6. Upper VPP link (Cube.002) & Lower VPP rocker link (Cube.003)
       if (nn.startsWith('Cube.002')) {
-        addBaked(obj, glbUpperVpp, vppPivot.x, vppPivot.y, 0);
+        addBaked(obj, glbUpperVpp, upFrame.x, upFrame.y, 0);
         return;
       }
       if (nn.startsWith('Cube.003')) {
-        addBaked(obj, glbLowerVpp, loVppPivot.x, loVppPivot.y, 0);
+        addBaked(obj, glbLowerVpp, loFrame.x, loFrame.y, 0);
         return;
       }
       // 7. Everything else rides rigidly on the chassis (front triangle, Fox 40 stanchions/crowns, DHX2 upper body, cockpit, seat, chainguide, cables)
@@ -368,6 +381,19 @@ const Bike3DBuilder = {
       glbCoilAxis,
       glbShockLower,
       shockAng,
+      restShVecAng,
+      upFrame,
+      upSwing0,
+      loFrame,
+      loSwing0,
+      shTop,
+      shBot0,
+      rAxle0: rAxle,
+      vppLenUp,
+      vppLenCoupler,
+      vppAngUp0,
+      vppAngCoupler0,
+      vppShRestLen,
       glbCrank,
       glbFrontWheel,
       glbRearWheel,
@@ -382,16 +408,16 @@ const Bike3DBuilder = {
       htTopWY: 0.455 * sFrame + offY,
       htBotWX: 0.362 * sFrame + offX,
       htBotWY: 0.330 * sFrame + offY,
-      shTopWX: -0.029 * sFrame + offX,
-      shTopWY: 0.028 * sFrame + offY,
-      shBotWX: -0.217 * sFrame + offX,
-      shBotWY: -0.077 * sFrame + offY,
+      shTopWX: shTop.x * sFrame + offX,
+      shTopWY: shTop.y * sFrame + offY,
+      shBotWX: shBot0.x * sFrame + offX,
+      shBotWY: shBot0.y * sFrame + offY,
       restFX: fAxle.x * sFrame + offX,
       restFY: fAxle.y * sFrame + offY,
       restRX: rAxle.x * sFrame + offX,
       restRY: rAxle.y * sFrame + offY,
-      pivWX: swPivot.x * sFrame + offX,
-      pivWY: swPivot.y * sFrame + offY,
+      pivWX: loSwing0.x * sFrame + offX,
+      pivWY: loSwing0.y * sFrame + offY,
       bbWX: bbCtr.x * sFrame + offX,
       bbWY: bbCtr.y * sFrame + offY,
       barWX: 0.272 * sFrame + offX,
@@ -5195,32 +5221,61 @@ const Bike3DBuilder = {
         }
       }
 
-      g.glbRearWheel.position.set(rWX, rWY, 0);
+      // TRUE CLOSED-LOOP COUNTER-ROTATING 4-BAR SANTA CRUZ VPP KINEMATICS!
+      // Lower bellcrank (Cube.003) rotates CW around loFrame -> Upper dogbone (Cube.002) counter-rotates CCW around upFrame
+      // -> Rigid rear triangle (Cube.001) translates + rotates as a true 4-bar VPP coupler tracing the S-curve axle path!
+      const rComp = Math.max(0, Math.min(1, b.rear.compressionPct || 0));
+      const dLo = -0.56 * rComp;
+      const cosLo = Math.cos(dLo), sinLo = Math.sin(dLo);
+      const loSwingLive = {
+        x: g.loFrame.x + (g.loSwing0.x - g.loFrame.x) * cosLo - (g.loSwing0.y - g.loFrame.y) * sinLo,
+        y: g.loFrame.y + (g.loSwing0.x - g.loFrame.x) * sinLo + (g.loSwing0.y - g.loFrame.y) * cosLo
+      };
+      const shBotLive = {
+        x: g.loFrame.x + (g.shBot0.x - g.loFrame.x) * cosLo - (g.shBot0.y - g.loFrame.y) * sinLo,
+        y: g.loFrame.y + (g.shBot0.x - g.loFrame.x) * sinLo + (g.shBot0.y - g.loFrame.y) * cosLo
+      };
+      // Exact circle-circle closure between upper VPP link and rigid rear-triangle coupler!
+      const upSwingLive = this._solveCircle2D(g.upFrame, g.vppLenUp, loSwingLive, g.vppLenCoupler, 1);
+      const dUp = Math.atan2(upSwingLive.y - g.upFrame.y, upSwingLive.x - g.upFrame.x) - g.vppAngUp0;
+      const dSw = Math.atan2(upSwingLive.y - loSwingLive.y, upSwingLive.x - loSwingLive.x) - g.vppAngCoupler0;
+
+      g.glbLowerVpp.rotation.z = dLo;
+      g.glbUpperVpp.rotation.z = dUp;
+      g.glbRearSwingarm.position.set(loSwingLive.x, loSwingLive.y, 0);
+      g.glbRearSwingarm.rotation.z = dSw;
+
+      // Rigid rear wheel axle locked to Cube.001 dropout (authentic rearward-then-upward VPP S-curve!)
+      const cosSw = Math.cos(dSw), sinSw = Math.sin(dSw);
+      const axG = {
+        x: loSwingLive.x + (g.rAxle0.x - g.loSwing0.x) * cosSw - (g.rAxle0.y - g.loSwing0.y) * sinSw,
+        y: loSwingLive.y + (g.rAxle0.x - g.loSwing0.x) * sinSw + (g.rAxle0.y - g.loSwing0.y) * cosSw
+      };
+      g.glbRearWheel.position.set(axG.x * g.sFrame + g.offX, axG.y * g.sFrame + g.offY, 0);
       g.glbRearWheel.rotation.z = -b.rear.spin;
 
-      const restAng = Math.atan2(g.restRY - g.pivWY, g.restRX - g.pivWX);
-      const liveAng = Math.atan2(rWY - g.pivWY, rWX - g.pivWX);
-      g.glbRearSwingarm.rotation.z = liveAng - restAng;
-
-      const rComp = Math.max(0, Math.min(1, b.rear.compressionPct || 0));
-      g.glbUpperVpp.rotation.z = rComp * 0.68;
-      g.glbLowerVpp.rotation.z = -rComp * 0.62;
-      const shStroke = 0.44 * rComp * 0.160;
+      // Fox DHX2 coil shock (or swapped Garage shock) driven directly by live lower VPP bellcrank shock eye!
+      const sdx = shBotLive.x - g.shTop.x, sdy = shBotLive.y - g.shTop.y;
+      const shLen = Math.hypot(sdx, sdy) || g.vppShRestLen;
+      const liveShVecAng = Math.atan2(sdy, sdx);
+      const shBotWX = shBotLive.x * g.sFrame + g.offX;
+      const shBotWY = shBotLive.y * g.sFrame + g.offY;
       if (g.isCustomShock && g.swapShock) {
         if (g.glbStockShockGroup) g.glbStockShockGroup.visible = false;
         g.swapShock.group.visible = !hideShock;
         if (!hideShock) {
-          const bX = g.shBotWX + Math.cos(g.shockAng) * shStroke * g.sFrame;
-          const bY = g.shBotWY + Math.sin(g.shockAng) * shStroke * g.sFrame;
-          this._updateCustomShockParts(g.swapShock, g.shTopWX, g.shTopWY, bX, bY, 0.25, b, false);
+          this._updateCustomShockParts(g.swapShock, g.shTopWX, g.shTopWY, shBotWX, shBotWY, 0.25, b, false);
         }
       } else {
         if (g.glbStockShockGroup) g.glbStockShockGroup.visible = !hideShock;
-        g.glbCoilAxis.scale.set(1.0 - 0.44 * rComp, 1, 1);
-        g.glbShockLower.position.set(Math.cos(g.shockAng) * shStroke, Math.sin(g.shockAng) * shStroke, 0);
+        const coilScale = Math.max(0.45, 1.0 - Math.max(0, g.vppShRestLen - shLen) / 0.145);
+        g.glbCoilAxis.rotation.z = liveShVecAng + Math.PI;
+        g.glbCoilAxis.scale.set(coilScale, 1, 1);
+        g.glbShockLower.position.set(shBotLive.x, shBotLive.y, 0);
+        g.glbShockLower.rotation.z = liveShVecAng - g.restShVecAng;
       }
       rig._lastShA = { x: g.shTopWX, y: g.shTopWY };
-      rig._lastShB = { x: g.shBotWX, y: g.shBotWY };
+      rig._lastShB = { x: shBotWX, y: shBotWY };
       g.glbCrank.rotation.z = -b.crankAngle;
 
       if (snapped && b.detachedFront) {
@@ -5929,5 +5984,233 @@ const Bike3DPreview = {
         this.renderToCanvas(canvas, st.modelKey);
       }
     });
+    if (this._showroom && this._showroom.active) {
+      this._renderShowroomFrame(0);
+    }
+  },
+
+  // =========================================================================
+  // FULLSCREEN INTERACTIVE STUDIO SHOWROOM (360° ORBIT + ZOOM + AUTO-SPIN!)
+  // =========================================================================
+  _showroom: {
+    active: false,
+    canvas: null,
+    modelKey: 'v10',
+    yaw: 0.42,
+    pitch: 0.14,
+    zoom: 1.0,
+    autoSpin: true,
+    uiHidden: false,
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+    bound: false,
+    rafId: null,
+    lastTs: 0
+  },
+
+  openShowroom(canvas, modelKey) {
+    const sr = this._showroom;
+    sr.canvas = canvas;
+    sr.modelKey = modelKey || tuning.bikeModel || 'v10';
+    sr.active = true;
+    sr.lastTs = performance.now();
+    if (!sr.bound && canvas) {
+      sr.bound = true;
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!sr.active || tuning.rendererMode !== '2.5d') return;
+        sr.dragging = true;
+        sr.lastX = e.clientX;
+        sr.lastY = e.clientY;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_e) {}
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!sr.dragging || !sr.active || tuning.rendererMode !== '2.5d') return;
+        const dx = e.clientX - sr.lastX;
+        const dy = e.clientY - sr.lastY;
+        sr.lastX = e.clientX;
+        sr.lastY = e.clientY;
+        sr.yaw += dx * 0.0085;
+        sr.pitch = Math.max(-0.18, Math.min(0.68, sr.pitch + dy * 0.0065));
+      });
+      const endDrag = () => { sr.dragging = false; };
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+      canvas.addEventListener('wheel', (e) => {
+        if (!sr.active || tuning.rendererMode !== '2.5d') return;
+        e.preventDefault();
+        sr.zoom = Math.max(0.55, Math.min(1.65, sr.zoom * (e.deltaY > 0 ? 1.08 : 0.925)));
+      }, { passive: false });
+      canvas.addEventListener('dblclick', () => {
+        if (!sr.active) return;
+        sr.yaw = 0.42;
+        sr.pitch = 0.14;
+        sr.zoom = 1.0;
+      });
+    }
+    this._startShowroomLoop();
+  },
+
+  setShowroomBike(modelKey) {
+    if (!BIKE_SPECS[modelKey]) return;
+    this._showroom.modelKey = modelKey;
+    if (this._showroom.active) this._renderShowroomFrame(0);
+  },
+
+  setShowroomAutoSpin(flag) {
+    this._showroom.autoSpin = !!flag;
+  },
+
+  setShowroomUiHidden(flag) {
+    this._showroom.uiHidden = !!flag;
+    if (this._showroom.active) this._renderShowroomFrame(0);
+  },
+
+  closeShowroom() {
+    const sr = this._showroom;
+    sr.active = false;
+    sr.dragging = false;
+    if (sr.rafId) {
+      cancelAnimationFrame(sr.rafId);
+      sr.rafId = null;
+    }
+  },
+
+  _startShowroomLoop() {
+    const sr = this._showroom;
+    if (sr.rafId) cancelAnimationFrame(sr.rafId);
+    const tick = (now) => {
+      if (!sr.active) { sr.rafId = null; return; }
+      const dt = Math.min(0.05, Math.max(0, (now - (sr.lastTs || now)) / 1000));
+      sr.lastTs = now;
+      this._renderShowroomFrame(dt);
+      sr.rafId = requestAnimationFrame(tick);
+    };
+    sr.rafId = requestAnimationFrame(tick);
+  },
+
+  _renderShowroomFrame(dt) {
+    const sr = this._showroom;
+    const canvas = sr.canvas;
+    if (!sr.active || !canvas || !BIKE_SPECS[sr.modelKey]) return;
+    const rect = canvas.getBoundingClientRect();
+    const logW = Math.max(320, Math.round(rect.width || window.innerWidth));
+    const logH = Math.max(240, Math.round(rect.height || window.innerHeight));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const needW = Math.round(logW * dpr);
+    const needH = Math.round(logH * dpr);
+    if (canvas.width !== needW || canvas.height !== needH) {
+      canvas.width = needW;
+      canvas.height = needH;
+    }
+    canvas.dataset.w = String(logW);
+    canvas.dataset.h = String(logH);
+
+    // 2D mode fallback: crisp fullscreen 2D studio preview!
+    if (tuning.rendererMode !== '2.5d') {
+      if (typeof renderBikePreview === 'function') {
+        renderBikePreview(canvas, sr.modelKey);
+      }
+      return;
+    }
+
+    if (!this._ensureInit()) return;
+    const pCtx = canvas.getContext('2d');
+    if (!pCtx) return;
+
+    if (sr.autoSpin && !sr.dragging) {
+      sr.yaw += dt * 0.32;
+    }
+
+    const prevModel = tuning.bikeModel;
+    const prevShowRider = tuning.showRider;
+    try {
+      const modelKey = sr.modelKey;
+      tuning.bikeModel = modelKey;
+      tuning.showRider = false;
+      const forkSpec = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(modelKey) : null;
+      const shockSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec(modelKey) : null;
+      const pb = createBike(0);
+      const initSagF = (modelKey === 'coop' || modelKey === 'coop_legacy') ? 0.11 : (modelKey === 'cityone' || modelKey === 'cityone_legacy') ? 0.12 : (modelKey === 'trickshot' || modelKey === 'trickshot_legacy') ? 0.14 : 0.20;
+      const initSagR = (modelKey === 'trickshot' || modelKey === 'trickshot_legacy' || modelKey === 'coop' || modelKey === 'coop_legacy' || modelKey === 'cityone' || modelKey === 'cityone_legacy') ? 0.10 : 0.20;
+      pb.cx = 0; pb.cy = 0; pb.ca = 0; pb.crankAngle = 0.02;
+      pb.front.x = pb.front.mountX + pb.front.dirX * (pb.front.restLen - (pb.front.restLen - pb.front.minLen) * initSagF);
+      pb.front.y = pb.front.mountY + pb.front.dirY * (pb.front.restLen - (pb.front.restLen - pb.front.minLen) * initSagF);
+      pb.front.compressionPct = initSagF; pb.front.maxCompPct = initSagF;
+      pb.rear.x = pb.rear.mountX + pb.rear.dirX * (pb.rear.restLen - (pb.rear.restLen - pb.rear.minLen) * initSagR);
+      pb.rear.y = pb.rear.mountY + pb.rear.dirY * (pb.rear.restLen - (pb.rear.restLen - pb.rear.minLen) * initSagR);
+      pb.rear.compressionPct = initSagR; pb.rear.maxCompPct = initSagR;
+
+      const glbReadyFlag = (modelKey === 'v10' && Bike3DBuilder._v10GlbReady)
+        || (modelKey === 'commencal' && Bike3DBuilder._commencalGlbReady)
+        || (modelKey === 'coop33' && Bike3DBuilder._coop33GlbReady)
+        || (modelKey === 'tyee' && Bike3DBuilder._tyeeGlbReady)
+        || (modelKey === 'capra' && Bike3DBuilder._capraGlbReady)
+        || (modelKey === 'metasx' && Bike3DBuilder._metaSxGlbReady)
+        || (modelKey === 'coop' && Bike3DBuilder._coopGlbReady)
+        || (modelKey === 'trickshot' && Bike3DBuilder._trickshotGlbReady)
+        || (modelKey === 'cityone' && Bike3DBuilder._cityOneGlbReady);
+      const rigKey = `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|glb:${glbReadyFlag ? 1 : 0}`;
+
+      if (!this._activeRig || this._activeKey !== rigKey) {
+        if (this._activeRig) this._pivot.remove(this._activeRig.root);
+        this._activeRig = Bike3DBuilder.buildBikeRig(modelKey, forkSpec, shockSpec, pb);
+        this._activeKey = rigKey;
+        this._pivot.add(this._activeRig.root);
+      }
+
+      if (this._prepPivot) this._prepPivot.visible = false;
+      this._pivot.visible = true;
+      if (this._floor) this._floor.visible = true;
+      if (this._ring) this._ring.visible = true;
+      this._scene.background.setHex(0x090f1d);
+
+      Bike3DBuilder.updateBikeRig(this._activeRig, pb);
+      if (this._activeRig.riderGroup) this._activeRig.riderGroup.visible = false;
+
+      this._pivot.rotation.set(0, 0, 0);
+      this._pivot.position.set(0, 0, 0);
+      this._activeRig.root.position.set(0, 0, 0);
+      this._activeRig.root.rotation.set(0, 0, 0);
+      this._activeRig.root.updateMatrixWorld(true);
+
+      const box = new THREE.Box3().setFromObject(this._activeRig.root);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      this._activeRig.root.position.set(-center.x, -box.min.y, -center.z);
+      this._pivot.rotation.y = sr.yaw;
+
+      this._renderer.setSize(needW, needH, false);
+
+      const aspect = needW / needH;
+      this._camera.fov = 30;
+      const fovRad = this._camera.fov * Math.PI / 180;
+      const halfH = Math.max(0.55, size.y * 0.62);
+      const halfW = Math.max(0.95, Math.hypot(size.x, size.z) * 0.56);
+      const distY = halfH / Math.tan(fovRad * 0.5);
+      const distX = halfW / (Math.tan(fovRad * 0.5) * aspect);
+      const dist = Math.max(distY, distX) * 1.12 * sr.zoom;
+
+      // Shift framing slightly right when left sidebar is visible; dead-center when UI is hidden!
+      const sideShift = (!sr.uiHidden && logW > 780) ? -0.30 * sr.zoom : 0.0;
+      const targetY = size.y * 0.48;
+      this._camera.aspect = aspect;
+      this._camera.position.set(sideShift, targetY + Math.sin(sr.pitch) * dist, Math.cos(sr.pitch) * dist);
+      this._camera.lookAt(sideShift, targetY, 0);
+      this._camera.updateProjectionMatrix();
+
+      this._renderer.render(this._scene, this._camera);
+
+      pCtx.save();
+      pCtx.setTransform(1, 0, 0, 1, 0, 0);
+      pCtx.clearRect(0, 0, needW, needH);
+      pCtx.drawImage(this._renderer.domElement, 0, 0, needW, needH);
+      pCtx.restore();
+    } catch (err) {
+      console.warn('[Bike3DPreview] Showroom render error:', err);
+    } finally {
+      tuning.bikeModel = prevModel;
+      tuning.showRider = prevShowRider;
+    }
   }
 };

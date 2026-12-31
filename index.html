@@ -73,25 +73,9 @@
       </div>
 
       <div class="telemetry-title" style="margin-bottom: 6px;">Bike Model (A–Z)</div>
-      <div class="bike-group" style="margin-bottom: 8px;">
-        <button class="bike-btn" data-bike="metasx">META SX</button>
-        <button class="bike-btn" data-bike="commencal">Supreme DH</button>
-        <button class="bike-btn" data-bike="coop">DRT 1.1</button>
-        <button class="bike-btn" data-bike="coop33">DRT 3.3</button>
-        <button class="bike-btn" data-bike="monster">Monster</button>
-        <button class="bike-btn" data-bike="trickshot">Trickshot</button>
-        <button class="bike-btn" data-bike="tyee">Tyee</button>
-        <button class="bike-btn active" data-bike="v10">V10</button>
-        <button class="bike-btn" data-bike="capra">Capra</button>
-      </div>
-      <div class="telemetry-title legacy-drawer-title" style="margin-bottom: 5px;">Legacy Bikes</div>
-      <div class="bike-group" style="margin-bottom: 10px;">
-        <button class="bike-btn" data-bike="metasx_legacy">META SX Legacy</button>
-        <button class="bike-btn" data-bike="commencal_legacy">V5.2 Legacy</button>
-        <button class="bike-btn" data-bike="coop33_legacy">DRT 3.3 Legacy</button>
-        <button class="bike-btn" data-bike="tyee_legacy">Tyee Legacy</button>
-        <button class="bike-btn" data-bike="capra_legacy">Capra Legacy</button>
-      </div>
+      <div id="drawer-bike-list" class="bike-group" style="margin-bottom: 8px;"></div>
+      <div id="drawer-legacy-title" class="telemetry-title legacy-drawer-title" style="margin-bottom: 5px;">Legacy Bikes</div>
+      <div id="drawer-legacy-bike-list" class="bike-group" style="margin-bottom: 10px;"></div>
 
       <div class="telemetry-title" style="margin-bottom: 6px;">Maps</div>
       <div class="diff-group map-pane" data-drawer-pane="trails" style="margin-bottom: 10px;">
@@ -247,6 +231,11 @@
             <span class="hub-card-label">GARAGE</span>
             <span class="hub-card-sub">Customize &amp; Tune Your Bike</span>
           </button>
+          <button id="btn-hub-showroom" class="hub-card-btn hub-showroom-btn" type="button">
+            <span class="hub-card-icon">🏛️</span>
+            <span class="hub-card-label">SHOWROOM</span>
+            <span class="hub-card-sub">360° Studio Bike Showcase</span>
+          </button>
           <button id="btn-hub-ride" class="hub-card-btn hub-ride-btn" type="button">
             <span class="hub-card-icon">🚵</span>
             <span class="hub-card-label">RIDE</span>
@@ -260,6 +249,100 @@
             <button class="menu-gfx-btn gfx-mode-btn" data-gfx-mode="2d" type="button">🎨 2D</button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- FULLSCREEN INTERACTIVE BIKE SHOWROOM -->
+    <div id="showroom-overlay" class="showroom-overlay hidden">
+      <canvas id="showroom-canvas"></canvas>
+
+      <button id="btn-showroom-show-ui" class="showroom-pill-btn" type="button" title="Show Showroom UI (H)">👁️ Show UI</button>
+
+      <div class="showroom-topbar">
+        <div class="showroom-topbar-left">
+          <button id="btn-showroom-back" class="showroom-pill-btn" type="button">← Back</button>
+          <div class="showroom-title-pill">
+            <span id="showroom-bike-brand" class="showroom-title-brand">Santa Cruz</span>
+            <span id="showroom-bike-name" class="showroom-title-name">V10 8</span>
+            <span id="showroom-bike-travel" class="showroom-title-travel">• 200mm / 200mm</span>
+          </div>
+        </div>
+        <div class="showroom-topbar-right">
+          <div class="menu-gfx-pills">
+            <button class="menu-gfx-btn gfx-mode-btn active" data-gfx-mode="2.5d" type="button">2.5D</button>
+            <button class="menu-gfx-btn gfx-mode-btn" data-gfx-mode="2d" type="button">2D</button>
+          </div>
+          <button id="btn-showroom-spin" class="showroom-pill-btn active" type="button" title="Toggle Turntable Auto-Spin">⟳ Auto-Spin</button>
+          <button id="btn-showroom-hide-ui" class="showroom-pill-btn" type="button" title="Hide UI for clean view (H)">👁️ Hide UI</button>
+        </div>
+      </div>
+
+      <aside class="showroom-sidebar">
+        <div class="showroom-sidebar-head">
+          <span class="showroom-sidebar-title">🏛️ Showroom Bikes</span>
+          <button id="btn-showroom-toggle-filter" class="filter-toggle-btn" type="button">
+            🔍 Filter <span id="showroom-filter-badge" class="filter-badge hidden">0</span>
+          </button>
+        </div>
+
+        <div id="showroom-filter-panel" class="showroom-filter-panel">
+          <div class="filter-row">
+            <span class="filter-label">Type</span>
+            <div class="filter-chips" data-sr-filter-group="type">
+              <button class="filter-chip active" data-sr-filter-val="all">All</button>
+              <button class="filter-chip" data-sr-filter-val="DH">DH</button>
+              <button class="filter-chip" data-sr-filter-val="Enduro">Enduro</button>
+              <button class="filter-chip" data-sr-filter-val="Trail">Trail</button>
+              <button class="filter-chip" data-sr-filter-val="Freeride">Freeride</button>
+              <button class="filter-chip" data-sr-filter-val="Slopestyle">Slopestyle</button>
+              <button class="filter-chip" data-sr-filter-val="XC Hardtail">XC Hardtail</button>
+              <button class="filter-chip" data-sr-filter-val="E-Bike">E-Bike</button>
+            </div>
+          </div>
+          <div class="filter-row">
+            <span class="filter-label">Brand</span>
+            <div class="filter-chips" data-sr-filter-group="brand">
+              <button class="filter-chip active" data-sr-filter-val="all">All</button>
+              <button class="filter-chip" data-sr-filter-val="Commencal">Commencal</button>
+              <button class="filter-chip" data-sr-filter-val="Co-op">Co-op</button>
+              <button class="filter-chip" data-sr-filter-val="Monster">Monster</button>
+              <button class="filter-chip" data-sr-filter-val="Propain">Propain</button>
+              <button class="filter-chip" data-sr-filter-val="Qlife">Qlife</button>
+              <button class="filter-chip" data-sr-filter-val="Santa Cruz">Santa Cruz</button>
+              <button class="filter-chip" data-sr-filter-val="YT">YT</button>
+            </div>
+          </div>
+          <div class="filter-row">
+            <span class="filter-label">Setup</span>
+            <div class="filter-chips" data-sr-filter-group="setup">
+              <button class="filter-chip active" data-sr-filter-val="all">All</button>
+              <button class="filter-chip" data-sr-filter-val="Full-Sus">Full-Sus</button>
+              <button class="filter-chip" data-sr-filter-val="Hardtail">Hardtail</button>
+              <button class="filter-chip" data-sr-filter-val="Single-Crown">Single-Crown</button>
+              <button class="filter-chip" data-sr-filter-val="Dual-Crown">Dual-Crown</button>
+            </div>
+          </div>
+          <div class="filter-footer">
+            <button id="btn-showroom-clear-filters" class="clear-filters-btn" type="button">Clear Filters</button>
+          </div>
+        </div>
+
+        <div class="showroom-bike-scroll">
+          <div id="showroom-bike-list" class="bike-group showroom-bike-grid"></div>
+          <div id="showroom-legacy-section" class="legacy-bikes-section">
+            <div class="bike-header-row" style="margin-bottom: 6px;">
+              <div class="menu-section-title legacy-section-title" style="margin-bottom: 0;">Legacy Bikes</div>
+              <span class="legacy-section-pill">Original</span>
+            </div>
+            <div id="showroom-legacy-bike-list" class="bike-group showroom-bike-grid"></div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="showroom-spec-card">
+        <p id="showroom-bike-desc" class="showroom-spec-desc"></p>
+        <div id="showroom-bike-specs" class="showroom-spec-grid"></div>
+        <div class="showroom-hint">Drag to Orbit 360° • Scroll to Zoom • Double-Click to Reset</div>
       </div>
     </div>
 

@@ -245,12 +245,16 @@ canvas {
 
 /* ---------- TUNING DRAWER ---------- */
 .tuning-panel {
-  position: absolute;
-  top: 174px;
+  position: fixed;
+  top: 170px;
   right: 12px;
   width: 280px;
-  max-height: calc(100vh - 245px);
+  max-height: calc(100vh / var(--ui-scale, 1) - 245px);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
   background: rgba(12, 20, 26, 0.94);
   backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -259,6 +263,15 @@ canvas {
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
   z-index: 25;
   display: none;
+}
+
+.tuning-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tuning-panel::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 999px;
 }
 
 .tuning-panel.open {
@@ -708,8 +721,9 @@ canvas {
 .modal {
   width: 100%;
   max-width: 470px;
-  max-height: 92vh;
+  max-height: calc(92vh / var(--ui-scale, 1));
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: rgba(15, 23, 30, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 22px;
@@ -1418,7 +1432,7 @@ canvas {
 }
 
 .hub-content {
-  max-width: 580px;
+  max-width: 780px;
 }
 
 .hub-title {
@@ -1428,7 +1442,7 @@ canvas {
 
 .hub-btn-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(200px, 1fr));
+  grid-template-columns: repeat(3, minmax(185px, 1fr));
   gap: 16px;
   width: 100%;
 }
@@ -1466,6 +1480,17 @@ canvas {
   background: linear-gradient(145deg, rgba(249, 115, 22, 0.95), rgba(220, 38, 38, 0.95));
   border-color: #fed7aa;
   box-shadow: 0 24px 52px rgba(220, 38, 38, 0.45);
+}
+
+.hub-showroom-btn {
+  background: linear-gradient(145deg, rgba(14, 116, 144, 0.80), rgba(15, 23, 42, 0.90));
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.hub-showroom-btn:hover {
+  background: linear-gradient(145deg, rgba(6, 182, 212, 0.88), rgba(29, 78, 216, 0.88));
+  border-color: #7dd3fc;
+  box-shadow: 0 24px 52px rgba(14, 165, 233, 0.42);
 }
 
 .hub-card-icon {
@@ -2353,5 +2378,266 @@ canvas {
   }
   .bike-preview-card {
     flex: 1 1 auto;
+  }
+}
+
+/* ---------- FULLSCREEN INTERACTIVE BIKE SHOWROOM ---------- */
+.showroom-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  background: radial-gradient(circle at 56% 45%, #162238 0%, #0a101d 60%, #05080f 100%);
+  overflow: hidden;
+  display: block;
+  padding: 0;
+}
+
+.showroom-overlay.hidden {
+  display: none;
+}
+
+#showroom-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  background: transparent;
+}
+
+#showroom-canvas:active {
+  cursor: grabbing;
+}
+
+.showroom-topbar {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.showroom-topbar-left,
+.showroom-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  flex-wrap: wrap;
+}
+
+.showroom-title-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(10, 17, 30, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  backdrop-filter: blur(12px);
+}
+
+.showroom-title-brand {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #38bdf8;
+}
+
+.showroom-title-name {
+  font-size: 14px;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.showroom-title-travel {
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.showroom-pill-btn {
+  background: rgba(10, 17, 30, 0.80);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: #f1f5f9;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 7px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.showroom-pill-btn:hover {
+  background: rgba(30, 41, 59, 0.92);
+  border-color: rgba(56, 189, 248, 0.65);
+  transform: translateY(-1px);
+}
+
+.showroom-pill-btn.active {
+  background: rgba(14, 165, 233, 0.28);
+  border-color: #38bdf8;
+  color: #e0f2fe;
+}
+
+.showroom-sidebar {
+  position: absolute;
+  top: 66px;
+  left: 16px;
+  bottom: 16px;
+  width: 318px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px;
+  border-radius: 18px;
+  background: rgba(10, 16, 28, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  transition: opacity 0.22s ease, transform 0.24s ease;
+}
+
+.showroom-sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.showroom-sidebar-title {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e2e8f0;
+}
+
+.showroom-filter-panel {
+  background: rgba(2, 6, 23, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.20);
+  border-radius: 12px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.showroom-filter-panel.hidden {
+  display: none;
+}
+
+.showroom-bike-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+
+.showroom-bike-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.showroom-bike-grid .bike-btn {
+  align-items: flex-start;
+  text-align: left;
+  padding: 9px 11px;
+}
+
+.showroom-spec-card {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 5;
+  width: min(330px, calc(100vw - 360px));
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(10, 16, 28, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.showroom-spec-desc {
+  font-size: 11px;
+  line-height: 1.42;
+  color: #cbd5e1;
+  margin-bottom: 9px;
+}
+
+.showroom-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.showroom-hint {
+  font-size: 10px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-align: center;
+}
+
+#btn-showroom-show-ui {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 8;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-6px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.showroom-overlay.ui-hidden .showroom-topbar,
+.showroom-overlay.ui-hidden .showroom-spec-card {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px);
+}
+
+.showroom-overlay.ui-hidden .showroom-sidebar {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-24px);
+}
+
+.showroom-overlay.ui-hidden #btn-showroom-show-ui {
+  opacity: 0.78;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.showroom-overlay.ui-hidden #btn-showroom-show-ui:hover {
+  opacity: 1;
+}
+
+@media (max-width: 780px) {
+  .showroom-sidebar {
+    width: 248px;
+  }
+  .showroom-spec-card {
+    display: none;
   }
 }
