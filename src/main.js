@@ -9,6 +9,7 @@ const startOverlay = document.getElementById('start-overlay');
 const testMenuOverlay = document.getElementById('test-menu-overlay');
 const crashOverlay = document.getElementById('crash-overlay');
 const settingsOverlay = document.getElementById('settings-overlay');
+const changelogOverlay = document.getElementById('changelog-overlay');
 const fpsCounterEl = document.getElementById('fps-counter');
 const tuningPanel = document.getElementById('tuning-panel');
 const gameWrap = document.getElementById('game-wrap');
@@ -92,6 +93,7 @@ function menusHidden() {
     (!garageOverlay || garageOverlay.classList.contains('hidden')) &&
     (!showroomOverlay || showroomOverlay.classList.contains('hidden')) &&
     (!settingsOverlay || settingsOverlay.classList.contains('hidden')) &&
+    (!changelogOverlay || changelogOverlay.classList.contains('hidden')) &&
     startOverlay.classList.contains('hidden') &&
     testMenuOverlay.classList.contains('hidden');
 }
@@ -102,6 +104,7 @@ function hideAllOverlays() {
   if (garageOverlay) garageOverlay.classList.add('hidden');
   if (showroomOverlay) showroomOverlay.classList.add('hidden');
   if (settingsOverlay) settingsOverlay.classList.add('hidden');
+  if (changelogOverlay) changelogOverlay.classList.add('hidden');
   if (typeof Bike3DPreview !== 'undefined' && Bike3DPreview.closeShowroom) {
     Bike3DPreview.closeShowroom();
   }
@@ -366,6 +369,10 @@ window.addEventListener('keydown', (e) => {
   // ESC key opens the menu while riding, or steps cleanly back from Settings/Setup/Showroom/Garage/Menus!
   if (e.code === 'Escape') {
     e.preventDefault();
+    if (changelogOverlay && !changelogOverlay.classList.contains('hidden')) {
+      closeChangelogModal();
+      return;
+    }
     if (settingsOverlay && !settingsOverlay.classList.contains('hidden')) {
       closeSettingsModal();
       return;
@@ -1276,6 +1283,55 @@ function applyAllSettings() {
   syncSettingsUI();
 }
 
+function renderChangelog() {
+  const ver = (typeof GAME_VERSION !== 'undefined') ? GAME_VERSION : 'v2.6.0';
+  document.querySelectorAll('.game-version-label').forEach((el) => {
+    el.textContent = ver;
+  });
+  const listEl = document.getElementById('changelog-list');
+  if (!listEl || typeof GAME_CHANGELOG === 'undefined') return;
+  listEl.innerHTML = GAME_CHANGELOG.map((entry, idx) => {
+    const isLatest = idx === 0;
+    const bullets = (entry.items || []).map((item) => `<li>${item}</li>`).join('');
+    return `
+      <div class="changelog-entry${isLatest ? ' is-latest' : ''}">
+        <div class="changelog-entry-head">
+          <span class="changelog-ver-pill">${entry.version}</span>
+          ${isLatest ? `<span class="changelog-latest-badge">${entry.tag || 'Latest'}</span>` : ''}
+          <span class="changelog-entry-title">${entry.title}</span>
+        </div>
+        <ul class="changelog-items">${bullets}</ul>
+      </div>
+    `;
+  }).join('');
+}
+
+function openChangelogModal() {
+  if (!changelogOverlay) return;
+  renderChangelog();
+  changelogOverlay.classList.remove('hidden');
+  SoundEngine.playUiClick('tab');
+}
+
+function closeChangelogModal() {
+  if (!changelogOverlay) return;
+  changelogOverlay.classList.add('hidden');
+  SoundEngine.playUiClick('back');
+}
+
+document.querySelectorAll('.open-changelog-btn').forEach((btn) => {
+  btn.addEventListener('click', openChangelogModal);
+});
+const btnCloseChangelog = document.getElementById('btn-close-changelog');
+const btnDoneChangelog = document.getElementById('btn-changelog-done');
+if (btnCloseChangelog) btnCloseChangelog.addEventListener('click', closeChangelogModal);
+if (btnDoneChangelog) btnDoneChangelog.addEventListener('click', closeChangelogModal);
+if (changelogOverlay) {
+  changelogOverlay.addEventListener('click', (e) => {
+    if (e.target === changelogOverlay) closeChangelogModal();
+  });
+}
+
 function openSettingsModal() {
   if (!settingsOverlay) return;
   syncSettingsUI();
@@ -1833,6 +1889,7 @@ window.onload = function () {
   syncSlidersFromTuning();
   renderMenuBikeList();
   updateMenuSummary();
+  renderChangelog();
   setRendererMode(gameSettings.rendererMode || tuning.rendererMode || '2.5d');
   applyAllSettings();
   _framePacer.running = true;

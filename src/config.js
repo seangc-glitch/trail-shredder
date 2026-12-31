@@ -21,7 +21,7 @@ function resizeCanvas() {
   const maxDpr = q === 'low' ? 0.72 : q === 'medium' ? 0.95 : 1.25;
   const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
   // Fluid UI scale responsive to window / fullscreen size + user UI Scale setting
-  const baseUiScale = Math.max(0.95, Math.min(1.65, Math.min(viewW / 1280, viewH / 800)));
+  const baseUiScale = Math.max(0.95, Math.min(1.5, Math.min(viewW / 1280, viewH / 800)));
   const uiMode = (typeof gameSettings !== 'undefined' && gameSettings.uiScale) ? gameSettings.uiScale : 'auto';
   const uiMul = uiMode === 'compact' ? 0.88 : uiMode === 'large' ? 1.14 : 1.0;
   document.documentElement.style.setProperty('--ui-scale', (baseUiScale * uiMul).toFixed(3));
@@ -35,6 +35,7 @@ function resizeCanvas() {
   if (typeof Scene3DAdapter !== 'undefined') Scene3DAdapter.resize(viewW, viewH, dpr);
 }
 window.addEventListener('resize', resizeCanvas);
+document.addEventListener('fullscreenchange', resizeCanvas);
 
 // =========================================================================
 // 1B. PERSISTENT GAME SETTINGS (VSYNC, GRAPHICS QUALITY, AUDIO & MISC)
@@ -79,6 +80,63 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
+const GAME_VERSION = 'v2.6.0';
+
+const GAME_CHANGELOG = [
+  {
+    version: 'v2.6.0',
+    title: 'Chase Cam, Smooth FPV Flips, Barspins, Tailwhips & Moto Whips',
+    tag: 'Latest',
+    items: [
+      'Fixed First-Person camera flips with a continuous bike-pitched up vector so 360° backflips and frontflips rotate smoothly with zero gimbal snap.',
+      'Fixed Barspins on single-crown bikes so the handlebars, fork, and front wheel all spin 360° together around the exact steerer axis.',
+      'Fixed Tailwhips to complete a true monotonic 360° frame + rear-wheel revolution around the headtube while bars, fork, and front wheel stay straight.',
+      'Added Moto Whip (H) as a triggerable air trick available on all bikes (including dual-crown DH rigs) with laid-out 3D/2D animation and whoosh SFX.',
+      'Renamed "Behind" camera to "Chase", pulled base framing back, and added smooth speed-based zoom-out and FOV widening.',
+      'Gated W/S/Q/E tilt/pitch controls in Chase and First-Person views so pitch only engages high in the air (≥ 80px clear of terrain).',
+      'Added bottom version readout and corner Patch Notes / Changelog viewer to both main menus.'
+    ]
+  },
+  {
+    version: 'v2.5.0',
+    title: 'Automatic Dropper Posts & V10 Linkage Polish',
+    tag: 'Update',
+    items: [
+      'Added automatic dropper seatpost actuation on trail/enduro bikes (Tyee, Capra, Meta SX, Co-op DRT 3.3) when standing up over rough terrain.',
+      'Refined Santa Cruz V10 8 VPP linkage direction, DHX2 coil spring compression, fork top-out bounds, and rider elbow IK bend direction.'
+    ]
+  },
+  {
+    version: 'v2.4.0',
+    title: 'Full 3D GLB Bike Fleet, Showroom & Settings',
+    tag: 'Update',
+    items: [
+      'Upgraded 9 bikes to detailed 3D GLB models with closed-loop suspension kinematics, coaxial fork telescoping, and accurate wheel scales.',
+      'Added 360° interactive Showroom showcase with turntable, free-fly camera, suspension cycle slider, and crank hide toggle.',
+      'Added System Settings modal with VSync/FPS pacing, Graphics Quality presets, 2.5D/2D switcher, audio sliders, and FPS counter.'
+    ]
+  },
+  {
+    version: 'v2.0.0',
+    title: 'Trail Shredder 2.5D Conversion',
+    tag: 'Major',
+    items: [
+      'Converted Trail Shredder into a real-time 2.5D Three.js PBR world with dynamic shadows, bloom, volumetric clouds, and pine alpine scenery.',
+      'Added Close-Up, Downtube Fork Cam, Chase, and First-Person camera angles.'
+    ]
+  },
+  {
+    version: 'v1.5.0',
+    title: 'Garage, Manual Install Workbench & Slomo',
+    tag: 'Release',
+    items: [
+      'Added Garage bike customization with 30+ swappable forks and rear shocks via Quick Install or interactive Manual Install workbench.',
+      'Added Slow Motion mode (F / 1–4 keys) with dynamic zoom and live fork/shock travel telemetry gauges.',
+      'Added main menu cover art, hub screen, bike side-preview stats card, and ambient MTB menu soundtrack.'
+    ]
+  }
+];
+
 const tuning = {
   bikeModel: 'v10',
   difficulty: 'blue',
@@ -89,7 +147,7 @@ const tuning = {
   speedUnit: gameSettings.speedUnit || 'mph',
   showRider: gameSettings.showRider !== false,
   rendererMode: gameSettings.rendererMode || '2.5d',
-  cameraMode: 'side' // 'side' | 'closeup' | 'fork' | 'fpv'
+  cameraMode: 'side' // 'side' | 'closeup' | 'fork' | 'chase' | 'fpv'
 };
 
 // Per-bike custom installed forks & shocks (set via Garage Quick / Manual Install)

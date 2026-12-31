@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Trail Shredder</title>
-  <link rel="stylesheet" href="styles.css?v=20261231k" />
+  <link rel="stylesheet" href="styles.css?v=20261231l" />
 </head>
 <body>
   <div id="game-wrap">
@@ -205,6 +205,7 @@
     <!-- COVER TITLE SCREEN -->
     <div id="title-overlay" class="overlay cover-overlay">
       <div class="cover-corner-bar">
+        <button class="cover-changelog-btn open-changelog-btn" type="button" title="View Patch Notes &amp; Changelog">📋 Patch Notes</button>
         <button class="cover-settings-btn open-settings-btn" type="button" title="Settings (VSync, Graphics Quality, Audio)">⚙ Settings</button>
         <button class="cover-audio-btn" type="button" title="Toggle Music &amp; SFX">🔊 Audio</button>
       </div>
@@ -223,11 +224,17 @@
           </div>
         </div>
       </div>
+      <div class="cover-version-bar">
+        <button class="cover-version-pill open-changelog-btn" type="button" title="View Patch Notes &amp; Changelog">
+          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v2.6.0</span>
+        </button>
+      </div>
     </div>
 
     <!-- MAIN HUB SCREEN (GARAGE / RIDE — SAME WHIP COVER BACKGROUND) -->
     <div id="hub-overlay" class="overlay cover-overlay hidden">
       <div class="cover-corner-bar">
+        <button class="cover-changelog-btn open-changelog-btn" type="button" title="View Patch Notes &amp; Changelog">📋 Patch Notes</button>
         <button class="cover-settings-btn open-settings-btn" type="button" title="Settings (VSync, Graphics Quality, Audio)">⚙ Settings</button>
         <button class="cover-audio-btn" type="button" title="Toggle Music &amp; SFX">🔊 Audio</button>
       </div>
@@ -259,6 +266,11 @@
             <button class="menu-gfx-btn gfx-mode-btn" data-gfx-mode="2d" type="button">🎨 2D</button>
           </div>
         </div>
+      </div>
+      <div class="cover-version-bar">
+        <button class="cover-version-pill open-changelog-btn" type="button" title="View Patch Notes &amp; Changelog">
+          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v2.6.0</span>
+        </button>
       </div>
     </div>
 
@@ -915,20 +927,39 @@
         </div>
       </div>
     </div>
+
+    <!-- PATCH NOTES / CHANGELOG MODAL OVERLAY -->
+    <div id="changelog-overlay" class="overlay hidden" style="z-index: 76;">
+      <div class="modal settings-modal changelog-modal">
+        <div class="settings-header">
+          <div>
+            <div class="modal-badge" style="margin-bottom: 4px; color: #fde68a; background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.42);">📋 Release History • <span class="game-version-label">v2.6.0</span></div>
+            <h2 class="settings-title">Patch Notes &amp; Changelog</h2>
+          </div>
+          <button id="btn-close-changelog" class="close-btn" type="button" title="Close Patch Notes (Esc)">✕</button>
+        </div>
+
+        <div id="changelog-list" class="changelog-list"></div>
+
+        <div class="settings-footer">
+          <button id="btn-changelog-done" class="primary-btn" type="button">Done</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="lib/three.min.js"></script>
-  <script src="lib/glb_loader.js?v=20261231k"></script>
-  <script src="src/webgl.js?v=20261231k"></script>
-  <script src="src/config.js?v=20261231k"></script>
-  <script src="src/audio.js?v=20261231k"></script>
-  <script src="src/terrain.js?v=20261231k"></script>
-  <script src="src/physics.js?v=20261231k"></script>
-  <script src="src/crash.js?v=20261231k"></script>
-  <script src="src/bikes.js?v=20261231k"></script>
-  <script src="src/bikes3d.js?v=20261231k"></script>
-  <script src="src/scene3d.js?v=20261231k"></script>
-  <script src="src/garage.js?v=20261231k"></script>
-  <script src="src/main.js?v=20261231k"></script>
+  <script src="lib/glb_loader.js?v=20261231l"></script>
+  <script src="src/webgl.js?v=20261231l"></script>
+  <script src="src/config.js?v=20261231l"></script>
+  <script src="src/audio.js?v=20261231l"></script>
+  <script src="src/terrain.js?v=20261231l"></script>
+  <script src="src/physics.js?v=20261231l"></script>
+  <script src="src/crash.js?v=20261231l"></script>
+  <script src="src/bikes.js?v=20261231l"></script>
+  <script src="src/bikes3d.js?v=20261231l"></script>
+  <script src="src/scene3d.js?v=20261231l"></script>
+  <script src="src/garage.js?v=20261231l"></script>
+  <script src="src/main.js?v=20261231l"></script>
 </body>
 </html>
