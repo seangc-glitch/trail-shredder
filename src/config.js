@@ -57,64 +57,64 @@ const FORK_CATALOG = {
   // --- 80–120mm (Commuter E-Bike / XC / Dirt Jump) ---
   qlife_coil: {
     id: 'qlife_coil', brand: 'Qlife', name: 'CityOne 80mm Coil', short: 'Qlife 80mm',
-    crown: 'Single-Crown', travelMm: 80, frontRest: 82, frontTravel: 14,
-    fSpring: 3450, fComp: 102, fReb: 128, durability: 1.18, lowerLen: 46,
+    crown: 'Single-Crown', travelMm: 80, frontRest: 82, frontTravel: 8.5,
+    fSpring: 5200, fComp: 122, fReb: 145, durability: 1.18, lowerLen: 46,
     stanchion: 'chrome', lowerColor: '#16191f', lowerHighlight: '#475569',
     decalStyle: 'qlife_coil', decalLeft: '8', decalRight: '0', decalMain: 'QLIFE', decalColor: '#e5a42c', decalAccent: '#f8fafc',
     fender: false, dialColor: '#181c22', dialHi: '#94a3b8'
   },
   fox32_sc: {
     id: 'fox32_sc', brand: 'Fox', name: '32 Step-Cast Factory', short: 'Fox 32 SC',
-    crown: 'Single-Crown', travelMm: 100, frontRest: 84, frontTravel: 16,
-    fSpring: 2730, fComp: 87, fReb: 132, durability: 1.24, lowerLen: 49,
+    crown: 'Single-Crown', travelMm: 100, frontRest: 84, frontTravel: 10.5,
+    fSpring: 4160, fComp: 106, fReb: 148, durability: 1.24, lowerLen: 49,
     stanchion: 'kashima', lowerColor: '#ea580c', lowerHighlight: '#fb923c',
     decalStyle: 'fox_generic', decalLeft: '3', decalRight: '2', decalMain: 'FOX', decalColor: '#090b0f', decalAccent: '#f8fafc',
     fender: false, dialColor: '#2563eb', dialHi: '#38bdf8'
   },
   fox34_sc: {
     id: 'fox34_sc', brand: 'Fox', name: '34 Step-Cast Factory', short: 'Fox 34 SC',
-    crown: 'Single-Crown', travelMm: 120, frontRest: 86, frontTravel: 18,
-    fSpring: 2414, fComp: 80, fReb: 127, durability: 1.27, lowerLen: 49,
+    crown: 'Single-Crown', travelMm: 120, frontRest: 86, frontTravel: 12.5,
+    fSpring: 3480, fComp: 96, fReb: 142, durability: 1.27, lowerLen: 49,
     stanchion: 'kashima', lowerColor: '#0e1116', lowerHighlight: '#475569',
     decalStyle: 'fox_generic', decalLeft: '3', decalRight: '4', decalMain: 'FOX', decalColor: '#c9a24b', decalAccent: '#94a3b8',
     fender: false, dialColor: '#2563eb', dialHi: '#38bdf8'
   },
   bomber_dj: {
     id: 'bomber_dj', brand: 'Marzocchi', name: 'Bomber DJ', short: 'Bomber DJ',
-    crown: 'Single-Crown', travelMm: 100, frontRest: 80, frontTravel: 15,
-    fSpring: 3118, fComp: 94, fReb: 138, durability: 1.55, lowerLen: 46,
+    crown: 'Single-Crown', travelMm: 100, frontRest: 80, frontTravel: 10.5,
+    fSpring: 4450, fComp: 112, fReb: 152, durability: 1.55, lowerLen: 46,
     stanchion: 'black', lowerColor: '#dc2626', lowerHighlight: '#f87171',
     decalStyle: 'bomber_dj', decalLeft: 'DJ', decalRight: 'DJ', decalMain: 'BOMBER', decalColor: '#f8fafc', decalAccent: '#090b0f',
     fender: false, dialColor: '#eab308', dialHi: '#fde047'
   },
   rs_pike_dj: {
     id: 'rs_pike_dj', brand: 'RockShox', name: 'Pike DJ', short: 'Pike DJ',
-    crown: 'Single-Crown', travelMm: 100, frontRest: 80, frontTravel: 15,
-    fSpring: 3045, fComp: 94, fReb: 137, durability: 1.52, lowerLen: 46,
+    crown: 'Single-Crown', travelMm: 100, frontRest: 80, frontTravel: 10.5,
+    fSpring: 4350, fComp: 112, fReb: 150, durability: 1.52, lowerLen: 46,
     stanchion: 'black', lowerColor: '#cbd5e1', lowerHighlight: '#f8fafc',
     decalStyle: 'generic_bold', decalLeft: 'DJ', decalRight: 'DJ', decalMain: 'PIKE', decalColor: '#0f172a', decalAccent: '#ef4444',
     fender: false, dialColor: '#2563eb', dialHi: '#60a5fa'
   },
   rs_sid: {
     id: 'rs_sid', brand: 'RockShox', name: 'SID SL Ultimate', short: 'SID SL',
-    crown: 'Single-Crown', travelMm: 100, frontRest: 84, frontTravel: 16,
-    fSpring: 2772, fComp: 87, fReb: 132, durability: 1.24, lowerLen: 49,
+    crown: 'Single-Crown', travelMm: 100, frontRest: 84, frontTravel: 10.5,
+    fSpring: 4220, fComp: 106, fReb: 148, durability: 1.24, lowerLen: 49,
     stanchion: 'black', lowerColor: '#2563eb', lowerHighlight: '#60a5fa',
     decalStyle: 'generic_bold', decalLeft: 'SL', decalRight: 'SL', decalMain: 'SID', decalColor: '#f8fafc', decalAccent: '#93c5fd',
     fender: false, dialColor: '#0f172a', dialHi: '#94a3b8'
   },
   rs_sid_120: {
     id: 'rs_sid_120', brand: 'RockShox', name: 'SID Ultimate 120', short: 'SID 120',
-    crown: 'Single-Crown', travelMm: 120, frontRest: 86, frontTravel: 18,
-    fSpring: 2442, fComp: 80, fReb: 127, durability: 1.28, lowerLen: 49,
+    crown: 'Single-Crown', travelMm: 120, frontRest: 86, frontTravel: 12.5,
+    fSpring: 3520, fComp: 96, fReb: 142, durability: 1.28, lowerLen: 49,
     stanchion: 'black', lowerColor: '#1d4ed8', lowerHighlight: '#60a5fa',
     decalStyle: 'generic_bold', decalLeft: '12', decalRight: '0', decalMain: 'SID', decalColor: '#f8fafc', decalAccent: '#cbd5e1',
     fender: false, dialColor: '#2563eb', dialHi: '#93c5fd'
   },
   suntour_xct: {
     id: 'suntour_xct', brand: 'SR Suntour', name: 'XCT Coil', short: 'XCT Coil',
-    crown: 'Single-Crown', travelMm: 100, frontRest: 84, frontTravel: 16,
-    fSpring: 3710, fComp: 109, fReb: 130, durability: 1.22, lowerLen: 49,
+    crown: 'Single-Crown', travelMm: 100, frontRest: 84, frontTravel: 10.5,
+    fSpring: 5250, fComp: 125, fReb: 148, durability: 1.22, lowerLen: 49,
     stanchion: 'chrome', lowerColor: '#181c22', lowerHighlight: '#475569',
     decalStyle: 'suntour_xct', decalLeft: 'XC', decalRight: 'T', decalMain: 'XCT', decalColor: '#cbd5e1', decalAccent: '#64748b',
     fender: false, dialColor: '#64748b', dialHi: '#cbd5e1'
@@ -123,56 +123,56 @@ const FORK_CATALOG = {
   // --- 130–150mm (Trail) ---
   dvo_diamond: {
     id: 'dvo_diamond', brand: 'DVO', name: 'Diamond D1', short: 'Diamond D1',
-    crown: 'Single-Crown', travelMm: 150, frontRest: 93, frontTravel: 24,
-    fSpring: 1988, fComp: 72, fReb: 122, durability: 1.34, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 150, frontRest: 93, frontTravel: 15.5,
+    fSpring: 3080, fComp: 88, fReb: 138, durability: 1.34, lowerLen: 50,
     stanchion: 'black', lowerColor: '#16a34a', lowerHighlight: '#4ade80',
     decalStyle: 'generic_bold', decalLeft: 'D', decalRight: '1', decalMain: 'DVO', decalColor: '#090b0f', decalAccent: '#f8fafc',
     fender: true, dialColor: '#16a34a', dialHi: '#86efac'
   },
   fox34: {
     id: 'fox34', brand: 'Fox', name: '34 Factory', short: 'Fox 34',
-    crown: 'Single-Crown', travelMm: 140, frontRest: 90, frontTravel: 21,
-    fSpring: 2117, fComp: 74, fReb: 125, durability: 1.30, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 140, frontRest: 90, frontTravel: 14.5,
+    fSpring: 3070, fComp: 89, fReb: 140, durability: 1.30, lowerLen: 50,
     stanchion: 'kashima', lowerColor: '#0e1116', lowerHighlight: '#475569',
     decalStyle: 'fox_generic', decalLeft: '3', decalRight: '4', decalMain: 'FOX', decalColor: '#c9a24b', decalAccent: '#94a3b8',
     fender: false, dialColor: '#2563eb', dialHi: '#38bdf8'
   },
   bomber_z2: {
     id: 'bomber_z2', brand: 'Marzocchi', name: 'Bomber Z2', short: 'Bomber Z2',
-    crown: 'Single-Crown', travelMm: 130, frontRest: 90, frontTravel: 21,
-    fSpring: 2233, fComp: 77, fReb: 126, durability: 1.32, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 130, frontRest: 90, frontTravel: 13.5,
+    fSpring: 3470, fComp: 94, fReb: 142, durability: 1.32, lowerLen: 50,
     stanchion: 'black', lowerColor: '#dc2626', lowerHighlight: '#f87171',
     decalStyle: 'generic_bold', decalLeft: 'Z', decalRight: '2', decalMain: 'BOMBER', decalColor: '#f8fafc', decalAccent: '#090b0f',
     fender: false, dialColor: '#181c22', dialHi: '#94a3b8'
   },
   ohlins_rxf36: {
     id: 'ohlins_rxf36', brand: 'Öhlins', name: 'RXF36 m.2', short: 'Öhlins 36',
-    crown: 'Single-Crown', travelMm: 150, frontRest: 93, frontTravel: 24,
-    fSpring: 1988, fComp: 73, fReb: 123, durability: 1.33, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 150, frontRest: 93, frontTravel: 15.5,
+    fSpring: 3080, fComp: 89, fReb: 138, durability: 1.33, lowerLen: 50,
     stanchion: 'black', lowerColor: '#12151a', lowerHighlight: '#475569',
     decalStyle: 'ohlins_38', decalLeft: '3', decalRight: '6', decalMain: 'ÖHLINS', decalColor: '#facc15', decalAccent: '#fef08a',
     fender: false, dialColor: '#eab308', dialHi: '#fef08a'
   },
   rs_35: {
     id: 'rs_35', brand: 'RockShox', name: '35 Gold RL', short: 'RS 35 Gold',
-    crown: 'Single-Crown', travelMm: 140, frontRest: 90, frontTravel: 21,
-    fSpring: 2103, fComp: 74, fReb: 125, durability: 1.35, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 140, frontRest: 90, frontTravel: 14.5,
+    fSpring: 3050, fComp: 89, fReb: 140, durability: 1.35, lowerLen: 50,
     stanchion: 'black', lowerColor: '#14181f', lowerHighlight: '#475569',
     decalStyle: 'rs_35', decalLeft: '3', decalRight: '5', decalMain: 'ROCKSHOX', decalColor: '#e2e8f0', decalAccent: '#94a3b8',
     fender: false, dialColor: '#2563eb', dialHi: '#38bdf8'
   },
   rs_pike: {
     id: 'rs_pike', brand: 'RockShox', name: 'Pike Ultimate', short: 'Pike Ult',
-    crown: 'Single-Crown', travelMm: 130, frontRest: 90, frontTravel: 21,
-    fSpring: 2204, fComp: 77, fReb: 126, durability: 1.34, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 130, frontRest: 90, frontTravel: 13.5,
+    fSpring: 3430, fComp: 94, fReb: 142, durability: 1.34, lowerLen: 50,
     stanchion: 'black', lowerColor: '#cbd5e1', lowerHighlight: '#f8fafc',
     decalStyle: 'generic_bold', decalLeft: '13', decalRight: '0', decalMain: 'PIKE', decalColor: '#0f172a', decalAccent: '#64748b',
     fender: false, dialColor: '#2563eb', dialHi: '#38bdf8'
   },
   rs_lyrik: {
     id: 'rs_lyrik', brand: 'RockShox', name: 'Lyrik Ultimate', short: 'Lyrik Ult',
-    crown: 'Single-Crown', travelMm: 150, frontRest: 93, frontTravel: 24,
-    fSpring: 1974, fComp: 72, fReb: 122, durability: 1.35, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 150, frontRest: 93, frontTravel: 15.5,
+    fSpring: 3060, fComp: 88, fReb: 138, durability: 1.35, lowerLen: 50,
     stanchion: 'black', lowerColor: '#15803d', lowerHighlight: '#4ade80',
     decalStyle: 'generic_bold', decalLeft: '15', decalRight: '0', decalMain: 'LYRIK', decalColor: '#f8fafc', decalAccent: '#cbd5e1',
     fender: false, dialColor: '#2563eb', dialHi: '#60a5fa'
@@ -181,88 +181,88 @@ const FORK_CATALOG = {
   // --- 160–180mm (All-Mountain / Enduro) ---
   dvo_onyx_sc: {
     id: 'dvo_onyx_sc', brand: 'DVO', name: 'Onyx SC D1', short: 'Onyx SC',
-    crown: 'Single-Crown', travelMm: 180, frontRest: 96, frontTravel: 27,
-    fSpring: 1708, fComp: 67, fReb: 117, durability: 1.35, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 180, frontRest: 96, frontTravel: 18.5,
+    fSpring: 2490, fComp: 80, fReb: 130, durability: 1.35, lowerLen: 50,
     stanchion: 'black', lowerColor: '#16a34a', lowerHighlight: '#4ade80',
     decalStyle: 'generic_bold', decalLeft: 'S', decalRight: 'C', decalMain: 'ONYX', decalColor: '#090b0f', decalAccent: '#f8fafc',
     fender: true, dialColor: '#16a34a', dialHi: '#86efac'
   },
   fox36: {
     id: 'fox36', brand: 'Fox', name: '36 Factory', short: 'Fox 36',
-    crown: 'Single-Crown', travelMm: 160, frontRest: 93, frontTravel: 24,
-    fSpring: 1889, fComp: 70, fReb: 119, durability: 1.32, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 160, frontRest: 93, frontTravel: 16.5,
+    fSpring: 2750, fComp: 84, fReb: 134, durability: 1.32, lowerLen: 50,
     stanchion: 'kashima', lowerColor: '#0e1116', lowerHighlight: '#475569',
     decalStyle: 'fox_generic', decalLeft: '3', decalRight: '6', decalMain: 'FOX', decalColor: '#c9a24b', decalAccent: '#94a3b8',
     fender: false, dialColor: '#2563eb', dialHi: '#38bdf8'
   },
   fox38_black: {
     id: 'fox38_black', brand: 'Fox', name: '38 Factory (Black)', short: 'Fox 38 Blk',
-    crown: 'Single-Crown', travelMm: 170, frontRest: 96, frontTravel: 27,
-    fSpring: 1792, fComp: 68, fReb: 118, durability: 1.32, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 170, frontRest: 96, frontTravel: 17.5,
+    fSpring: 2760, fComp: 83, fReb: 132, durability: 1.32, lowerLen: 50,
     stanchion: 'kashima', lowerColor: '#0e1116', lowerHighlight: '#475569',
     decalStyle: 'fox38_gold', decalLeft: '3', decalRight: '8', decalMain: 'FOX', decalColor: '#c9a24b', decalAccent: '#94a3b8',
     fender: true, dialColor: '#2563eb', dialHi: '#38bdf8'
   },
   fox38_orange: {
     id: 'fox38_orange', brand: 'Fox', name: '38 Factory (Orange)', short: 'Fox 38 Org',
-    crown: 'Single-Crown', travelMm: 170, frontRest: 96, frontTravel: 27,
-    fSpring: 1792, fComp: 68, fReb: 118, durability: 1.32, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 170, frontRest: 96, frontTravel: 17.5,
+    fSpring: 2760, fComp: 83, fReb: 132, durability: 1.32, lowerLen: 50,
     stanchion: 'kashima', lowerColor: '#ea580c', lowerHighlight: '#fb923c',
     decalStyle: 'fox38_black', decalLeft: '3', decalRight: '8', decalMain: 'FOX', decalColor: '#090b0f', decalAccent: '#f8fafc',
     fender: false, dialColor: '#38bdf8', dialHi: '#bae6fd'
   },
   fox38_180: {
     id: 'fox38_180', brand: 'Fox', name: '38 Factory 180', short: 'Fox 38 180',
-    crown: 'Single-Crown', travelMm: 180, frontRest: 96, frontTravel: 27,
-    fSpring: 1722, fComp: 67, fReb: 117, durability: 1.33, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 180, frontRest: 96, frontTravel: 18.5,
+    fSpring: 2510, fComp: 80, fReb: 130, durability: 1.33, lowerLen: 50,
     stanchion: 'kashima', lowerColor: '#0e1116', lowerHighlight: '#475569',
     decalStyle: 'fox_generic', decalLeft: '3', decalRight: '8', decalMain: 'FOX', decalColor: '#c9a24b', decalAccent: '#94a3b8',
     fender: true, dialColor: '#2563eb', dialHi: '#38bdf8'
   },
   manitou_mezzer: {
     id: 'manitou_mezzer', brand: 'Manitou', name: 'Mezzer Pro', short: 'Mezzer Pro',
-    crown: 'Single-Crown', travelMm: 180, frontRest: 96, frontTravel: 27,
-    fSpring: 1729, fComp: 67, fReb: 117, durability: 1.34, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 180, frontRest: 96, frontTravel: 18.5,
+    fSpring: 2520, fComp: 80, fReb: 130, durability: 1.34, lowerLen: 50,
     stanchion: 'black', lowerColor: '#14181f', lowerHighlight: '#475569',
     decalStyle: 'generic_bold', decalLeft: 'M', decalRight: 'Z', decalMain: 'MEZZER', decalColor: '#ef4444', decalAccent: '#f8fafc',
     fender: false, dialColor: '#dc2626', dialHi: '#f87171'
   },
   bomber_z1: {
     id: 'bomber_z1', brand: 'Marzocchi', name: 'Bomber Z1', short: 'Bomber Z1',
-    crown: 'Single-Crown', travelMm: 160, frontRest: 93, frontTravel: 24,
-    fSpring: 1903, fComp: 70, fReb: 119, durability: 1.35, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 160, frontRest: 93, frontTravel: 16.5,
+    fSpring: 2770, fComp: 84, fReb: 134, durability: 1.35, lowerLen: 50,
     stanchion: 'black', lowerColor: '#dc2626', lowerHighlight: '#f87171',
     decalStyle: 'generic_bold', decalLeft: 'Z', decalRight: '1', decalMain: 'BOMBER', decalColor: '#f8fafc', decalAccent: '#090b0f',
     fender: false, dialColor: '#181c22', dialHi: '#94a3b8'
   },
   ohlins_rxf38: {
     id: 'ohlins_rxf38', brand: 'Öhlins', name: 'RXF38 m.2', short: 'Öhlins 38',
-    crown: 'Single-Crown', travelMm: 170, frontRest: 96, frontTravel: 27,
-    fSpring: 1848, fComp: 71, fReb: 120, durability: 1.34, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 170, frontRest: 96, frontTravel: 17.5,
+    fSpring: 2850, fComp: 85, fReb: 134, durability: 1.34, lowerLen: 50,
     stanchion: 'black', lowerColor: '#12151a', lowerHighlight: '#475569',
     decalStyle: 'ohlins_38', decalLeft: '3', decalRight: '8', decalMain: 'ÖHLINS', decalColor: '#facc15', decalAccent: '#fef08a',
     fender: false, dialColor: '#eab308', dialHi: '#fef08a'
   },
   rs_zeb: {
     id: 'rs_zeb', brand: 'RockShox', name: 'ZEB Ultimate', short: 'ZEB Ult',
-    crown: 'Single-Crown', travelMm: 170, frontRest: 96, frontTravel: 27,
-    fSpring: 1820, fComp: 71, fReb: 120, durability: 1.36, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 170, frontRest: 96, frontTravel: 17.5,
+    fSpring: 2810, fComp: 85, fReb: 134, durability: 1.36, lowerLen: 50,
     stanchion: 'black', lowerColor: '#dc2626', lowerHighlight: '#f87171',
     decalStyle: 'rs_zeb', decalLeft: '17', decalRight: '0', decalMain: 'ZEB', decalColor: '#f8fafc', decalAccent: '#cbd5e1',
     fender: false, dialColor: '#2563eb', dialHi: '#38bdf8'
   },
   rs_zeb_180: {
     id: 'rs_zeb_180', brand: 'RockShox', name: 'ZEB Ultimate 180', short: 'ZEB 180',
-    crown: 'Single-Crown', travelMm: 180, frontRest: 96, frontTravel: 27,
-    fSpring: 1736, fComp: 68, fReb: 118, durability: 1.36, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 180, frontRest: 96, frontTravel: 18.5,
+    fSpring: 2530, fComp: 81, fReb: 130, durability: 1.36, lowerLen: 50,
     stanchion: 'black', lowerColor: '#12161d', lowerHighlight: '#475569',
     decalStyle: 'rs_zeb', decalLeft: '18', decalRight: '0', decalMain: 'ZEB', decalColor: '#f8fafc', decalAccent: '#94a3b8',
     fender: false, dialColor: '#2563eb', dialHi: '#60a5fa'
   },
   suntour_durolux: {
     id: 'suntour_durolux', brand: 'SR Suntour', name: 'Durolux38 EQ', short: 'Durolux 38',
-    crown: 'Single-Crown', travelMm: 180, frontRest: 96, frontTravel: 27,
-    fSpring: 1750, fComp: 68, fReb: 118, durability: 1.35, lowerLen: 50,
+    crown: 'Single-Crown', travelMm: 180, frontRest: 96, frontTravel: 18.5,
+    fSpring: 2550, fComp: 81, fReb: 130, durability: 1.35, lowerLen: 50,
     stanchion: 'black', lowerColor: '#14181f', lowerHighlight: '#475569',
     decalStyle: 'generic_bold', decalLeft: '3', decalRight: '8', decalMain: 'DUROLUX', decalColor: '#e2e8f0', decalAccent: '#38bdf8',
     fender: true, dialColor: '#38bdf8', dialHi: '#bae6fd'
@@ -271,56 +271,56 @@ const FORK_CATALOG = {
   // --- 200mm–400mm (Downhill / Freeride) ---
   dvo_onyx_dc: {
     id: 'dvo_onyx_dc', brand: 'DVO', name: 'Onyx DC D1', short: 'Onyx DC',
-    crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 34,
-    fSpring: 1439, fComp: 63, fReb: 114, durability: 1.36, lowerLen: 54,
+    crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 21,
+    fSpring: 2330, fComp: 78, fReb: 128, durability: 1.36, lowerLen: 54,
     stanchion: 'black', lowerColor: '#16a34a', lowerHighlight: '#4ade80',
     decalStyle: 'generic_bold', decalLeft: 'D', decalRight: 'C', decalMain: 'ONYX', decalColor: '#090b0f', decalAccent: '#f8fafc',
     fender: true, dialColor: '#16a34a', dialHi: '#86efac'
   },
   fox40: {
     id: 'fox40', brand: 'Fox', name: '40 Factory', short: 'Fox 40',
-    crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 34,
-    fSpring: 1426, fComp: 62, fReb: 113, durability: 1.35, lowerLen: 54,
+    crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 21,
+    fSpring: 2310, fComp: 76, fReb: 126, durability: 1.35, lowerLen: 54,
     stanchion: 'kashima', lowerColor: '#111827', lowerHighlight: '#475569',
     decalStyle: 'fox40_gold', decalLeft: '4', decalRight: '0', decalMain: 'FOX', decalColor: '#c9a24b', decalAccent: '#94a3b8',
     fender: true, dialColor: '#2563eb', dialHi: '#38bdf8'
   },
   manitou_dorado: {
     id: 'manitou_dorado', brand: 'Manitou', name: 'Dorado Pro', short: 'Dorado Pro',
-    crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 34,
-    fSpring: 1445, fComp: 63, fReb: 114, durability: 1.37, lowerLen: 54,
+    crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 21,
+    fSpring: 2340, fComp: 78, fReb: 128, durability: 1.37, lowerLen: 54,
     stanchion: 'chrome', lowerColor: '#111419', lowerHighlight: '#475569',
     decalStyle: 'generic_bold', decalLeft: 'D', decalRight: 'O', decalMain: 'DORADO', decalColor: '#ef4444', decalAccent: '#f8fafc',
     fender: false, dialColor: '#dc2626', dialHi: '#f87171'
   },
   bomber_58: {
     id: 'bomber_58', brand: 'Marzocchi', name: 'Bomber 58', short: 'Bomber 58',
-    crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 34,
-    fSpring: 1459, fComp: 64, fReb: 114, durability: 1.38, lowerLen: 54,
+    crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 21,
+    fSpring: 2360, fComp: 78, fReb: 128, durability: 1.38, lowerLen: 54,
     stanchion: 'black', lowerColor: '#dc2626', lowerHighlight: '#f87171',
     decalStyle: 'generic_bold', decalLeft: '5', decalRight: '8', decalMain: 'BOMBER', decalColor: '#f8fafc', decalAccent: '#090b0f',
     fender: false, dialColor: '#181c22', dialHi: '#94a3b8'
   },
   monster_400: {
     id: 'monster_400', brand: 'Monster', name: 'Monster 400mm', short: 'Monster 400',
-    crown: 'Dual-Crown', travelMm: 400, frontRest: 132, frontTravel: 58,
-    fSpring: 986, fComp: 70, fReb: 100, durability: 1.45, lowerLen: 53,
+    crown: 'Dual-Crown', travelMm: 400, frontRest: 132, frontTravel: 40,
+    fSpring: 1430, fComp: 82, fReb: 118, durability: 1.45, lowerLen: 53,
     stanchion: 'kashima', lowerColor: '#11161f', lowerHighlight: '#475569',
     decalStyle: 'monster_400', decalLeft: '40', decalRight: '0', decalMain: 'MONSTER 400', decalColor: '#a3e635', decalAccent: '#ecfccb',
     fender: true, isMonsterFork: true, dialColor: '#65a30d', dialHi: '#a3e635'
   },
   ohlins_dh38: {
     id: 'ohlins_dh38', brand: 'Öhlins', name: 'DH38 m.1', short: 'Öhlins DH38',
-    crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 34,
-    fSpring: 1465, fComp: 64, fReb: 116, durability: 1.36, lowerLen: 54,
+    crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 21,
+    fSpring: 2370, fComp: 78, fReb: 128, durability: 1.36, lowerLen: 54,
     stanchion: 'black', lowerColor: '#12151a', lowerHighlight: '#475569',
     decalStyle: 'ohlins_38', decalLeft: '3', decalRight: '8', decalMain: 'ÖHLINS', decalColor: '#facc15', decalAccent: '#fef08a',
     fender: false, dialColor: '#eab308', dialHi: '#fef08a'
   },
   rs_boxxer: {
     id: 'rs_boxxer', brand: 'RockShox', name: 'BoXXer Ultimate', short: 'BoXXer Ult',
-    crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 34,
-    fSpring: 1452, fComp: 64, fReb: 116, durability: 1.35, lowerLen: 54,
+    crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 21,
+    fSpring: 2350, fComp: 78, fReb: 128, durability: 1.35, lowerLen: 54,
     stanchion: 'black', lowerColor: '#dc2626', lowerHighlight: '#f87171',
     decalStyle: 'rs_boxxer', decalLeft: '20', decalRight: '0', decalMain: 'BOXXER', decalColor: '#f8fafc', decalAccent: '#cbd5e1',
     fender: false, dialColor: '#2563eb', dialHi: '#38bdf8'

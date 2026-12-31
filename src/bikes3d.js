@@ -404,6 +404,8 @@ const Bike3DBuilder = {
       sFrame,
       offX,
       offY,
+      forkDir: { x: 0.38607, y: -0.92247 }, // Exact 3D Fox 40 stanchion axis from santa_cruz_v10_dh_bicycle.glb!
+      maxForkTravel: 0.21,
       htTopWX: 0.300 * sFrame + offX,
       htTopWY: 0.455 * sFrame + offY,
       htBotWX: 0.362 * sFrame + offX,
@@ -458,6 +460,7 @@ const Bike3DBuilder = {
     const sFrame = 1.1891;
     const offX = 0.01305;
     const offY = -0.8355;
+    const forkDir = { x: 0.46462, y: -0.88551 }; // Exact Fox 40 stanchion axis (forkTopCenter -> forkSealCenter)
     const fAxle = { x: 0.64674, y: 0.37011 };
     const rAxle = { x: -0.64674, y: 0.34946 };
     const swPivot = { x: -0.27826, y: 0.44674 }; // High-pivot swingarm axis
@@ -935,6 +938,8 @@ const Bike3DBuilder = {
       sFrame,
       offX,
       offY,
+      forkDir: { x: 0.45824, y: -0.88883 }, // Exact RockShox ZEB stanchion axis (forkCrown -> forkSeal)
+      maxForkTravel: 0.18,
       upFramePivot,
       upStayPivot,
       lowFramePivot,
@@ -4496,8 +4501,28 @@ const Bike3DBuilder = {
     const hideShock = !!(wbOpts && wbOpts.hideShock);
     const hideCranks = !!(wbOpts && wbOpts.hideCranks);
     const _anyGlb = rig.glbV10 || rig.glbCommencal || rig.glbCoop33 || rig.glbTyee || rig.glbCapra || rig.glbMetaSx || rig.glbCoop || rig.glbTrickshot || rig.glbCityOne;
-    if (_anyGlb && _anyGlb.glbCrank) _anyGlb.glbCrank.visible = !hideCranks;
+    if (_anyGlb) {
+      if (_anyGlb.glbCrank) _anyGlb.glbCrank.visible = !hideCranks;
+      if (!_anyGlb._chainMeshes && _anyGlb.glbRoot) {
+        _anyGlb._chainMeshes = [];
+        _anyGlb.glbRoot.traverse((obj) => {
+          if (obj.isMesh) {
+            const mn = String((obj.userData && obj.userData.glbMatName) || (obj.material && obj.material.name) || '');
+            if (mn === 'M_Chain' || mn === 'Chain_Silver' || /(^|_)chain($|_|\s)/i.test(mn)) {
+              _anyGlb._chainMeshes.push(obj);
+            }
+          }
+        });
+      }
+      if (_anyGlb._chainMeshes) {
+        for (let ci = 0; ci < _anyGlb._chainMeshes.length; ci++) {
+          _anyGlb._chainMeshes[ci].visible = !hideCranks;
+        }
+      }
+    }
     if (rig.crankGroup) rig.crankGroup.visible = !hideCranks;
+    if (rig.dyn && rig.dyn.chainTop) rig.dyn.chainTop.visible = !hideCranks;
+    if (rig.dyn && rig.dyn.chainBot) rig.dyn.chainBot.visible = !hideCranks;
     const forkSlideM = (wbOpts && wbOpts.forkSlide) ? wbOpts.forkSlide * S : 0;
     const barLiftM = (wbOpts && wbOpts.barLift) ? wbOpts.barLift * S : 0;
     const wheelDropM = (wbOpts && wbOpts.wheelDrop) ? wbOpts.wheelDrop * S : 0;
@@ -4541,17 +4566,19 @@ const Bike3DBuilder = {
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (g.glbForkLowers) g.glbForkLowers.visible = !snapped && !hideFork;
         if (!snapped) {
-          const dAlong = Math.max(-0.20, Math.min(0.0, (wX - g.restFX) * fux + (wY - g.restFY) * fuy));
+          // Slide RockShox 35 lowers strictly along true stanchion axis (zero misalignment!)
+          const uxF = 0.42446, uyF = -0.90545;
+          const dAlong = Math.max(-0.15, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
           if (g.glbForkLowers) {
             g.glbForkLowers.position.set(
-              g.forkLowersRest.x + (fux * (dAlong + forkSlideM)) / g.sFrame,
-              g.forkLowersRest.y + (fuy * (dAlong + forkSlideM)) / g.sFrame,
+              g.forkLowersRest.x + (uxF * (dAlong + forkSlideM)) / g.sFrame,
+              g.forkLowersRest.y + (uyF * (dAlong + forkSlideM)) / g.sFrame,
               g.forkLowersRest.z
             );
           }
           g.glbFrontWheel.position.set(
-            g.restFX + fux * (dAlong + forkSlideM),
-            g.restFY + fuy * (dAlong + forkSlideM) - wheelDropM,
+            g.restFX + uxF * (dAlong + forkSlideM),
+            g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM,
             0
           );
           g.glbFrontWheel.rotation.z = -b.front.spin;
@@ -4663,26 +4690,28 @@ const Bike3DBuilder = {
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (g.glbForkLowers) g.glbForkLowers.visible = !snapped && !hideFork;
         if (!snapped) {
-          const dAlong = Math.max(-0.24, Math.min(0.0, (wX - g.restFX) * fux + (wY - g.restFY) * fuy));
+          // Slide ZEB red lowers strictly along true stanchion axis (zero misalignment!)
+          const uxF = g.forkDir.x, uyF = g.forkDir.y;
+          const dAlong = Math.max(-0.18, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
           if (g.glbForkLowers) {
             g.glbForkLowers.position.set(
-              g.forkLowersRest.x + (fux * (dAlong + forkSlideM)) / g.sFrame,
-              g.forkLowersRest.y + (fuy * (dAlong + forkSlideM)) / g.sFrame,
+              g.forkLowersRest.x + (uxF * (dAlong + forkSlideM)) / g.sFrame,
+              g.forkLowersRest.y + (uyF * (dAlong + forkSlideM)) / g.sFrame,
               g.forkLowersRest.z
             );
           }
           g.glbFrontWheel.position.set(
-            g.restFX + fux * (dAlong + forkSlideM),
-            g.restFY + fuy * (dAlong + forkSlideM) - wheelDropM,
+            g.restFX + uxF * (dAlong + forkSlideM),
+            g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM,
             0
           );
           g.glbFrontWheel.rotation.z = -b.front.spin;
         }
       }
 
-      // EXACT CLOSED-LOOP PRO10 FLOATING SHOCK SOLVER IN GLB SPACE (ZERO DISCONNECT!)
+      // EXACT CLOSED-LOOP PRO10 FLOATING SHOCK SOLVER IN GLB SPACE (160MM PHYSICAL STROKE!)
       const rComp = Math.max(0, Math.min(1, b.rear.compressionPct || 0));
-      const dLow = -rComp * 0.52;
+      const dLow = -rComp * 0.36;
       const cL = Math.cos(dLow), sL = Math.sin(dLow);
       const lowStayLive = {
         x: g.lowFramePivot.x + g.lowStayRelX * cL - g.lowStayRelY * sL,
@@ -4803,7 +4832,7 @@ const Bike3DBuilder = {
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (g.glbForkLowers) g.glbForkLowers.visible = !snapped && !hideFork;
         if (!snapped) {
-          const dAlong = Math.max(-0.22, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
+          const dAlong = Math.max(-0.18, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
           if (g.glbForkLowers) {
             g.glbForkLowers.position.set(
               g.forkLowersRest.x + (uxF * (dAlong + forkSlideM)) / g.sFrame,
@@ -4938,7 +4967,7 @@ const Bike3DBuilder = {
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (g.glbForkLowers) g.glbForkLowers.visible = !snapped && !hideFork;
         if (!snapped) {
-          const dAlong = Math.max(-0.22, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
+          const dAlong = Math.max(-0.18, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
           if (g.glbForkLowers) {
             g.glbForkLowers.position.set(
               g.forkLowersRest.x + (uxF * (dAlong + forkSlideM)) / g.sFrame,
@@ -5057,7 +5086,8 @@ const Bike3DBuilder = {
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (g.glbForkLowers) g.glbForkLowers.visible = !snapped && !hideFork;
         if (!snapped) {
-          const dAlong = Math.max(-0.14, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
+          const maxHtFork = rig.glbCityOne ? -0.088 : -0.11;
+          const dAlong = Math.max(maxHtFork, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
           if (g.glbForkLowers) {
             g.glbForkLowers.position.set(
               g.forkLowersRest.x + (uxF * (dAlong + forkSlideM)) / g.sFrame,
@@ -5124,17 +5154,19 @@ const Bike3DBuilder = {
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         if (g.glbForkLowers) g.glbForkLowers.visible = !snapped && !hideFork;
         if (!snapped) {
-          const dAlong = Math.max(-0.27, Math.min(0.0, (wX - g.restFX) * fux + (wY - g.restFY) * fuy));
+          // Slide Commencal Supreme DH Fox 40 lowers strictly along true stanchion axis (zero misalignment!)
+          const uxF = 0.46462, uyF = -0.88551;
+          const dAlong = Math.max(-0.21, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
           if (g.glbForkLowers) {
             g.glbForkLowers.position.set(
-              g.forkLowersRest.x + (fux * (dAlong + forkSlideM)) / g.sFrame,
-              g.forkLowersRest.y + (fuy * (dAlong + forkSlideM)) / g.sFrame,
+              g.forkLowersRest.x + (uxF * (dAlong + forkSlideM)) / g.sFrame,
+              g.forkLowersRest.y + (uyF * (dAlong + forkSlideM)) / g.sFrame,
               g.forkLowersRest.z
             );
           }
           g.glbFrontWheel.position.set(
-            g.restFX + fux * (dAlong + forkSlideM),
-            g.restFY + fuy * (dAlong + forkSlideM) - wheelDropM,
+            g.restFX + uxF * (dAlong + forkSlideM),
+            g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM,
             0
           );
           g.glbFrontWheel.rotation.z = -b.front.spin;
@@ -5214,11 +5246,13 @@ const Bike3DBuilder = {
         g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
         g.glbForkLowers.visible = !snapped && !hideFork;
         if (!snapped) {
-          const dAlong = Math.max(-0.27, Math.min(0.0, (wX - g.restFX) * fux + (wY - g.restFY) * fuy));
-          g.glbForkLowers.position.set((fux * (dAlong + forkSlideM)) / g.sFrame, (fuy * (dAlong + forkSlideM)) / g.sFrame, 0);
+          // Slide V10 Fox 40 lowers STRICTLY along true 3D stanchion axis (0.38607, -0.92247) — ZERO stanchion poke!
+          const uxF = g.forkDir.x, uyF = g.forkDir.y;
+          const dAlong = Math.max(-g.maxForkTravel, Math.min(0.0, (wX - g.restFX) * uxF + (wY - g.restFY) * uyF));
+          g.glbForkLowers.position.set((uxF * (dAlong + forkSlideM)) / g.sFrame, (uyF * (dAlong + forkSlideM)) / g.sFrame, 0);
           g.glbFrontWheel.position.set(
-            g.restFX + fux * (dAlong + forkSlideM),
-            g.restFY + fuy * (dAlong + forkSlideM) - wheelDropM,
+            g.restFX + uxF * (dAlong + forkSlideM),
+            g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM,
             0
           );
           g.glbFrontWheel.rotation.z = -b.front.spin;

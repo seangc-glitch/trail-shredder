@@ -45,69 +45,73 @@ function createBike(startX = 120) {
   let rearDirX = -0.10 / rDirLen;
   let rearDirY = 0.995 / rDirLen;
 
-  // True 200mm (48px stroke + long exposed gold Kashima stanchions) on V10 & Commencal
-  let frontMountX = 28, frontMountY = -56, frontRest = 114, frontTravel = 48, frontMm = 200;
-  let rearMountX = -72, rearMountY = -18, rearRest = 60, rearTravel = 44, rearMm = 200;
+  // True-to-scale 200mm DH suspension (21px = 210mm @ 100 px/m — realistic physical travel, zero over-compression!)
+  let frontMountX = 28, frontMountY = -56, frontRest = 108, frontTravel = 21, frontMm = 200;
+  let rearMountX = -72, rearMountY = -18, rearRest = 60, rearTravel = 21, rearMm = 200;
   let frontRadius = 39, rearRadius = 37;
-  let fSpring = 1080, rSpring = 1180, fComp = 54, rComp = 58, fReb = 96, rReb = 102;
+  let fSpring = 2310, rSpring = 2450, fComp = 76, rComp = 82, fReb = 126, rReb = 132;
 
   if (model === 'v10') {
-    // Santa Cruz V10 8: 200mm VPP rear travel calibrated cleanly to physical VPP linkage stroke (~30cm world = Fox 40 vertical travel, ZERO ground clipping!)
-    rearTravel = 30;
-    rSpring = 1720;
-    rComp = 72;
-    rReb = 116;
+    // Santa Cruz V10 8: true 200mm VPP rear travel (21cm physical stroke = Fox 40 vertical travel, zero ground clipping!)
+    rearTravel = 21;
+    rSpring = 2450;
+    rComp = 82;
+    rReb = 132;
   } else if (model === 'commencal' || model === 'commencal_legacy') {
-    // True High Virtual Pivot (HVP) rearward-and-upward rear axle path
+    // True High Virtual Pivot (HVP) 200mm rearward-and-upward rear axle path
     const commDirLen = Math.hypot(0.14, 0.99);
     rearDirX = 0.14 / commDirLen;
     rearDirY = 0.99 / commDirLen;
     rearMountX = -84.0;
     rearMountY = -17.5;
+    rearTravel = 21;
+    rSpring = 2450;
+    rComp = 82;
+    rReb = 132;
   } else if (isMonster) {
-    frontMountX = 26; frontMountY = -64; frontRest = 134; frontTravel = 66; frontMm = 400;
-    rearMountX = -72; rearMountY = -34; rearRest = 84; rearTravel = 62; rearMm = 380;
-    fSpring = 880; rSpring = 960; fComp = 70; rComp = 76; fReb = 100; rReb = 108;
+    frontMountX = 26; frontMountY = -64; frontRest = 132; frontTravel = 40; frontMm = 400;
+    rearMountX = -72; rearMountY = -34; rearRest = 84; rearTravel = 38; rearMm = 380;
+    fSpring = 1430; rSpring = 1540; fComp = 82; rComp = 88; fReb = 118; rReb = 124;
   } else if (isCapra) {
-    frontMountX = 32; frontMountY = -48; frontRest = 98; frontTravel = 40; frontMm = 170;
-    rearMountX = -68; rearMountY = -15; rearRest = 54; rearTravel = 38; rearMm = 170;
+    frontMountX = 32; frontMountY = -48; frontRest = 96; frontTravel = 17.5; frontMm = 170;
+    rearMountX = -68; rearMountY = -15; rearRest = 54; rearTravel = 18; rearMm = 170;
     frontRadius = 38; rearRadius = 36;
-    fSpring = 1280; rSpring = 1340; fComp = 58; rComp = 62; fReb = 100; rReb = 105;
+    fSpring = 2760; rSpring = 2820; fComp = 83; rComp = 88; fReb = 132; rReb = 136;
   } else if (isTrickshot) {
-    frontMountX = 32; frontMountY = -42; frontRest = 80; frontTravel = 15; frontMm = 100;
+    frontMountX = 32; frontMountY = -42; frontRest = 80; frontTravel = 10.5; frontMm = 100;
     rearMountX = -60; rearMountY = 20; rearRest = 10; rearTravel = 4; rearMm = 0;
     frontRadius = 33; rearRadius = 33;
-    fSpring = 3118; rSpring = 1850; fComp = 94; rComp = 320; fReb = 138; rReb = 540;
+    fSpring = 4450; rSpring = 1850; fComp = 112; rComp = 320; fReb = 152; rReb = 540;
   } else if (isCityOne) {
-    // Qlife CityOne 2.0: 80mm chrome coil commuter fork & rigid hardtail 500W hub rear
-    frontMountX = 32; frontMountY = -44; frontRest = 82; frontTravel = 14; frontMm = 80;
+    // Qlife CityOne 2.0: true 80mm chrome coil commuter fork & rigid hardtail 500W hub rear
+    frontMountX = 32; frontMountY = -44; frontRest = 82; frontTravel = 8.5; frontMm = 80;
     rearMountX = -64; rearMountY = 21; rearRest = 10; rearTravel = 4; rearMm = 0;
     frontRadius = 34; rearRadius = 34;
-    fSpring = 3450; rSpring = 1850; fComp = 102; rComp = 320; fReb = 128; rReb = 540;
+    fSpring = 5200; rSpring = 1850; fComp = 122; rComp = 320; fReb = 145; rReb = 540;
   } else if (isCoop) {
-    // Co-op DRT 1.1 (2024): stiffer 100mm SR Suntour XCT coil fork & XC hardtail rear
-    frontMountX = 32; frontMountY = -46; frontRest = 84; frontTravel = 16; frontMm = 100;
+    // Co-op DRT 1.1 (2024): true 100mm SR Suntour XCT coil fork & XC hardtail rear
+    frontMountX = 32; frontMountY = -46; frontRest = 84; frontTravel = 10.5; frontMm = 100;
     rearMountX = -64; rearMountY = 21; rearRest = 10; rearTravel = 4; rearMm = 0;
     frontRadius = 36; rearRadius = 36;
-    fSpring = 3710; rSpring = 1850; fComp = 109; rComp = 320; fReb = 130; rReb = 540;
+    fSpring = 5250; rSpring = 1850; fComp = 125; rComp = 320; fReb = 148; rReb = 540;
   } else if (isCoop33) {
-    // Co-op DRT 3.3 (2024): 140mm RockShox 35 air fork & 130mm Horst-link Deluxe Select+ rear
-    frontMountX = 32; frontMountY = -45; frontRest = 92; frontTravel = 34; frontMm = 140;
-    rearMountX = -68; rearMountY = -14; rearRest = 50; rearTravel = 32; rearMm = 130;
+    // Co-op DRT 3.3 (2024): true 140mm RockShox 35 air fork & 130mm Horst-link Deluxe Select+ rear
+    frontMountX = 32; frontMountY = -45; frontRest = 90; frontTravel = 14.5; frontMm = 140;
+    rearMountX = -68; rearMountY = -14; rearRest = 50; rearTravel = 14; rearMm = 130;
     frontRadius = 38; rearRadius = 38;
-    fSpring = 1450; rSpring = 1520; fComp = 62; rComp = 66; fReb = 104; rReb = 108;
+    fSpring = 3050; rSpring = 3480; fComp = 89; rComp = 94; fReb = 140; rReb = 144;
   } else if (isMetaSx) {
-    // Commencal META SX V5: 170mm Fox 38 / 165mm VCS Mullet 29/27.5
-    frontMountX = 32; frontMountY = -47; frontRest = 98; frontTravel = 40; frontMm = 170;
-    rearMountX = -70; rearMountY = -16; rearRest = 54; rearTravel = 37; rearMm = 165;
+    // Commencal META SX V5: true 170mm Fox 38 / 165mm VCS Mullet 29/27.5
+    frontMountX = 32; frontMountY = -47; frontRest = 96; frontTravel = 17.5; frontMm = 170;
+    rearMountX = -70; rearMountY = -16; rearRest = 54; rearTravel = 17.5; rearMm = 165;
     frontRadius = 38; rearRadius = 36;
-    fSpring = 1280; rSpring = 1360; fComp = 58; rComp = 62; fReb = 100; rReb = 104;
+    fSpring = 2760; rSpring = 2900; fComp = 83; rComp = 88; fReb = 132; rReb = 136;
   } else if (isTyee) {
-    // Propain Tyee 6 AL: 170mm ZEB / 160mm PRO10 full 29er
-    frontMountX = 32; frontMountY = -47; frontRest = 98; frontTravel = 40; frontMm = 170;
-    rearMountX = -69; rearMountY = -15; rearRest = 52; rearTravel = 36; rearMm = 160;
+    // Propain Tyee 6 AL: true 170mm ZEB / 160mm PRO10 full 29er
+    frontMountX = 32; frontMountY = -47; frontRest = 96; frontTravel = 17.5; frontMm = 170;
+    rearMountX = -69; rearMountY = -15; rearRest = 52; rearTravel = 17; rearMm = 160;
     frontRadius = 38; rearRadius = 38;
-    fSpring = 1300; rSpring = 1380; fComp = 60; rComp = 64; fReb = 102; rReb = 105;
+    fSpring = 2810; rSpring = 2980; fComp = 85; rComp = 90; fReb = 134; rReb = 138;
   }
 
   // Apply custom installed Garage fork & rear shock overrides (including Monster 400mm!)
