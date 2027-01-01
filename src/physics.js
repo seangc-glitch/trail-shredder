@@ -67,7 +67,7 @@ function createBike(startX = 120) {
   let bikeMass = 18.4;
   let fSpring = 2160, rSpring = 2450, fComp = 76, rComp = 82, fReb = 126, rReb = 132;
 
-  if (model === 'v10') {
+  if (model === 'v10' || model === 'v10_legacy') {
     // Santa Cruz V10 8: 29"/27.5" Mullet DH rig, 18.4 kg feel
     bikeMass = 18.4;
     rearRest = 61.5;

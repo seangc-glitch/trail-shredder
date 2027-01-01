@@ -3806,7 +3806,7 @@ const Bike3DBuilder = {
       g.stroke();
     };
 
-    if (modelKey === 'v10') {
+    if (modelKey === 'v10' || modelKey === 'v10_legacy') {
       const grad = g.createLinearGradient(tx(32), ty(-52), tx(-12), ty(28));
       grad.addColorStop(0, '#f03e35'); grad.addColorStop(0.48, '#dc2626'); grad.addColorStop(1, '#a61b1b');
       g.fillStyle = grad; g.fillRect(0, 0, 1024, 1024);
@@ -4068,7 +4068,7 @@ const Bike3DBuilder = {
   },
 
   _makeTireSidewallTex(textTop, textBot, rimText, modelKey = '', isFront = false) {
-    const isV10 = modelKey === 'v10';
+    const isV10 = modelKey === 'v10' || modelKey === 'v10_legacy';
     const key = `tw|${modelKey}|${isV10 ? (isFront ? 'F' : 'R') : ''}|${textTop}|${textBot}|${rimText}`;
     if (this._texCache.has(key)) return this._texCache.get(key);
     const sz = isV10 ? 1024 : 512;
@@ -4171,7 +4171,8 @@ const Bike3DBuilder = {
 
   _getFramePalette(modelKey) {
     const map = {
-      v10:       { main: 0xdc2626, rough: 0.22, metal: 0.24, brand: 'SANTA CRUZ', brandFg: '#e2e8f0', italic: false, spaced: false, stay: 0xdc2626, seatStay: 0xdc2626, link: 0x141820, upperLink: 0xdbe4ee, tireTop: 'ASSEGAI', tireBot: 'MAXXIS', rimTxt: 'RESERVE' },
+      v10:        { main: 0xdc2626, rough: 0.22, metal: 0.24, brand: 'SANTA CRUZ', brandFg: '#e2e8f0', italic: false, spaced: false, stay: 0xdc2626, seatStay: 0xdc2626, link: 0x141820, upperLink: 0xdbe4ee, tireTop: 'ASSEGAI', tireBot: 'MAXXIS', rimTxt: 'RESERVE' },
+      v10_legacy: { main: 0xdc2626, rough: 0.22, metal: 0.24, brand: 'SANTA CRUZ', brandFg: '#e2e8f0', italic: false, spaced: false, stay: 0xdc2626, seatStay: 0xdc2626, link: 0x141820, upperLink: 0xdbe4ee, tireTop: 'ASSEGAI', tireBot: 'MAXXIS', rimTxt: 'RESERVE' },
       commencal:        { main: 0x121822, rough: 0.22, metal: 0.38, brand: 'COMMENCAL',  brandFg: '#f8fafc', italic: false, spaced: true,  stay: 0x121822, seatStay: 0x121822, link: 0x262f3e, upperLink: 0x262f3e, tireTop: 'SCHWALBE', tireBot: 'GRAVITY PRO', rimTxt: 'DT SWISS' },
       commencal_legacy: { main: 0x121822, rough: 0.22, metal: 0.38, brand: 'COMMENCAL',  brandFg: '#f8fafc', italic: false, spaced: true,  stay: 0x121822, seatStay: 0x121822, link: 0x262f3e, upperLink: 0x262f3e, tireTop: 'SCHWALBE', tireBot: 'GRAVITY PRO', rimTxt: 'DT SWISS' },
       metasx:        { main: 0x12151b, rough: 0.22, metal: 0.38, brand: 'COMMENCAL',  brandFg: '#f8fafc', italic: false, spaced: true,  stay: 0x12151b, seatStay: 0x12151b, link: 0x262f3e, upperLink: 0x262f3e, tireTop: 'SCHWALBE', tireBot: 'TRAIL PRO', rimTxt: 'EX 1700' },
@@ -4228,15 +4229,16 @@ const Bike3DBuilder = {
       g.add(sw);
     });
 
-    const knobCount = modelKey === 'v10' ? 44 : 32;
-    const knobGeo = modelKey === 'v10' ? new THREE.BoxGeometry(0.020, 0.018, 0.068) : new THREE.BoxGeometry(0.024, 0.017, 0.062);
-    const knobCenterGeo = modelKey === 'v10' ? new THREE.BoxGeometry(0.018, 0.020, 0.036) : null;
+    const isV10Wheel = (modelKey === 'v10' || modelKey === 'v10_legacy');
+    const knobCount = isV10Wheel ? 44 : 32;
+    const knobGeo = isV10Wheel ? new THREE.BoxGeometry(0.020, 0.018, 0.068) : new THREE.BoxGeometry(0.024, 0.017, 0.062);
+    const knobCenterGeo = isV10Wheel ? new THREE.BoxGeometry(0.018, 0.020, 0.036) : null;
     for (let i = 0; i < knobCount; i++) {
       const a = (i / knobCount) * Math.PI * 2;
-      const isCenter = modelKey === 'v10' && (i % 2 === 1);
+      const isCenter = isV10Wheel && (i % 2 === 1);
       const k = new THREE.Mesh(isCenter ? knobCenterGeo : knobGeo, knobMat);
       const kr = rimR + tireR + (isCenter ? 0.009 : 0.007);
-      k.position.set(Math.cos(a) * kr, Math.sin(a) * kr, modelKey === 'v10' ? (isCenter ? 0 : (i % 4 === 0 ? 0.012 : -0.012)) : (i % 2 === 0 ? 0.006 : -0.006));
+      k.position.set(Math.cos(a) * kr, Math.sin(a) * kr, isV10Wheel ? (isCenter ? 0 : (i % 4 === 0 ? 0.012 : -0.012)) : (i % 2 === 0 ? 0.006 : -0.006));
       k.rotation.z = a + Math.PI * 0.5; g.add(k);
     }
 
@@ -4776,7 +4778,7 @@ const Bike3DBuilder = {
     }
     const prof = this._getForkChassisProfile(forkSpec);
     const f = prof.f;
-    const isV10Stock = modelKey === 'v10' && f.id === 'fox40';
+    const isV10Stock = (modelKey === 'v10' || modelKey === 'v10_legacy') && f.id === 'fox40';
     const darkMat = this._makeMat(0x141820, 0.36, 0.52);
     const silverMat = this._makeMat(0xdbe4ee, 0.20, 0.90);
     const chromeMat = this._makeMat(0xe2e8f0, 0.12, 0.96);
@@ -5397,7 +5399,7 @@ const Bike3DBuilder = {
     const htBot = [mX + dX * htLen, mY + dY * htLen];
     const htPt = (t) => [htTop[0] + dX * htLen * t, htTop[1] + dY * htLen * t];
 
-    const isV10 = modelKey === 'v10';
+    const isV10 = modelKey === 'v10' || modelKey === 'v10_legacy';
     const liveryTex = isV10 ? null : this._makeFrameLiveryTexture(modelKey, UV);
     const frameMat = isV10
       ? this._makeV10CarbonMaterial(UV)
@@ -5444,7 +5446,7 @@ const Bike3DBuilder = {
     let dtStart = [6, 19], dtEnd = htPt(0.92), dtHalfZ = 0.036;
     let idlerMesh = null;
 
-    if (modelKey === 'v10') {
+    if (modelKey === 'v10' || modelKey === 'v10_legacy') {
       // PHOTO-ACCURATE 2024 SANTA CRUZ V10 8: sculpted beveled monocoque carbon front triangle w/ 2 cutout windows!
       bb = [-12, 23]; postTop = [-29.8, -45.0]; seatTop = [-25.0, -33.2]; dtStart = [13.5, 4.0]; dtEnd = htPt(0.95); dtHalfZ = 0.042;
       frameGroup.add(this._buildV10MonocoqueFrame(frameMat, UV, htTop, htBot, dX, dY));
@@ -5730,7 +5732,7 @@ const Bike3DBuilder = {
       shockGroup.add(shCan, shShaft, oRing, pbRes, pbDial);
       let coilMesh = null, dhxDecal = null, coilCollar = null;
       if (isCoil) {
-        const isBlackCoil = (modelKey === 'v10' && shockSpec.id === 'fox_dhx2');
+        const isBlackCoil = ((modelKey === 'v10' || modelKey === 'v10_legacy') && shockSpec.id === 'fox_dhx2');
         const coilCol = isBlackCoil ? 0x181c24 : new THREE.Color(shockSpec.springColor || '#ea580c');
         coilMesh = this._buildCoilSpring(this._makeMat(coilCol, 0.22, isBlackCoil ? 0.55 : 0.42), 0.033, (modelKey === 'monster' || modelKey === 'monster_legacy') ? 8.0 : 6.5, 0.24);
         shockGroup.add(coilMesh);
@@ -5985,7 +5987,7 @@ const Bike3DBuilder = {
     const addB = (lx, ly, w, r, role) => pBolts.push({ x: lx * S_lv, y: -ly * S_lv, w, r, role });
     const addL = (ax, ay, bx, by, role) => pLinks.push({ ax: ax * S_lv, ay: -ay * S_lv, bx: bx * S_lv, by: -by * S_lv, role });
 
-    if (m === 'v10') {
+    if (m === 'v10' || m === 'v10_legacy') {
       const upL = { x: -16, y: -12 }, loL = { x: -14, y: 20 };
       const ssP = solveCircleIntersect(upL, 13.5, rearL, 69.0, -1);
       const csP = solveCircleIntersect(loL, 10.8, rearL, 58.0, 1);
@@ -6182,7 +6184,7 @@ const Bike3DBuilder = {
         sd.pbDial.position.set(ax + nx * 0.044 + ux * 0.125, ay + ny * 0.044 + uy * 0.125, 0);
         sd.pbDial.rotation.z = Math.atan2(uy, ux) - Math.PI * 0.5;
         // On V10 8 DHX2: orient piggyback UP-LEFT (-nx, -ny) into the open shock bay with orange DHX2/FOX badge!
-        if (m === 'v10' && sd.isCoil) {
+        if ((m === 'v10' || m === 'v10_legacy') && sd.isCoil) {
           const px0 = ax - nx * 0.048, py0 = ay - ny * 0.048;
           const px1 = px0 + ux * 0.118, py1 = py0 + uy * 0.118;
           this._placeTube(sd.pbRes, px0, py0, 0, px1, py1, 0, 0.020);

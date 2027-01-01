@@ -390,7 +390,7 @@ function drawDHWheel(w, isFront, model) {
     ctx.fillStyle = '#94a3b8';
     ctx.fillRect(-0.4, -6.8, 0.8, 1.1);
     ctx.restore();
-  } else if (model === 'v10') {
+  } else if (model === 'v10' || model === 'v10_legacy') {
     // Signature bright-red rectangular RESERVE rim badge & black Presta valve stem
     ctx.save();
     ctx.translate(0, rimR);
@@ -555,7 +555,7 @@ function drawDHWheel(w, isFront, model) {
 
   // Vented floating disc brake rotor (Trickshot DJ has compact 160mm rear-only rotor; Co-op/CityOne 160mm; larger DH rotor on V10/Commencal/Monster)
   if (!((model === 'trickshot' || model === 'trickshot_legacy') && isFront)) {
-    const isBigDhRotor = model === 'v10' || model === 'commencal' || model === 'commencal_legacy' || model === 'monster';
+    const isBigDhRotor = model === 'v10' || model === 'v10_legacy' || model === 'commencal' || model === 'commencal_legacy' || model === 'monster';
     const rotR = r * ((model === 'trickshot' || model === 'trickshot_legacy') ? 0.34 : (model === 'coop' || model === 'coop_legacy' || model === 'cityone' || model === 'cityone_legacy') ? 0.35 : (model === 'coop33' || model === 'coop33_legacy') ? 0.38 : (isBigDhRotor ? 0.43 : 0.39));
     // Black CNC floating carrier spider arms
     ctx.strokeStyle = '#334155';
@@ -599,7 +599,7 @@ function drawDHWheel(w, isFront, model) {
   // Tire sidewall branding
   ctx.font = '900 6.4px Inter, sans-serif';
   ctx.textAlign = 'center';
-  if (model === 'v10' || model === 'nomad' || model === 'grimdonut' || model === 'sender' || model === 'torque' || model === 'tues') {
+  if (model === 'v10' || model === 'v10_legacy' || model === 'nomad' || model === 'grimdonut' || model === 'sender' || model === 'torque' || model === 'tues') {
     ctx.fillStyle = (model === 'sender' || model === 'torque') ? '#94a3b8' : '#e2e8f0';
     ctx.fillText((model === 'nomad' || model === 'sender' || model === 'torque') && !isFront ? 'MINION DHR II' : 'ASSEGAI', 0, -r * 0.79);
     ctx.fillStyle = (model === 'grimdonut' || model === 'tues') ? '#f8fafc' : (model === 'sender' || model === 'torque') ? '#94a3b8' : '#facc15';
@@ -885,7 +885,8 @@ function drawV10Frame(b) {
   b._wbShockA = { x: shockFront.x, y: shockFront.y };
   b._wbShockB = { x: shockRear.x, y: shockRear.y };
   if (!b._wbHideShock) {
-  const _customSh = (typeof bikeCustomizations !== 'undefined' && bikeCustomizations.v10 && bikeCustomizations.v10.shock) ? getBikeShockSpec('v10') : null;
+  const _v10Key = (tuning.bikeModel === 'v10_legacy') ? 'v10_legacy' : 'v10';
+  const _customSh = (typeof bikeCustomizations !== 'undefined' && bikeCustomizations[_v10Key] && bikeCustomizations[_v10Key].shock) ? getBikeShockSpec(_v10Key) : null;
   if (_customSh && _customSh.id !== 'fox_dhx2') {
     drawCustomRearShock(shockFront, shockRear, _customSh, Math.max(36, Math.hypot(shockFront.x - shockRear.x, shockFront.y - shockRear.y) / Math.max(0.55, 1 - (b.rear.compressionPct || 0) * 0.35)), b.rear.maxCompPct || b.rear.compressionPct, true);
   } else {
@@ -4528,7 +4529,7 @@ function drawForkAndBars(b) {
 
   if (!isSingleCrown) {
     // Black rubber stanchion frame bumper right below the upper crown on Fox 40 (V10 / Commencal)
-    if (model === 'v10' || model === 'commencal' || model === 'commencal_legacy') {
+    if (model === 'v10' || model === 'v10_legacy' || model === 'commencal' || model === 'commencal_legacy') {
       const bmpX = _wbCrownTop.x + ux * 9.5;
       const bmpY = _wbCrownTop.y + uy * 9.5;
       ctx.strokeStyle = '#090b0e';
@@ -4615,11 +4616,11 @@ function drawForkAndBars(b) {
     const calX = b.front.x - ux * 11 - fx * 6.5;
     const calY = b.front.y - uy * 11 - fy * 6.5;
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.92)';
-    ctx.lineWidth = (model === 'v10' || model === 'commencal' || model === 'commencal_legacy') ? 1.85 : 1.7;
+    ctx.lineWidth = (model === 'v10' || model === 'v10_legacy' || model === 'commencal' || model === 'commencal_legacy') ? 1.85 : 1.7;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(barPos.x + 3, barPos.y + 3);
-    if (model === 'v10' || model === 'commencal' || model === 'commencal_legacy') {
+    if (model === 'v10' || model === 'v10_legacy' || model === 'commencal' || model === 'commencal_legacy') {
       ctx.bezierCurveTo(
         crownTop.x + fx * 22, crownTop.y + fy * 22 + 4,
         sealX + fx * 18, sealY + fy * 18 - 8,
@@ -6033,7 +6034,7 @@ function drawBike(b) {
     else if (model === 'sender') drawSenderFrame2D(b);
     else if (model === 'torque') drawTorqueFrame2D(b);
     else if (model === 'tues') drawTuesFrame2D(b);
-    else if (model === 'v10') drawV10Frame(b);
+    else if (model === 'v10' || model === 'v10_legacy') drawV10Frame(b);
     else drawTrickshotFrame(b);
     ctx.restore();
 

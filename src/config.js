@@ -86,13 +86,21 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.8.4';
+const GAME_VERSION = 'v3.8.5';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.8.5',
+    title: 'Added Santa Cruz V10 8 (Legacy) to Legacy Bikes',
+    tag: 'Latest',
+    items: [
+      'Added the original procedural Santa Cruz V10 8 (Legacy) monocoque carbon model to the Legacy Bikes section across the Main Menu, 3D Showroom, Garage, and Setup Drawer with full VPP coil suspension, Fox 40 fork, and CNC linkage bolts.'
+    ]
+  },
+  {
     version: 'v3.8.4',
     title: 'YT Capra Core 4 3D GLB Linkage Fix',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Fixed a regression introduced in v3.8.3 where the YT Capra Core 4 3D linkage bolt update referenced the Commencal META SX VCS variables, causing the Capra 3D model to throw a ReferenceError and freeze.'
     ]
@@ -1507,6 +1515,36 @@ const BIKE_SPECS = {
     brakesText: '220mm / 203mm 4-Piston DH',
     dropperText: 'Carbon DH Post',
     description: 'Iconic Santa Cruz carbon DH chassis featuring legendary VPP coil suspension. Balanced, composed, and lethal across steep race tracks and jump lines.',
+    stats: { suspension: 92, agility: 68, pop: 66, speed: 94, durability: 90 }
+  },
+  v10_legacy: {
+    brand: 'Santa Cruz',
+    name: 'V10 8 (Legacy)',
+    shortName: 'V10 Legacy',
+    legacy: true,
+    type: 'DH',
+    suspension: 'Full-Sus',
+    crown: 'Dual-Crown',
+    defaultFork: 'fox40',
+    defaultShock: 'fox_dhx2',
+    sub: 'Legacy DH • 200mm VPP',
+    badge: 'V10 LEGACY • 200mm',
+    frontLabel: 'FOX 40',
+    rearLabel: 'VPP COIL',
+    inertia: 54000,
+    airPitchMul: 0.98,
+    hopMul: 1.0,
+    pedalMul: 1.0,
+    manualMul: 1.0,
+    chainringT: 36,
+    cassette: [25, 21, 19, 17, 15, 13, 11],
+    startGear: 1,
+    travelText: '200mm / 200mm',
+    wheelSize: '29" / 27.5" Mullet',
+    gearsText: '7-Speed DH',
+    brakesText: '220mm / 203mm 4-Piston DH',
+    dropperText: 'Carbon DH Post',
+    description: 'The original procedural Santa Cruz V10 8 carbon DH model with sculpted monocoque front triangle and classic VPP coil suspension.',
     stats: { suspension: 92, agility: 68, pop: 66, speed: 94, durability: 90 }
   },
   capra: {
