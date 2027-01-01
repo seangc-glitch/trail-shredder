@@ -387,7 +387,14 @@ function lockWheelToRail(b, w, postContact = false) {
   b.cvx += cDvx;
   b.cvy += cDvy;
   if (w.grounded && (b.front.grounded !== b.rear.grounded)) {
-    b.cva += ((rmx * cDvy - rmy * cDvx) * b.mass * 0.32) / b.inertia;
+    if (w === b.front) {
+      const cg = localToWorld(b, -4, -40);
+      const rxC = b.front.x - cg.x;
+      const ryC = b.front.y - cg.y;
+      b.cva += ((rxC * cDvy - ryC * cDvx) * b.mass * 0.32) / b.inertia;
+    } else {
+      b.cva += ((rmx * cDvy - rmy * cDvx) * b.mass * 0.32) / b.inertia;
+    }
   }
 
   // Hard travel stop clamp (top-out & bottom-out)
@@ -555,8 +562,15 @@ function solveSuspensionStrut(b, w, dt) {
   const fxP = ax * totalForcePitch;
   const fyP = ay * totalForcePitch;
 
-  // Torque on chassis about center of mass (single-wheel landings keep full 1.0x slam torque!)
-  const torque = -(rmx * fyP - rmy * fxP);
+  // Torque on chassis about combined bike+rider center of mass (single-wheel landings keep full 1.0x slam torque!)
+  let torque;
+  if (w === b.front && b.front.grounded && !b.rear.grounded) {
+    const cg = localToWorld(b, -4, -40);
+    const cgLever = Math.max(-72, Math.min(78, cg.x - b.front.x));
+    torque = cgLever * totalForcePitch * 0.85;
+  } else {
+    torque = -(rmx * fyP - rmy * fxP);
+  }
   b.cva += (torque / b.inertia) * dt;
 }
 
@@ -1195,9 +1209,10 @@ function stepPhysics(b, dt) {
         }
       }
     } else if (b.front.grounded && !b.rear.grounded) {
-      if (!pitchDownInput) {
-        const lever = Math.max(-95, Math.min(95, b.cx - b.front.x));
-        b.cva += ((lever * b.mass * GRAVITY * 0.68) / b.inertia) * subDt;
+      const cg = localToWorld(b, -4, -40);
+      const lever = Math.max(-95, Math.min(95, cg.x - b.front.x));
+      if (lever > 0 || !pitchDownInput) {
+        b.cva += ((lever * b.mass * GRAVITY * 0.85) / b.inertia) * subDt;
       }
     } else if (bothGrounded && !playerTilting) {
       // Smooth rider-body stabilization keeps frame dead-calm & planted like Stunt Bike Extreme (hands-off only!)

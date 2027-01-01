@@ -86,13 +86,22 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.6.2';
+const GAME_VERSION = 'v3.6.3';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.6.3',
+    title: 'True Combined Bike+Rider CG Torque on Front-Wheel Landings',
+    tag: 'Latest',
+    items: [
+      'Fixed the unrealistic counter-clockwise fork torque that slammed the rear wheel back down even when landing nearly vertical (~85°+) nose-first.',
+      'Front-wheel-only ground reaction, rail constraint, and gravity lever torques now pivot around the true combined bike+rider center of mass (localToWorld(-4, -40)): mild nose landings settle back naturally, while over-center vertical nose landings naturally flip forward upside down.'
+    ]
+  },
+  {
     version: 'v3.6.2',
     title: 'Removed Artificial OTB Auto-Ejection — Pure Regular Gravity Physics',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Removed all artificial Over-The-Bars landing auto-ejection, endo-kick torques, and front-wheel save nerfs so small/moderate nose impacts never randomly throw you off the bike.',
       'Restored pure regular gravity, lever torque, and full front/rear counter-modulation on one-wheel landings; crashes now happen only on real head-to-ground impacts, mid-trick bails, or fork snaps.'
