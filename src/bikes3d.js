@@ -3086,7 +3086,7 @@ const Bike3DBuilder = {
   _ensureStatus2Glb() {
     if (this._status2GlbPromise) return this._status2GlbPromise;
     if (typeof GLBLoader === 'undefined') return null;
-    this._status2GlbPromise = GLBLoader.load('assets/specialized-status2.glb?v=20270102g')
+    this._status2GlbPromise = GLBLoader.load('assets/specialized-status2.glb?v=20270102i')
       .then((res) => {
         this._status2GlbScene = res.scene;
         this._status2GlbReady = true;
@@ -3114,9 +3114,9 @@ const Bike3DBuilder = {
     const htTop = { x: 0.31500, y: 1.01500 }, htBot = { x: 0.36854, y: 0.90761 };
     const bbCtr = { x: -0.17200, y: 0.34000 };
     const mainPivot = { x: -0.176, y: 0.398 }, horstPivot = { x: -0.562, y: 0.338 };
-    const rockerPivot = { x: -0.192, y: 0.548 }, rockerRear = { x: -0.268, y: 0.556 };
-    const shockFront = { x: 0.068, y: 0.692 }, shockRear = { x: -0.212, y: 0.606 };
-    const shUpperOff = 0.046, shYokeLen = 0.072;
+    const rockerPivot = { x: -0.136, y: 0.526 }, rockerRear = { x: -0.256, y: 0.548 };
+    const shockFront = { x: 0.068, y: 0.692 }, shockRear = { x: -0.196, y: 0.546 };
+    const shUpperOff = 0.046, shYokeLen = 0.098;
     const L_cs = Math.hypot(horstPivot.x - mainPivot.x, horstPivot.y - mainPivot.y);
     const L_ss = Math.hypot(rockerRear.x - horstPivot.x, rockerRear.y - horstPivot.y);
     const L_rocker = Math.hypot(rockerRear.x - rockerPivot.x, rockerRear.y - rockerPivot.y);
@@ -8522,20 +8522,19 @@ const Bike3DBuilder = {
           const hpW = toW(hpLive);
           bolts = [
             { x: mpW.x, y: mpW.y, w: 0.104, r: 0.017, role: 'cs' },
-            { x: hpW.x, y: hpW.y, w: 0.168, r: 0.014, role: 'cs' },
-            { x: rwX, y: rwY, w: 0.170, r: 0.015, role: 'ss' },
-            { x: rpW.x, y: rpW.y, w: 0.098, r: 0.017, role: 'rocker' },
-            { x: rrW.x, y: rrW.y, w: 0.098, r: 0.015, role: 'ss' },
-            { x: sfW.x, y: sfW.y, w: 0.066, r: 0.012, role: 'shock' },
-            { x: srW.x, y: srW.y, w: 0.068, r: 0.013, role: 'shock' }
+            { x: hpW.x, y: hpW.y, w: 0.170, r: 0.014, role: 'cs' },
+            { x: rwX, y: rwY, w: 0.172, r: 0.015, role: 'ss' },
+            { x: rpW.x, y: rpW.y, w: 0.088, r: 0.017, role: 'rocker' },
+            { x: rrW.x, y: rrW.y, w: 0.088, r: 0.015, role: 'ss' },
+            { x: sfW.x, y: sfW.y, w: 0.064, r: 0.0125, role: 'shock' },
+            { x: srW.x, y: srW.y, w: 0.088, r: 0.014, role: 'shock' }
           ];
           links = [
             { ax: mpW.x, ay: mpW.y, bx: hpW.x, by: hpW.y, role: 'cs' },
             { ax: hpW.x, ay: hpW.y, bx: rwX, by: rwY, role: 'ss' },
             { ax: rwX, ay: rwY, bx: rrW.x, by: rrW.y, role: 'ss' },
-            { ax: rpW.x, ay: rpW.y, bx: rrW.x, by: rrW.y, role: 'rocker' },
             { ax: rpW.x, ay: rpW.y, bx: srW.x, by: srW.y, role: 'rocker' },
-            { ax: rrW.x, ay: rrW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+            { ax: srW.x, ay: srW.y, bx: rrW.x, by: rrW.y, role: 'rocker' },
             { ax: sfW.x, ay: sfW.y, bx: srW.x, by: srW.y, role: 'shock' }
           ];
         } else if (isTorque4Bar && hpLive) {

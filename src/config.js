@@ -86,13 +86,23 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.9.0';
+const GAME_VERSION = 'v3.9.1';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.9.1',
+    title: 'Specialized Status 2 170 Accurate FSR Linkage, S-Curved Frame, Toothed Drivetrain & STATUS Badge',
+    tag: 'Latest',
+    items: [
+      'Rebuilt the Specialized Status 2 170 rear suspension into its authentic 2-piece forward-pivoted FSR layout: matte-black forged twin-arm H-link rocker pivoted ahead of the iconic S-curved seat tube with recessed concentric bearing caps, forged matte-black wishbone shock-extension yoke straddling the seat tube into the Fox DHX coil shock, sculpted triangular downtube shock clevis, seatstay U-bridge yoke, and ribbed sawtooth rubber chainstay protector.',
+      'Added real 3D toothed drivetrain hardware: a 32-tooth narrow-wide chainring with 4-arm spider & machined silver tooth tips, plus a 12-speed graduated toothed cassette (51T–10T) with dark anodized climbing cogs.',
+      'Added tapered headtube with recessed internal cable routing ports and crisp transparent white stencil STATUS / 170 FSR headtube wrap badge & Specialized "S" emblem plus top-tube stencil decals.'
+    ]
+  },
+  {
     version: 'v3.9.0',
     title: 'Added Full 3D Specialized Status 2 170 (Harvest Gold / Obsidian Fade & Working FSR Horst-Link Coil)',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Added the full 3D Specialized Status 2 170 mullet freeride/enduro machine in its signature Satin Metallic Harvest Gold to Obsidian Charcoal airbrush-fade finish.',
       'Built an accurate working 4-bar Specialized FSR Horst-Link rear suspension with articulated Horst-link dropout ahead of the rear axle, forged matte-black FSR rocker link driving a compressing black-spring Fox DHX Performance coil shock with upper FOX piggyback reservoir, full 7-bolt CNC linkage hardware, and color-coded Linkage X-Ray ("X") lines.',
