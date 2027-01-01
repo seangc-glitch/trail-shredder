@@ -86,13 +86,22 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.8.5';
+const GAME_VERSION = 'v3.8.6';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.8.6',
+    title: 'Propain Tyee 6 AL PRO10 Linkage Cleanup & YT Tues Core 4 Smooth Monocoque Redesign',
+    tag: 'Latest',
+    items: [
+      'Propain Tyee 6 AL: Removed the two stray vertical silver pillars flanking the rear shock, rebuilt the Upper Rocker and Lower Link into authentic matte-black forged CNC PRO10 bellcranks with recessed Dirt Shield bearing caps, completed the triangular PRO10 Linkage X-Ray lines, and fixed lower chain/drivetrain rotation tracking through full 100% travel.',
+      'YT Tues Core 4: Re-sculpted the front triangle into a smooth monocoque carbon silhouette (sleek straight-sloping top tube curving cleanly into the seat-mast, crisp straight downtube hugging the rock guard into the BB cradle, seamless rounded headtube shoulder blend, and smooth downtube shock-mount boss), smoothed the V4L rocker boom with recessed bearing collars, and seated the YT headtube crest flush with full glTF alpha transparency (zero square sticker box).'
+    ]
+  },
+  {
     version: 'v3.8.5',
     title: 'Added Santa Cruz V10 8 (Legacy) to Legacy Bikes',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Added the original procedural Santa Cruz V10 8 (Legacy) monocoque carbon model to the Legacy Bikes section across the Main Menu, 3D Showroom, Garage, and Setup Drawer with full VPP coil suspension, Fox 40 fork, and CNC linkage bolts.'
     ]

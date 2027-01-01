@@ -996,7 +996,7 @@ const Bike3DBuilder = {
   _ensureTyeeGlb() {
     if (this._tyeeGlbPromise) return this._tyeeGlbPromise;
     if (typeof GLBLoader === 'undefined') return null;
-    this._tyeeGlbPromise = GLBLoader.load('assets/propain-tyee.glb')
+    this._tyeeGlbPromise = GLBLoader.load('assets/propain-tyee.glb?v=20270102e')
       .then((res) => {
         this._tyeeGlbScene = res.scene;
         this._tyeeGlbReady = true;
@@ -2963,7 +2963,7 @@ const Bike3DBuilder = {
   _ensureTuesGlb() {
     if (this._tuesGlbPromise) return this._tuesGlbPromise;
     if (typeof GLBLoader === 'undefined') return null;
-    this._tuesGlbPromise = GLBLoader.load('assets/yt-tues-core4.glb?v=20270101i')
+    this._tuesGlbPromise = GLBLoader.load('assets/yt-tues-core4.glb?v=20270102f')
       .then((res) => {
         this._tuesGlbScene = res.scene;
         this._tuesGlbReady = true;
@@ -7014,6 +7014,7 @@ const Bike3DBuilder = {
       rig._lastShA = { x: shTopLive.x * g.sFrame + g.offX, y: shTopLive.y * g.sFrame + g.offY };
       rig._lastShB = { x: shBotLive.x * g.sFrame + g.offX, y: shBotLive.y * g.sFrame + g.offY };
       const rwX = axG.x * g.sFrame + g.offX, rwY = axG.y * g.sFrame + g.offY;
+      if (g.glbDrivetrain) g.glbDrivetrain.rotation.z = Math.atan2(axG.y - g.bbCtr.y, axG.x - g.bbCtr.x) - g.restChainAng;
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       this._updateGlbDropper(g, b);
       this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, g.forkDir.x, g.forkDir.y, fwX, fwY, rwX, rwY, b);
@@ -7035,8 +7036,10 @@ const Bike3DBuilder = {
           { ax: rwX, ay: rwY, bx: usW.x, by: usW.y, role: 'ss' },
           { ax: ufW.x, ay: ufW.y, bx: usW.x, by: usW.y, role: 'rocker' },
           { ax: ufW.x, ay: ufW.y, bx: stW.x, by: stW.y, role: 'rocker' },
+          { ax: usW.x, ay: usW.y, bx: stW.x, by: stW.y, role: 'rocker' },
           { ax: lfW.x, ay: lfW.y, bx: lsW.x, by: lsW.y, role: 'lower' },
           { ax: lfW.x, ay: lfW.y, bx: sbW.x, by: sbW.y, role: 'lower' },
+          { ax: lsW.x, ay: lsW.y, bx: sbW.x, by: sbW.y, role: 'lower' },
           { ax: stW.x, ay: stW.y, bx: sbW.x, by: sbW.y, role: 'shock' }
         ];
         if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
