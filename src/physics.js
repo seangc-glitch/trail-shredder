@@ -7,7 +7,7 @@ function hasDropperPost(model) {
     model === 'coop33' || model === 'coop33_legacy' ||
     model === 'metasx' || model === 'metasx_legacy' ||
     model === 'tyee' || model === 'tyee_legacy' ||
-    model === 'habit3' || model === 'nomad'
+    model === 'habit3' || model === 'nomad' || model === 'grimdonut'
   );
 }
 
@@ -28,6 +28,7 @@ function createBike(startX = 120) {
   const isCoop33 = model === 'coop33' || model === 'coop33_legacy';
   const isHabit3 = model === 'habit3';
   const isNomad = model === 'nomad';
+  const isGrimDonut = model === 'grimdonut';
   const isMetaSx = model === 'metasx' || model === 'metasx_legacy';
   const isTyee = model === 'tyee' || model === 'tyee_legacy';
   const forkSpec = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(model) : null;
@@ -35,10 +36,10 @@ function createBike(startX = 120) {
 
   const extraForkLift = (forkSpec && forkSpec.frontRest > 118) ? 14 : (forkSpec && forkSpec.frontRest > 106) ? 6 : 0;
   const cx = safeX;
-  const cy = groundY - (isMonster ? 88 : isTrickshot ? 66 : isCityOne ? 68 : isCoop ? 70 : (isCoop33 || isHabit3) ? 72 : (isMetaSx || isTyee || isNomad) ? 74 : 74) - extraForkLift;
+  const cy = groundY - (isMonster ? 88 : isTrickshot ? 66 : isCityOne ? 68 : isCoop ? 70 : (isCoop33 || isHabit3) ? 72 : (isMetaSx || isTyee || isNomad || isGrimDonut) ? 74 : 74) - extraForkLift;
 
-  // Front fork strut angle (DH: 63° slack, Nomad: 63.5°, Capra/META SX/Tyee Enduro: 64.5°, Habit 3/Co-op Trail: 65.5–66°, Co-op XC: 68°, Trickshot DJ: 69°, CityOne E-Bike: 69.5°)
-  const fDx = isCityOne ? 6.0 : isTrickshot ? 6.2 : isCoop ? 6.5 : (isCoop33 || isHabit3) ? 7.2 : isNomad ? 8.0 : (isCapra || isMetaSx || isTyee) ? 7.4 : 8.4;
+  // Front fork strut angle (Grim Donut V2: 57° super-slack!, DH: 63° slack, Nomad: 63.5°, Capra/META SX/Tyee Enduro: 64.5°, Habit 3/Co-op Trail: 65.5–66°, Co-op XC: 68°, Trickshot DJ: 69°, CityOne E-Bike: 69.5°)
+  const fDx = isGrimDonut ? 10.4 : isCityOne ? 6.0 : isTrickshot ? 6.2 : isCoop ? 6.5 : (isCoop33 || isHabit3) ? 7.2 : isNomad ? 8.0 : (isCapra || isMetaSx || isTyee) ? 7.4 : 8.4;
   const fDirLen = Math.hypot(fDx, 16);
   const frontDirX = fDx / fDirLen;
   const frontDirY = 16 / fDirLen;
@@ -122,6 +123,13 @@ function createBike(startX = 120) {
     rearMountX = -70; rearMountY = -16; rearRest = 58.0; rearTravel = 20.5; rearMm = 170;
     frontRadius = 40; rearRadius = 35.5;
     fSpring = 2420; rSpring = 2620; fComp = 84; rComp = 84; fReb = 134; rReb = 134;
+  } else if (isGrimDonut) {
+    // Pinkbike Grim Donut V2: 17.6 kg 57° super-slack full 29er DH sled (200mm / 200mm)!
+    bikeMass = 17.6;
+    frontMountX = 28; frontMountY = -55; frontRest = 108; frontTravel = 23.0; frontMm = 200;
+    rearMountX = -72; rearMountY = -18; rearRest = 61.5; rearTravel = 21.0; rearMm = 200;
+    frontRadius = 40; rearRadius = 40;
+    fSpring = 2140; rSpring = 2420; fComp = 75; rComp = 80; fReb = 126; rReb = 132;
   } else if (isCoop33) {
     // Co-op DRT 3.3 (2024): 15.0 kg full 29er trail bike
     bikeMass = 15.0;

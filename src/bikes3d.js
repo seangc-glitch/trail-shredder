@@ -65,6 +65,10 @@ const Bike3DBuilder = {
   _nomadGlbScene: null,
   _nomadGlbReady: false,
   _nomadGlbError: null,
+  _grimDonutGlbPromise: null,
+  _grimDonutGlbScene: null,
+  _grimDonutGlbReady: false,
+  _grimDonutGlbError: null,
   _upVec: null,
   _zVec: null,
   _tmpA: null,
@@ -258,6 +262,7 @@ const Bike3DBuilder = {
         return res.scene;
       })
       .catch((err) => {
+        this._v10GlbPromise = null;
         this._v10GlbError = err;
         console.warn('[Bike3DBuilder] V10 GLB failed to load; keeping procedural fallback:', err);
         return null;
@@ -565,6 +570,7 @@ const Bike3DBuilder = {
         return res.scene;
       })
       .catch((err) => {
+        this._commencalGlbPromise = null;
         this._commencalGlbError = err;
         console.warn('[Bike3DBuilder] Commencal GLB failed to load; keeping procedural fallback:', err);
         return null;
@@ -741,6 +747,7 @@ const Bike3DBuilder = {
         return res.scene;
       })
       .catch((err) => {
+        this._coop33GlbPromise = null;
         this._coop33GlbError = err;
         console.warn('[Bike3DBuilder] DRT 3.3 GLB failed to load; keeping procedural fallback:', err);
         return null;
@@ -877,6 +884,9 @@ const Bike3DBuilder = {
       glbShockBody,
       glbShockShaft,
       glbCrank,
+      glbDrivetrain,
+      bbCtr,
+      restChainAng,
       glbFrontWheel,
       glbRearWheel,
       swapFork,
@@ -940,6 +950,7 @@ const Bike3DBuilder = {
         return res.scene;
       })
       .catch((err) => {
+        this._tyeeGlbPromise = null;
         this._tyeeGlbError = err;
         console.warn('[Bike3DBuilder] Propain Tyee GLB failed to load; keeping procedural fallback:', err);
         return null;
@@ -1078,6 +1089,9 @@ const Bike3DBuilder = {
       glbShockBody,
       glbShockShaft,
       glbCrank,
+      glbDrivetrain,
+      bbCtr,
+      restChainAng,
       glbFrontWheel,
       glbRearWheel,
       swapFork,
@@ -1146,6 +1160,7 @@ const Bike3DBuilder = {
         return res.scene;
       })
       .catch((err) => {
+        this._capraGlbPromise = null;
         this._capraGlbError = err;
         console.warn('[Bike3DBuilder] YT Capra GLB failed to load; keeping procedural fallback:', err);
         return null;
@@ -1311,6 +1326,9 @@ const Bike3DBuilder = {
       glbShockCoilAxis,
       glbShockShaft,
       glbCrank,
+      glbDrivetrain,
+      bbCtr,
+      restChainAng,
       glbFrontWheel,
       glbRearWheel,
       swapFork,
@@ -1378,6 +1396,7 @@ const Bike3DBuilder = {
         return res.scene;
       })
       .catch((err) => {
+        this._metaSxGlbPromise = null;
         this._metaSxGlbError = err;
         console.warn('[Bike3DBuilder] Commencal META SX GLB failed to load; keeping procedural fallback:', err);
         return null;
@@ -1515,6 +1534,9 @@ const Bike3DBuilder = {
       glbShockBody,
       glbShockShaft,
       glbCrank,
+      glbDrivetrain,
+      bbCtr,
+      restChainAng,
       glbFrontWheel,
       glbRearWheel,
       swapFork,
@@ -1578,6 +1600,7 @@ const Bike3DBuilder = {
         return res.scene;
       })
       .catch((err) => {
+        this._coopGlbPromise = null;
         this._coopGlbError = err;
         console.warn('[Bike3DBuilder] Co-op DRT 1.1 GLB failed to load; keeping procedural fallback:', err);
         return null;
@@ -1712,6 +1735,7 @@ const Bike3DBuilder = {
         return res.scene;
       })
       .catch((err) => {
+        this._trickshotGlbPromise = null;
         this._trickshotGlbError = err;
         console.warn('[Bike3DBuilder] Propain Trickshot GLB failed to load; keeping procedural fallback:', err);
         return null;
@@ -1846,6 +1870,7 @@ const Bike3DBuilder = {
         return res.scene;
       })
       .catch((err) => {
+        this._cityOneGlbPromise = null;
         this._cityOneGlbError = err;
         console.warn('[Bike3DBuilder] Qlife CityOne 2.0 GLB failed to load; keeping procedural fallback:', err);
         return null;
@@ -1980,6 +2005,7 @@ const Bike3DBuilder = {
         return res.scene;
       })
       .catch((err) => {
+        this._monsterGlbPromise = null;
         this._monsterGlbError = err;
         console.warn('[Bike3DBuilder] Monster 400 GLB failed to load; keeping procedural fallback:', err);
         return null;
@@ -2151,6 +2177,7 @@ const Bike3DBuilder = {
         return res.scene;
       })
       .catch((err) => {
+        this._habit3GlbPromise = null;
         this._habit3GlbError = err;
         console.warn('[Bike3DBuilder] Cannondale Habit 3 GLB failed to load; keeping procedural fallback:', err);
         return null;
@@ -2306,6 +2333,7 @@ const Bike3DBuilder = {
         return res.scene;
       })
       .catch((err) => {
+        this._nomadGlbPromise = null;
         this._nomadGlbError = err;
         console.warn('[Bike3DBuilder] Santa Cruz Nomad GLB failed to load; keeping procedural fallback:', err);
         return null;
@@ -2443,6 +2471,162 @@ const Bike3DBuilder = {
       barWX: 0.340 * sFrame + offX, barWY: 1.098 * sFrame + offY,
       crankR: 0.170 * sFrame,
       saddleWX: -0.312 * sFrame + offX, saddleWY: 1.032 * sFrame + offY,
+      riderShiftX: -0.025, riderShiftY: -0.105
+    };
+  },
+
+  _ensureGrimDonutGlb() {
+    if (this._grimDonutGlbPromise) return this._grimDonutGlbPromise;
+    if (typeof GLBLoader === 'undefined') return null;
+    this._grimDonutGlbPromise = GLBLoader.load('assets/grim-donut-v2.glb')
+      .then((res) => {
+        this._grimDonutGlbScene = res.scene;
+        this._grimDonutGlbReady = true;
+        console.log('[Bike3DBuilder] Loaded Pinkbike Grim Donut V2 GLB');
+        if (typeof Bike3DPreview !== 'undefined') Bike3DPreview.refreshAll();
+        return res.scene;
+      })
+      .catch((err) => {
+        this._grimDonutGlbPromise = null;
+        this._grimDonutGlbError = err;
+        console.warn('[Bike3DBuilder] Grim Donut V2 GLB failed to load; keeping procedural fallback:', err);
+        return null;
+      });
+    return this._grimDonutGlbPromise;
+  },
+
+  _attachGrimDonutGlbRig(rig) {
+    if (!this._grimDonutGlbScene || rig.glbGrimDonut) return;
+    const cloned = this._grimDonutGlbScene.clone(true);
+    cloned.updateMatrixWorld(true);
+
+    const sFrame = 1.04;
+    const offX = 0.025;
+    const offY = -0.785;
+    const forkDir = { x: 0.54464, y: -0.83867 }; // Legendary 57.0 deg Grim Donut head angle!
+    const fAxle = { x: 0.77070, y: 0.38076 };
+    const rAxle = { x: -0.64000, y: 0.37500 };
+    const htTop = { x: 0.32000, y: 1.00500 };
+    const htBot = { x: 0.38263, y: 0.90855 };
+    const bbCtr = { x: -0.17500, y: 0.33500 };
+    const mainPivot = { x: -0.185, y: 0.425 };
+    const rockerPivot = { x: -0.195, y: 0.578 };
+    const rockerRear = { x: -0.238, y: 0.625 };
+    const shockTop = { x: -0.112, y: 0.592 }; // Moving upper eye bolted to RockerLink!
+    const shockBot = { x: -0.105, y: 0.378 }; // Fixed lower clevis on frame!
+
+    const L_cs = Math.hypot(rAxle.x - mainPivot.x, rAxle.y - mainPivot.y);
+    const L_ss = Math.hypot(rockerRear.x - rAxle.x, rockerRear.y - rAxle.y);
+    const L_rocker = Math.hypot(rockerRear.x - rockerPivot.x, rockerRear.y - rockerPivot.y);
+    const restCsAng = Math.atan2(rAxle.y - mainPivot.y, rAxle.x - mainPivot.x);
+    const restSsAng = Math.atan2(rockerRear.y - rAxle.y, rockerRear.x - rAxle.x);
+    const restRockerAng = Math.atan2(rockerRear.y - rockerPivot.y, rockerRear.x - rockerPivot.x);
+    const restShBodyAng = Math.atan2(shockBot.y - shockTop.y, shockBot.x - shockTop.x);
+    const restShShaftAng = Math.atan2(shockTop.y - shockBot.y, shockTop.x - shockBot.x);
+    const shTopRelX = shockTop.x - rockerPivot.x;
+    const shTopRelY = shockTop.y - rockerPivot.y;
+
+    const glbRoot = new THREE.Group();
+    glbRoot.frustumCulled = false;
+    const glbChassis = new THREE.Group();
+    glbChassis.position.set(offX, offY, 0);
+    glbChassis.scale.setScalar(sFrame);
+    glbChassis.add(cloned);
+
+    cloned.traverse((obj) => {
+      if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; obj.frustumCulled = false; }
+    });
+
+    const glbFrontTri = cloned.getObjectByName('FrontTriangle');
+    const dropper = this._setupGlbDropper(glbFrontTri, { colX: -0.244, colY: 0.815, ux: -0.1644, uy: 0.9864, xMaxCut: -0.08, saddleMinH: 0.175, maxDrop: 0.155 });
+
+    const glbSteering = cloned.getObjectByName('SteeringAssembly');
+    const glbStockForkUpper = cloned.getObjectByName('StockForkUpper');
+    const glbCockpit = cloned.getObjectByName('Cockpit');
+    const glbForkLowers = cloned.getObjectByName('FrontForkLowers');
+    const glbFrontWheelNode = cloned.getObjectByName('FrontWheel');
+    const glbRearWheelNode = cloned.getObjectByName('RearWheel');
+    const glbChainstays = cloned.getObjectByName('Chainstays');
+    const glbSeatstays = cloned.getObjectByName('Seatstays');
+    const glbRockerLink = cloned.getObjectByName('RockerLink');
+    const glbShockBody = cloned.getObjectByName('ShockBody');
+    const glbShockShaft = cloned.getObjectByName('ShockShaft');
+    const glbCrank = cloned.getObjectByName('Crankset');
+    const glbDrivetrainNode = cloned.getObjectByName('Drivetrain');
+    let glbDrivetrain = null;
+    if (glbDrivetrainNode && glbDrivetrainNode.parent) {
+      const dtParent = glbDrivetrainNode.parent;
+      glbDrivetrain = new THREE.Group();
+      glbDrivetrain.position.set(bbCtr.x, bbCtr.y, 0);
+      dtParent.remove(glbDrivetrainNode);
+      glbDrivetrainNode.position.set(-bbCtr.x, -bbCtr.y, 0);
+      glbDrivetrain.add(glbDrivetrainNode);
+      dtParent.add(glbDrivetrain);
+    }
+    const restChainAng = Math.atan2(rAxle.y - bbCtr.y, rAxle.x - bbCtr.x);
+
+    const glbFrontWheel = new THREE.Group();
+    const glbFrontWheelInner = new THREE.Group();
+    glbFrontWheelInner.scale.setScalar(0.40 / 0.375);
+    if (glbFrontWheelNode) {
+      if (glbFrontWheelNode.parent) glbFrontWheelNode.parent.remove(glbFrontWheelNode);
+      glbFrontWheelNode.position.set(0, 0, 0);
+      glbFrontWheelInner.add(glbFrontWheelNode);
+    }
+    glbFrontWheel.add(glbFrontWheelInner);
+
+    const glbRearWheel = new THREE.Group();
+    const glbRearWheelInner = new THREE.Group();
+    glbRearWheelInner.scale.setScalar(0.40 / 0.375);
+    if (glbRearWheelNode) {
+      if (glbRearWheelNode.parent) glbRearWheelNode.parent.remove(glbRearWheelNode);
+      glbRearWheelNode.position.set(0, 0, 0);
+      glbRearWheelInner.add(glbRearWheelNode);
+    }
+    glbRearWheel.add(glbRearWheelInner);
+
+    const defaultForkId = (BIKE_SPECS.grimdonut && BIKE_SPECS.grimdonut.defaultFork) || 'fox40_silver_pink';
+    const defaultShockId = (BIKE_SPECS.grimdonut && BIKE_SPECS.grimdonut.defaultShock) || 'fox_floatx2';
+    const isCustomFork = !!(rig.forkSpec && rig.forkSpec.id !== defaultForkId);
+    const isCustomShock = !!(rig.shockSpec && rig.shockSpec.id !== defaultShockId);
+
+    let swapFork = null;
+    if (isCustomFork) {
+      const htLenW = Math.hypot(htBot.x - htTop.x, htBot.y - htTop.y) * sFrame;
+      swapFork = this._createDetailedForkParts(rig.forkSpec, 0.40, 'grimdonut', glbRoot, htLenW);
+      if (glbStockForkUpper) glbStockForkUpper.visible = false;
+      if (glbForkLowers) glbForkLowers.visible = false;
+    }
+    let swapShock = null;
+    if (isCustomShock && rig.shockSpec) {
+      swapShock = this._createCustomShockParts(rig.shockSpec, glbRoot);
+      if (glbShockBody) glbShockBody.visible = false;
+      if (glbShockShaft) glbShockShaft.visible = false;
+    }
+
+    glbRoot.add(glbChassis, glbFrontWheel, glbRearWheel);
+    rig.root.add(glbRoot);
+    rig.frameGroup.visible = false;
+    rig.frontPivot.visible = false;
+
+    rig.glbGrimDonut = {
+      glbRoot, glbChassis, glbSteering, glbStockForkUpper, glbCockpit, glbForkLowers,
+      forkLowersRest: glbForkLowers ? glbForkLowers.position.clone() : new THREE.Vector3(),
+      glbChainstays, glbSeatstays, glbRockerLink, glbShockBody, glbShockShaft,
+      glbCrank, glbDrivetrain, bbCtr, restChainAng, glbFrontWheel, glbRearWheel, dropper, swapFork, swapShock, isCustomFork, isCustomShock,
+      sFrame, offX, offY, forkDir, maxForkTravel: 0.228,
+      mainPivot, rockerPivot, rockerRear, shockTop, shockBot,
+      L_cs, L_ss, L_rocker, restCsAng, restSsAng, restRockerAng,
+      restShBodyAng, restShShaftAng, shTopRelX, shTopRelY,
+      htTopWX: htTop.x * sFrame + offX, htTopWY: htTop.y * sFrame + offY,
+      htBotWX: htBot.x * sFrame + offX, htBotWY: htBot.y * sFrame + offY,
+      restFX: fAxle.x * sFrame + offX, restFY: fAxle.y * sFrame + offY,
+      shTopWX: shockTop.x * sFrame + offX, shTopWY: shockTop.y * sFrame + offY,
+      shBotWX: shockBot.x * sFrame + offX, shBotWY: shockBot.y * sFrame + offY,
+      bbWX: bbCtr.x * sFrame + offX, bbWY: bbCtr.y * sFrame + offY,
+      barWX: 0.312 * sFrame + offX, barWY: 1.080 * sFrame + offY,
+      crankR: 0.170 * sFrame,
+      saddleWX: -0.274 * sFrame + offX, saddleWY: 1.010 * sFrame + offY,
       riderShiftX: -0.025, riderShiftY: -0.105
     };
   },
@@ -3446,6 +3630,7 @@ const Bike3DBuilder = {
       monster_legacy: { main: 0x141922, rough: 0.26, metal: 0.28, brand: 'MONSTER 400',brandFg: '#a3e635', italic: true,  spaced: false, stay: 0x141922, seatStay: 0xdc2626, link: 0x1a202a, upperLink: 0x1a202a, tireTop: 'SCHWALBE', tireBot: 'MONSTER 400', rimTxt: 'MONSTER' },
       habit3:         { main: 0xc2c8d0, rough: 0.28, metal: 0.72, brand: 'cannondale', brandFg: '#14181f', italic: false, spaced: false, stay: 0xc2c8d0, seatStay: 0xc2c8d0, link: 0x141820, upperLink: 0x141820, tireTop: 'MAXXIS', tireBot: 'DISSECTOR', rimTxt: '' },
       nomad:          { main: 0x38ccf0, rough: 0.20, metal: 0.16, brand: 'SANTA CRUZ', brandFg: '#e81a80', italic: true,  spaced: false, stay: 0x38ccf0, seatStay: 0x38ccf0, link: 0x141820, upperLink: 0x141820, tireTop: 'MAXXIS', tireBot: 'MINION DHR', rimTxt: 'RESERVE' },
+      grimdonut:      { main: 0x0c0e13, rough: 0.16, metal: 0.22, brand: 'Grim Donut', brandFg: '#ec4899', italic: true,  spaced: false, stay: 0x0c0e13, seatStay: 0x0c0e13, link: 0x141820, upperLink: 0x141820, tireTop: 'MAXXIS', tireBot: 'ASSEGAI', rimTxt: '' },
       coop:      { main: 0x98a0b0, rough: 0.32, metal: 0.38, brand: 'CO-OP',      brandFg: '#334155', italic: false, spaced: false, stay: 0x98a0b0, seatStay: 0x98a0b0, link: 0x334155, upperLink: 0x334155, tireTop: 'KENDA', tireBot: 'KADRE', rimTxt: '' },
       coop_legacy: { main: 0x98a0b0, rough: 0.32, metal: 0.38, brand: 'CO-OP',      brandFg: '#334155', italic: false, spaced: false, stay: 0x98a0b0, seatStay: 0x98a0b0, link: 0x334155, upperLink: 0x334155, tireTop: 'KENDA', tireBot: 'KADRE', rimTxt: '' },
       coop33:        { main: 0x82433d, rough: 0.36, metal: 0.24, brand: 'co·op',      brandFg: '#e2e8f0', italic: false, spaced: false, stay: 0x82433d, seatStay: 0x82433d, link: 0x141820, upperLink: 0x141820, tireTop: 'MAXXIS', tireBot: 'REKON', rimTxt: '' },
@@ -4849,7 +5034,8 @@ const Bike3DBuilder = {
       glbCityOne: null,
       glbMonster: null,
       glbHabit3: null,
-      glbNomad: null
+      glbNomad: null,
+      glbGrimDonut: null
     };
     if (modelKey === 'v10') {
       if (this._v10GlbScene) this._attachV10GlbRig(rig);
@@ -4887,6 +5073,9 @@ const Bike3DBuilder = {
     } else if (modelKey === 'nomad') {
       if (this._nomadGlbScene) this._attachNomadGlbRig(rig);
       else this._ensureNomadGlb();
+    } else if (modelKey === 'grimdonut') {
+      if (this._grimDonutGlbScene) this._attachGrimDonutGlbRig(rig);
+      else this._ensureGrimDonutGlb();
     }
     return rig;
   },
@@ -5208,7 +5397,7 @@ const Bike3DBuilder = {
     if (!rig || !b) return;
     const g = rig.glbV10 || rig.glbCommencal || rig.glbCoop33 || rig.glbTyee || rig.glbCapra ||
       rig.glbMetaSx || rig.glbCoop || rig.glbTrickshot || rig.glbCityOne ||
-      rig.glbMonster || rig.glbHabit3 || rig.glbNomad;
+      rig.glbMonster || rig.glbHabit3 || rig.glbNomad || rig.glbGrimDonut;
 
     // ZERO MANUAL / STOPPIE GROUND CLIPPING across ALL GLB bikes!
     // When pitched nose-up on a manual (or nose-down on a stoppie), any local-X offset between
@@ -5360,13 +5549,16 @@ const Bike3DBuilder = {
     if (rig.modelKey === 'nomad' && !rig.glbNomad && this._nomadGlbScene) {
       this._attachNomadGlbRig(rig);
     }
+    if (rig.modelKey === 'grimdonut' && !rig.glbGrimDonut && this._grimDonutGlbScene) {
+      this._attachGrimDonutGlbRig(rig);
+    }
 
     const hideFork = !!(wbOpts && wbOpts.hideFork);
     const hideBars = !!(wbOpts && wbOpts.hideBars);
     const hideFrontWheel = !!(wbOpts && wbOpts.hideFrontWheel);
     const hideShock = !!(wbOpts && wbOpts.hideShock);
     const hideCranks = !!(wbOpts && wbOpts.hideCranks);
-    const _anyGlb = rig.glbV10 || rig.glbCommencal || rig.glbCoop33 || rig.glbTyee || rig.glbCapra || rig.glbMetaSx || rig.glbCoop || rig.glbTrickshot || rig.glbCityOne || rig.glbMonster || rig.glbHabit3 || rig.glbNomad;
+    const _anyGlb = rig.glbV10 || rig.glbCommencal || rig.glbCoop33 || rig.glbTyee || rig.glbCapra || rig.glbMetaSx || rig.glbCoop || rig.glbTrickshot || rig.glbCityOne || rig.glbMonster || rig.glbHabit3 || rig.glbNomad || rig.glbGrimDonut;
     if (_anyGlb) {
       if (_anyGlb.glbCrank) _anyGlb.glbCrank.visible = !hideCranks;
       if (!_anyGlb._chainMeshes && _anyGlb.glbRoot) {
@@ -6402,6 +6594,115 @@ const Bike3DBuilder = {
     }
 
     // -----------------------------------------------------------------------
+    // 4D. PINKBIKE GRIM DONUT V2 GLB — 57° SUPER-SLACK 4-BAR VERTICAL FLOAT X2!
+    // -----------------------------------------------------------------------
+    if (rig.glbGrimDonut) {
+      const g = rig.glbGrimDonut;
+      const snapped = !!b.forkSnapped;
+      const cX = g.htTopWX, cY = g.htTopWY;
+      const wX = frontL.x * S, wY = -frontL.y * S;
+      const fdx = wX - cX, fdy = wY - cY, fLen = Math.hypot(fdx, fdy) || 0.5;
+      const fux = fdx / fLen, fuy = fdy / fLen;
+      const rWX = rearL.x * S, rWY = -rearL.y * S;
+      const uxF = g.forkDir.x, uyF = g.forkDir.y;
+      let fwX = null, fwY = null;
+
+      if (g.glbCockpit) {
+        g.glbCockpit.visible = !hideBars;
+        g.glbCockpit.position.set((-uxF * barLiftM) / g.sFrame, (-uyF * barLiftM) / g.sFrame, 0);
+      }
+      if (g.isCustomFork && g.swapFork) {
+        if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
+        if (g.glbForkLowers) g.glbForkLowers.visible = false;
+        this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
+        g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
+        if (!snapped) { fwX = wX + fux * forkSlideM; fwY = wY + fuy * forkSlideM - wheelDropM; }
+      } else {
+        if (g.glbStockForkUpper) {
+          g.glbStockForkUpper.visible = !hideFork;
+          g.glbStockForkUpper.position.set((uxF * forkSlideM) / g.sFrame, (uyF * forkSlideM) / g.sFrame, 0);
+        }
+        g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
+        if (g.glbForkLowers) g.glbForkLowers.visible = !snapped && !hideFork;
+        if (!snapped) {
+          const fComp = Math.max(0, Math.min(1, b.front.compressionPct || 0));
+          const dAlong = -fComp * g.maxForkTravel;
+          if (g.glbForkLowers) {
+            g.glbForkLowers.position.set(
+              g.forkLowersRest.x + (uxF * (dAlong + forkSlideM)) / g.sFrame,
+              g.forkLowersRest.y + (uyF * (dAlong + forkSlideM)) / g.sFrame,
+              g.forkLowersRest.z
+            );
+          }
+          fwX = g.restFX + uxF * (dAlong + forkSlideM);
+          fwY = g.restFY + uyF * (dAlong + forkSlideM) - wheelDropM;
+        }
+      }
+
+      // Closed-loop 4-bar rocker driving vertical Float X2 shock (upper air can moves with RockerLink, lower Kashima shaft pivots at fixed shockBot!)
+      const rGX = (rWX - g.offX) / g.sFrame;
+      const rGY = (rWY - g.offY) / g.sFrame;
+      const csAngLive = Math.atan2(rGY - g.mainPivot.y, rGX - g.mainPivot.x);
+      const axG = {
+        x: g.mainPivot.x + Math.cos(csAngLive) * g.L_cs,
+        y: g.mainPivot.y + Math.sin(csAngLive) * g.L_cs
+      };
+      const rrLive = this._solveCircle2D(g.rockerPivot, g.L_rocker, axG, g.L_ss, -1);
+      const dRocker = Math.atan2(rrLive.y - g.rockerPivot.y, rrLive.x - g.rockerPivot.x) - g.restRockerAng;
+
+      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngLive - g.restCsAng;
+      if (g.glbSeatstays) {
+        g.glbSeatstays.position.set(axG.x, axG.y, 0);
+        g.glbSeatstays.rotation.z = Math.atan2(rrLive.y - axG.y, rrLive.x - axG.x) - g.restSsAng;
+      }
+      if (g.glbRockerLink) g.glbRockerLink.rotation.z = dRocker;
+
+      const cR = Math.cos(dRocker), sR = Math.sin(dRocker);
+      const shTopLive = {
+        x: g.rockerPivot.x + g.shTopRelX * cR - g.shTopRelY * sR,
+        y: g.rockerPivot.y + g.shTopRelX * sR + g.shTopRelY * cR
+      };
+      const shTopWX = shTopLive.x * g.sFrame + g.offX;
+      const shTopWY = shTopLive.y * g.sFrame + g.offY;
+      if (g.isCustomShock && g.swapShock) {
+        if (g.glbShockBody) g.glbShockBody.visible = false;
+        if (g.glbShockShaft) g.glbShockShaft.visible = false;
+        g.swapShock.group.visible = !hideShock;
+        if (!hideShock) {
+          this._updateCustomShockParts(g.swapShock, shTopWX, shTopWY, g.shBotWX, g.shBotWY, 0.23, b, false);
+        }
+      } else {
+        if (g.glbShockBody) {
+          g.glbShockBody.visible = !hideShock;
+          g.glbShockBody.position.set(shTopLive.x, shTopLive.y, 0);
+          g.glbShockBody.rotation.z = Math.atan2(g.shockBot.y - shTopLive.y, g.shockBot.x - shTopLive.x) - g.restShBodyAng;
+        }
+        if (g.glbShockShaft) {
+          g.glbShockShaft.visible = !hideShock;
+          g.glbShockShaft.rotation.z = Math.atan2(shTopLive.y - g.shockBot.y, shTopLive.x - g.shockBot.x) - g.restShShaftAng;
+        }
+      }
+
+      rig._lastShA = { x: shTopWX, y: shTopWY };
+      rig._lastShB = { x: g.shBotWX, y: g.shBotWY };
+      const rwX = axG.x * g.sFrame + g.offX, rwY = axG.y * g.sFrame + g.offY;
+      if (g.glbDrivetrain) g.glbDrivetrain.rotation.z = Math.atan2(axG.y - g.bbCtr.y, axG.x - g.bbCtr.x) - g.restChainAng;
+      if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
+      this._updateGlbDropper(g, b);
+      this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, rwX, rwY, b);
+
+      if (snapped && b.detachedFront) {
+        rig.detachedGroup.visible = true;
+        rig.detachedGroup.position.set(b.detachedFront.x * S, -b.detachedFront.y * S, 0);
+        rig.detachedGroup.rotation.z = -b.detachedFront.legAngle + Math.PI * 0.5;
+        rig.detachedGroup.children[0].rotation.z = -b.detachedFront.spin;
+      } else {
+        rig.detachedGroup.visible = false;
+      }
+      return;
+    }
+
+    // -----------------------------------------------------------------------
     // 4. SANTA CRUZ V10 8 GLB
     // -----------------------------------------------------------------------
     if (rig.glbV10) {
@@ -6626,7 +6927,7 @@ const Bike3DBuilder = {
     let headCX = p.head.x * S, headCY = -p.head.y * S;
 
     // On GLB bikes during normal riding or Moto Whip, lock feet to spinning GLB pedals & hands to GLB grips via 2-bone IK!
-    const glbRig = rig.glbV10 || rig.glbCommencal || rig.glbCoop33 || rig.glbTyee || rig.glbCapra || rig.glbMetaSx || rig.glbCoop || rig.glbTrickshot || rig.glbCityOne || rig.glbMonster || rig.glbHabit3 || rig.glbNomad;
+    const glbRig = rig.glbV10 || rig.glbCommencal || rig.glbCoop33 || rig.glbTyee || rig.glbCapra || rig.glbMetaSx || rig.glbCoop || rig.glbTrickshot || rig.glbCityOne || rig.glbMonster || rig.glbHabit3 || rig.glbNomad || rig.glbGrimDonut;
     if (glbRig && (!b.trick || !b.trick.active || b.trick.active === 'whip')) {
       const g = glbRig;
       const cosA = Math.cos(-b.ca), sinA = Math.sin(-b.ca);
@@ -6947,7 +7248,8 @@ const Bike3DPreview = {
         || (modelKey === 'cityone' && Bike3DBuilder._cityOneGlbReady)
         || (modelKey === 'monster' && Bike3DBuilder._monsterGlbReady)
         || (modelKey === 'habit3' && Bike3DBuilder._habit3GlbReady)
-        || (modelKey === 'nomad' && Bike3DBuilder._nomadGlbReady);
+        || (modelKey === 'nomad' && Bike3DBuilder._nomadGlbReady)
+        || (modelKey === 'grimdonut' && Bike3DBuilder._grimDonutGlbReady);
       const rigKey = `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|glb:${glbReadyFlag ? 1 : 0}`;
 
       if (!this._activeRig || this._activeKey !== rigKey) {
@@ -7083,7 +7385,8 @@ const Bike3DPreview = {
         || (modelKey === 'cityone' && Bike3DBuilder._cityOneGlbReady)
         || (modelKey === 'monster' && Bike3DBuilder._monsterGlbReady)
         || (modelKey === 'habit3' && Bike3DBuilder._habit3GlbReady)
-        || (modelKey === 'nomad' && Bike3DBuilder._nomadGlbReady);
+        || (modelKey === 'nomad' && Bike3DBuilder._nomadGlbReady)
+        || (modelKey === 'grimdonut' && Bike3DBuilder._grimDonutGlbReady);
       const rigKey = `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|glb:${glbReadyFlag ? 1 : 0}`;
 
       if (!this._activeRig || this._activeKey !== rigKey) {
@@ -7111,7 +7414,7 @@ const Bike3DPreview = {
       rig.root.updateMatrixWorld(true);
 
       const S = Bike3DBuilder.S;
-      const glb = rig.glbV10 || rig.glbCommencal || rig.glbCoop33 || rig.glbTyee || rig.glbCapra || rig.glbMetaSx || rig.glbCoop || rig.glbTrickshot || rig.glbCityOne || rig.glbMonster || rig.glbHabit3 || rig.glbNomad;
+      const glb = rig.glbV10 || rig.glbCommencal || rig.glbCoop33 || rig.glbTyee || rig.glbCapra || rig.glbMetaSx || rig.glbCoop || rig.glbTrickshot || rig.glbCityOne || rig.glbMonster || rig.glbHabit3 || rig.glbNomad || rig.glbGrimDonut;
       const htTop = glb ? { x: glb.htTopWX, y: glb.htTopWY } : { x: pb.front.mountX * S, y: -pb.front.mountY * S };
       const htBot = glb ? { x: glb.htBotWX, y: glb.htBotWY } : { x: (pb.front.mountX + pb.front.dirX * 15) * S, y: -(pb.front.mountY + pb.front.dirY * 15) * S };
       const fAxleBase = (glb && !glb.isCustomFork && glb.glbFrontWheel)
@@ -7609,7 +7912,8 @@ const Bike3DPreview = {
         || (modelKey === 'cityone' && Bike3DBuilder._cityOneGlbReady)
         || (modelKey === 'monster' && Bike3DBuilder._monsterGlbReady)
         || (modelKey === 'habit3' && Bike3DBuilder._habit3GlbReady)
-        || (modelKey === 'nomad' && Bike3DBuilder._nomadGlbReady);
+        || (modelKey === 'nomad' && Bike3DBuilder._nomadGlbReady)
+        || (modelKey === 'grimdonut' && Bike3DBuilder._grimDonutGlbReady);
       const rigKey = `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|glb:${glbReadyFlag ? 1 : 0}`;
 
       if (!this._activeRig || this._activeKey !== rigKey) {

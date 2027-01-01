@@ -498,13 +498,17 @@ function drawDHWheel(w, isFront, model) {
     const tx = Math.cos(a) * (rimR - 1.5);
     const ty = Math.sin(a) * (rimR - 1.5);
     // Leading spoke
-    ctx.strokeStyle = `rgba(148, 163, 184, ${(spokeAlpha * 0.72).toFixed(3)})`;
+    ctx.strokeStyle = model === 'grimdonut'
+      ? `rgba(236, 72, 153, ${(spokeAlpha * 1.35).toFixed(3)})`
+      : `rgba(148, 163, 184, ${(spokeAlpha * 0.72).toFixed(3)})`;
     ctx.beginPath();
     ctx.moveTo(Math.cos(a + 0.55) * 5.2, Math.sin(a + 0.55) * 5.2);
     ctx.lineTo(tx, ty);
     ctx.stroke();
     // Trailing spoke
-    ctx.strokeStyle = `rgba(226, 232, 240, ${spokeAlpha.toFixed(3)})`;
+    ctx.strokeStyle = model === 'grimdonut'
+      ? `rgba(244, 114, 182, ${(spokeAlpha * 1.55).toFixed(3)})`
+      : `rgba(226, 232, 240, ${spokeAlpha.toFixed(3)})`;
     ctx.beginPath();
     ctx.moveTo(Math.cos(a - 0.55) * 5.2, Math.sin(a - 0.55) * 5.2);
     ctx.lineTo(tx, ty);
@@ -595,10 +599,10 @@ function drawDHWheel(w, isFront, model) {
   // Tire sidewall branding
   ctx.font = '900 6.4px Inter, sans-serif';
   ctx.textAlign = 'center';
-  if (model === 'v10' || model === 'nomad') {
+  if (model === 'v10' || model === 'nomad' || model === 'grimdonut') {
     ctx.fillStyle = '#e2e8f0';
     ctx.fillText(model === 'nomad' ? (isFront ? 'HIGH ROLLER' : 'MINION DHR II') : 'ASSEGAI', 0, -r * 0.79);
-    ctx.fillStyle = '#facc15';
+    ctx.fillStyle = model === 'grimdonut' ? '#f8fafc' : '#facc15';
     ctx.fillText('MAXXIS', 0, r * 0.85);
   } else if (model === 'commencal' || model === 'commencal_legacy') {
     // Curved sidewall branding hugging cleanly inside tire carcass radius (left-to-right)
@@ -5678,6 +5682,71 @@ function drawNomadFrame2D(b) {
   if (!b._srHideCranks) drawCrankSet(b, bb, { ringR: 8.8, ringStroke: '#1e293b', pinColor: '#cbd5e1', boltR: 3.0, crankColor: '#111827' });
 }
 
+function drawGrimDonutFrame2D(b) {
+  // PINKBIKE GRIM DONUT V2 (2D): Gloss Piano-Black 57° Super-Slack Frame, Hot-Pink Grim Donut Logo & Vertical Float X2!
+  const rx = b.rear.x, ry = b.rear.y;
+  const bb = localToWorld(b, -16, 25);
+  const htTop = localToWorld(b, 28, -55);
+  const htBot = localToWorld(b, 38, -39);
+  const stTop = localToWorld(b, -23, -18);
+  const mainPiv = localToWorld(b, -17, 17);
+  const rockPiv = localToWorld(b, -19, 1);
+  const rearL = worldToLocal(b, rx, ry);
+  const rrL = solveCircleIntersect({ x: -19, y: 1 }, 6.8, rearL, 48.0, 1);
+  const dRock = Math.atan2(rrL.y - 1, rrL.x + 19) - Math.atan2(-4 - 1, -24 + 19);
+  const shTopL = {
+    x: -19 + 8.5 * Math.cos(dRock) - (-2.0) * Math.sin(dRock),
+    y: 1 + 8.5 * Math.sin(dRock) + (-2.0) * Math.cos(dRock)
+  };
+  const rr = localToWorld(b, rrL.x, rrL.y);
+  const shTop = localToWorld(b, shTopL.x, shTopL.y);
+  const shBot = localToWorld(b, -10, 21);
+
+  // Vertical Kashima Fox Float X2 Air Shock
+  b._wbShockA = { x: shTop.x, y: shTop.y }; b._wbShockB = { x: shBot.x, y: shBot.y };
+  if (!b._wbHideShock) {
+    const shSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec('grimdonut') : SHOCK_CATALOG.fox_floatx2;
+    drawCustomRearShock(shTop, shBot, shSpec, 23, b.rear.maxCompPct || b.rear.compressionPct, false);
+  }
+  // 4-Bar Black Rear Stays & Rocker
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#0e1116'; ctx.lineWidth = 5.4;
+  ctx.beginPath(); ctx.moveTo(mainPiv.x, mainPiv.y); ctx.lineTo(rx, ry); ctx.stroke();
+  ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rr.x, rr.y); ctx.stroke();
+  ctx.fillStyle = '#181c24'; ctx.strokeStyle = '#272e3a'; ctx.lineWidth = 3.2;
+  ctx.beginPath(); ctx.moveTo(rockPiv.x, rockPiv.y); ctx.lineTo(rr.x, rr.y); ctx.lineTo(shTop.x, shTop.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  // Gloss Piano-Black Slender Front Triangle (Curved Downtube + Straight Top Tube + Steep Seat Tube)
+  ctx.strokeStyle = '#0b0d12'; ctx.lineWidth = 7.4;
+  ctx.beginPath(); ctx.moveTo(htBot.x, htBot.y); ctx.quadraticCurveTo((htBot.x + bb.x) * 0.52 + 8, (htBot.y + bb.y) * 0.52 + 12, bb.x, bb.y); ctx.stroke();
+  ctx.lineWidth = 5.6;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 6.2;
+  ctx.beginPath(); ctx.moveTo(bb.x, bb.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 8.4;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(htBot.x, htBot.y); ctx.stroke();
+
+  // Gloss highlight + Hot-Pink "Grim Donut" script logo on top tube
+  ctx.save();
+  ctx.translate(stTop.x + (htTop.x - stTop.x) * 0.34, stTop.y + (htTop.y - stTop.y) * 0.34);
+  ctx.rotate(Math.atan2(htTop.y - stTop.y, htTop.x - stTop.x));
+  ctx.fillStyle = '#ec4899'; ctx.font = 'italic 800 5.5px Georgia, serif'; ctx.textAlign = 'center';
+  ctx.fillText('Grim Donut', 0, 1.8);
+  ctx.restore();
+
+  // Dropper Post & Saddle
+  const drop = (b.rider && b.rider.dropperDrop) ? b.rider.dropperDrop : 0;
+  const postTop = localToWorld(b, -23 - (1 - drop * 0.72) * 4.5, -18 - (1 - drop * 0.72) * 28);
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4.0;
+  ctx.beginPath(); ctx.moveTo(stTop.x, stTop.y); ctx.lineTo(postTop.x, postTop.y); ctx.stroke();
+  const sL = localToWorld(b, -23 - (1 - drop * 0.72) * 4.5 - 11, -18 - (1 - drop * 0.72) * 28 - 2);
+  const sR = localToWorld(b, -23 - (1 - drop * 0.72) * 4.5 + 11, -18 - (1 - drop * 0.72) * 28 - 1);
+  ctx.strokeStyle = '#18181b'; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.moveTo(sL.x, sL.y); ctx.lineTo(sR.x, sR.y); ctx.stroke();
+  if (!b._srHideCranks) drawCrankSet(b, bb, { ringR: 8.6, ringStroke: '#181c24', pinColor: '#ec4899', boltR: 3.0, crankColor: '#111827' });
+}
+
 function drawBike(b) {
   const model = tuning.bikeModel;
 
@@ -5750,6 +5819,7 @@ function drawBike(b) {
     else if (model === 'monster' || model === 'monster_legacy') drawMonsterFrame(b);
     else if (model === 'habit3') drawHabit3Frame2D(b);
     else if (model === 'nomad') drawNomadFrame2D(b);
+    else if (model === 'grimdonut') drawGrimDonutFrame2D(b);
     else if (model === 'coop33' || model === 'coop33_legacy') drawCoop33Frame(b);
     else if (model === 'coop' || model === 'coop_legacy') drawCoopFrame(b);
     else if (model === 'cityone' || model === 'cityone_legacy') drawCityOneFrame(b);
@@ -5794,6 +5864,7 @@ function drawBike(b) {
     else if (model === 'monster' || model === 'monster_legacy') drawMonsterFrame(b);
     else if (model === 'habit3') drawHabit3Frame2D(b);
     else if (model === 'nomad') drawNomadFrame2D(b);
+    else if (model === 'grimdonut') drawGrimDonutFrame2D(b);
     else if (model === 'v10') drawV10Frame(b);
     else drawTrickshotFrame(b);
     ctx.restore();
@@ -5827,6 +5898,7 @@ function drawBike(b) {
     else if (model === 'monster' || model === 'monster_legacy') drawMonsterFrame(b);
     else if (model === 'habit3') drawHabit3Frame2D(b);
     else if (model === 'nomad') drawNomadFrame2D(b);
+    else if (model === 'grimdonut') drawGrimDonutFrame2D(b);
     else if (model === 'coop33' || model === 'coop33_legacy') drawCoop33Frame(b);
     else if (model === 'coop' || model === 'coop_legacy') drawCoopFrame(b);
     else if (model === 'cityone' || model === 'cityone_legacy') drawCityOneFrame(b);
@@ -5952,6 +6024,7 @@ function renderBikePreview(previewCanvas, modelKey, previewOpts = null) {
     else if (modelKey === 'monster' || modelKey === 'monster_legacy') drawMonsterFrame(pb);
     else if (modelKey === 'habit3') drawHabit3Frame2D(pb);
     else if (modelKey === 'nomad') drawNomadFrame2D(pb);
+    else if (modelKey === 'grimdonut') drawGrimDonutFrame2D(pb);
     else if (modelKey === 'coop33' || modelKey === 'coop33_legacy') drawCoop33Frame(pb);
     else if (modelKey === 'coop' || modelKey === 'coop_legacy') drawCoopFrame(pb);
     else if (modelKey === 'cityone' || modelKey === 'cityone_legacy') drawCityOneFrame(pb);
@@ -6070,6 +6143,7 @@ function renderBikeWorkbenchFrame(targetCtx, modelKey, logW, logH, opts = {}) {
     else if (modelKey === 'monster' || modelKey === 'monster_legacy') drawMonsterFrame(pb);
     else if (modelKey === 'habit3') drawHabit3Frame2D(pb);
     else if (modelKey === 'nomad') drawNomadFrame2D(pb);
+    else if (modelKey === 'grimdonut') drawGrimDonutFrame2D(pb);
     else if (modelKey === 'coop33' || modelKey === 'coop33_legacy') drawCoop33Frame(pb);
     else if (modelKey === 'coop' || modelKey === 'coop_legacy') drawCoopFrame(pb);
     else if (modelKey === 'cityone' || modelKey === 'cityone_legacy') drawCityOneFrame(pb);

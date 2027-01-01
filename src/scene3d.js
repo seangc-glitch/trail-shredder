@@ -1971,7 +1971,8 @@ const Scene3DAdapter = {
       const g = this.bikeRig.glbV10 || this.bikeRig.glbCommencal || this.bikeRig.glbCoop33 ||
         this.bikeRig.glbTyee || this.bikeRig.glbCapra || this.bikeRig.glbMetaSx ||
         this.bikeRig.glbCoop || this.bikeRig.glbTrickshot || this.bikeRig.glbCityOne ||
-        this.bikeRig.glbMonster || this.bikeRig.glbHabit3 || this.bikeRig.glbNomad;
+        this.bikeRig.glbMonster || this.bikeRig.glbHabit3 || this.bikeRig.glbNomad ||
+        this.bikeRig.glbGrimDonut;
       const bbX = g ? g.bbWX : -0.18;
       const bbY = g ? g.bbWY : -0.26;
       const htTopX = g ? g.htTopWX : (b.front.mountX * this.S);

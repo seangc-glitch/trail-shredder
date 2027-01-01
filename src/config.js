@@ -86,13 +86,25 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.2.0';
+const GAME_VERSION = 'v3.3.0';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.3.0',
+    title: 'Pinkbike Grim Donut V2, Santa Cruz Nomad MX VPP, Cannondale Habit 3 & Monster 400 Overhaul',
+    tag: 'Latest',
+    items: [
+      'Added full 3D Pinkbike Grim Donut V2: iconic 57° super-slack gloss-black frame with hot-pink Grim Donut top-tube script, 200mm Fox 40 Silver/Pink Kashima dual-crown fork, working 4-bar vertical Kashima Float X2 air shock, under-top-tube mini pump, bottle cage, dropper post, and hot-pink spoked 29er Assegai wheels.',
+      'Added full 3D Santa Cruz Nomad MX (29"/27.5" mullet): angular sky-blue carbon front triangle with hot-pink SANTA CRUZ downtube branding, true counter-rotating lower-link VPP 4-bar linkage, horizontal RockShox Super Deluxe piggyback shock, and 170mm black ZEB fork.',
+      'Added full 3D 2025 Cannondale Habit 3 brushed raw-silver 29er trail bike with working 4-bar Horst-link Deluxe Select+ air shock, 140mm RockShox Pike fork, and SRAM NX 12-speed drivetrain.',
+      'Rebuilt the Monster 400 in full 3D with slammed 59° freeride geometry, solid downtube shock clevis, working 4-bar 380mm lime coil linkage, and live chain tracking (original preserved in Legacy Bikes).',
+      'Fixed rear-wheel ground clipping during manuals/stoppies, upgraded Trickshot-style scaled air handling across all bikes, and made all 3D GLB loaders auto-retry on transient load errors (fixing Capra Core 4 fallback).'
+    ]
+  },
+  {
     version: 'v3.2.0',
     title: 'Mobile Smoothness & VSync Overhaul, Silent Touch Controls & Right-Side Trick Column',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Replaced fixed-accumulator sawtooth steps with frame-exact substepped physics, exponential frame-rate-independent camera damping, and real VBlank integer-divisor VSync with EMA dt smoothing.',
       'Added a dedicated Mobile GPU/CPU performance profile (capped DPR, direct rendering without heavy offscreen bloom FBO, tuned 512–768px shadows, lighter particles, wider terrain rebuild chunks, and sunbeams disabled on mobile).',
@@ -485,6 +497,14 @@ const FORK_CATALOG = {
     stanchion: 'kashima', lowerColor: '#111827', lowerHighlight: '#475569',
     decalStyle: 'fox40_gold', decalLeft: '4', decalRight: '0', decalMain: 'FOX', decalColor: '#c9a24b', decalAccent: '#94a3b8',
     fender: true, dialColor: '#2563eb', dialHi: '#38bdf8'
+  },
+  fox40_silver_pink: {
+    id: 'fox40_silver_pink', brand: 'Fox', name: '40 Factory (Silver/Pink)', short: 'Fox 40 Pink',
+    crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 23.0,
+    fSpring: 2140, fComp: 75, fReb: 126, durability: 1.36, lowerLen: 54,
+    stanchion: 'kashima', lowerColor: '#cbd5e1', lowerHighlight: '#f8fafc',
+    decalStyle: 'fox40_gold', decalLeft: '4', decalRight: '0', decalMain: 'FOX', decalColor: '#ec4899', decalAccent: '#090b0f',
+    fender: false, dialColor: '#2563eb', dialHi: '#38bdf8'
   },
   manitou_dorado: {
     id: 'manitou_dorado', brand: 'Manitou', name: 'Dorado Pro', short: 'Dorado Pro',
@@ -917,6 +937,35 @@ const BIKE_SPECS = {
     dropperText: 'Heavy-Duty DH Post',
     description: 'Original procedural Monster 400 preserved in Legacy Bikes — absurdly plush freeride huck machine with 400mm front and 380mm Horst-link coil travel.',
     stats: { suspension: 100, agility: 48, pop: 54, speed: 92, durability: 96 }
+  },
+  grimdonut: {
+    brand: 'Pinkbike',
+    name: 'Grim Donut V2',
+    shortName: 'Grim Donut',
+    type: 'DH',
+    suspension: 'Full-Sus',
+    crown: 'Dual-Crown',
+    defaultFork: 'fox40_silver_pink',
+    defaultShock: 'fox_floatx2',
+    sub: 'DH • 57° Slack 200mm 3D',
+    badge: 'GRIM DONUT • 57° HA',
+    frontLabel: 'FOX 40 PINK',
+    rearLabel: 'FLOAT X2',
+    inertia: 55000,
+    airPitchMul: 0.92,
+    hopMul: 0.98,
+    pedalMul: 1.06,
+    manualMul: 0.94,
+    chainringT: 32,
+    cassette: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10],
+    startGear: 4,
+    travelText: '200mm / 200mm',
+    wheelSize: '29" Super-Slack',
+    gearsText: '12-Speed Eagle',
+    brakesText: '203mm 4-Piston DH',
+    dropperText: 'Long-Travel Dropper',
+    description: 'Full 3D Pinkbike Grim Donut V2 meme-turned-reality downhill monster featuring a legendary 57° head angle, gloss piano-black slender frame with hot-pink Grim Donut script, under-top-tube mini pump, bottle cage, Fox 40 Silver/Pink Kashima dual-crown fork, vertical Kashima Float X2 4-bar shock, and hot-pink spoked 29er Maxxis Assegai wheels.',
+    stats: { suspension: 95, agility: 60, pop: 62, speed: 98, durability: 92 }
   },
   trickshot: {
     brand: 'Propain',
