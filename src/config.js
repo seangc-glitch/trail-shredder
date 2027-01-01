@@ -86,13 +86,23 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.5.1';
+const GAME_VERSION = 'v3.5.2';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.5.2',
+    title: 'Exact Headtube-to-Fork Alignment & Clean Fox 40 Lowers',
+    tag: 'Latest',
+    items: [
+      'Auto-fitted the shared V10 Fox 40 upper crown, upper stanchions, and steerer tube dynamically to each bike\'s exact headtube length so both crowns clamp dead-flush and the steerer never pokes through the stem/bars.',
+      'Fixed Commencal Supreme DH V5 headtube anchor coordinates (2.7cm forward offset) and locked all swapped forks strictly collinear with each frame\'s physical headtube axis.',
+      'Removed the extra grey seal cylinders on the recolored Orange and Silver/Pink Fox 40 lowers and removed the static floating stanchion O-ring seam.'
+    ]
+  },
+  {
     version: 'v3.5.1',
     title: 'Smooth Rock Garden Entries, Float Physics, OTB Fork Snaps & Grounded Crash Friction',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Added gentle lead-in and exit slopes plus a continuous cobble base bed and wider overlapping slabs in rock gardens so bikes float cleanly over them without catching wheels.',
       'Improved rock-garden tire rollover & speed retention, and switched OTB landing checks to the macro trail slope so small rock bounces never cause false crashes.',

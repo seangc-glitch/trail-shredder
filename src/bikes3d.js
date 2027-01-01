@@ -532,10 +532,10 @@ const Bike3DBuilder = {
       offY,
       forkDir: v10ForkDir, // Exact 3D Fox 40 stanchion axis (0.45580, -0.89008) from santa_cruz_v10_dh_bicycle.glb!
       maxForkTravel: 0.225,
-      htTopWX: 0.300 * sFrame + offX,
-      htTopWY: 0.455 * sFrame + offY,
-      htBotWX: 0.362 * sFrame + offX,
-      htBotWY: 0.330 * sFrame + offY,
+      htTopWX: (v10CrownPt.x - v10ForkDir.x * 0.145) * sFrame + offX,
+      htTopWY: (v10CrownPt.y - v10ForkDir.y * 0.145) * sFrame + offY,
+      htBotWX: v10CrownPt.x * sFrame + offX,
+      htBotWY: v10CrownPt.y * sFrame + offY,
       shTopWX: shTop.x * sFrame + offX,
       shTopWY: shTop.y * sFrame + offY,
       shBotWX: shBot0.x * sFrame + offX,
@@ -664,8 +664,8 @@ const Bike3DBuilder = {
     if (wantV10Fox40 && !this._v10GlbScene) this._ensureV10Glb();
     const isCustomFork = !!(rig.forkSpec && (rig.forkSpec.id !== defaultForkId || (wantV10Fox40 && this._v10GlbScene)));
     const isCustomShock = !!(rig.shockSpec && rig.shockSpec.id !== defaultShockId);
-    const htTop = { x: 0.30435, y: 0.99674 };
-    const htBot = { x: 0.36957, y: 0.87391 };
+    const htTop = { x: 0.27826, y: 0.99022 };
+    const htBot = { x: 0.34128, y: 0.87011 };
     const shTop = { x: -0.10652, y: 0.62500 };
 
     let swapFork = null;
@@ -4016,7 +4016,18 @@ const Bike3DBuilder = {
     const v10UpperRoot = new THREE.Group();
     v10UpperRoot.scale.setScalar(v10Scale);
     const v10StanchionTel = new THREE.Group();
-    v10UpperRoot.add(v10StanchionTel);
+    const v10UpperStanchions = new THREE.Group();
+    const v10UpperCrownGrp = new THREE.Group();
+    const v10SteererGrp = new THREE.Group();
+    // Auto-fit upper crown, upper stanchions & steerer tube cleanly to THIS bike's exact headtube length (htLenM)!
+    const targetHtLocal = Math.max(0.085, Math.min(0.22, htLenM / v10Scale));
+    // V10 upper crown underside sits at S = -0.140 -> shift so it clamps dead-flush on htTop (-targetHtLocal)!
+    v10UpperCrownGrp.position.x = (-targetHtLocal) - (-0.140);
+    // V10 upper stanchion half spans S in [-0.1427, 0] -> scale along X to connect lower crown to upper crown cleanly!
+    v10UpperStanchions.scale.x = (targetHtLocal + 0.012) / 0.1427;
+    // V10 steerer tube spans S in [-0.2168, -0.0074] -> scale along X so it ends flush inside upper crown (never pokes through bars!)
+    v10SteererGrp.scale.x = (targetHtLocal + 0.016) / 0.2168;
+    v10UpperRoot.add(v10StanchionTel, v10UpperStanchions, v10UpperCrownGrp, v10SteererGrp);
 
     const v10LowersRoot = new THREE.Group();
     v10LowersRoot.scale.setScalar(v10Scale);
@@ -4042,9 +4053,14 @@ const Bike3DBuilder = {
       if (!obj.isMesh) return;
       const mn = obj.userData.glbMatName || '';
       const nn = obj.userData.glbNodeName || obj.name || '';
+      // Strictly include ONLY V10 Fox 40 & front brake caliper materials (never V10 saddle, pedals, chain, or derailleur!)
+      if (mn !== 'M_Fox40_1' && mn !== 'M_Fox40_2' && mn !== 'M_BrakeCaliper_1' && mn !== 'M_BrakeCaliper_2') return;
       tmpBox.setFromObject(obj);
       tmpBox.getCenter(tmpCtr);
       const cx = tmpCtr.x, cy = tmpCtr.y;
+
+      // Skip static mid-stanchion V10 sag ring so it never leaves a floating black line on stanchions
+      if (nn.startsWith('Circle.012')) return;
 
       // 1. V10 Fox 40 Lowers, Arch, Dropouts & Front Brake Caliper
       if (nn.startsWith('1Circle.004')) {
@@ -4056,7 +4072,7 @@ const Bike3DBuilder = {
         addCanonical(obj, v10LowersRoot, null);
         return;
       }
-      // 2. V10 Fox 40 Kashima Stanchions (sliced cleanly at lower crown clamp so lower half telescopes strictly inside seals!)
+      // 2. V10 Fox 40 Kashima Stanchions (split cleanly at lower crown clamp S = 0!)
       if (nn.startsWith('1Circle.003') && mn === 'M_Fox40_1') {
         const split = this._splitMeshByPlane2D(obj, v10CrownPt.x, v10CrownPt.y, v10ForkDir.x, v10ForkDir.y);
         if (split.maxS > 0.10) v10StanchionMaxS = split.maxS;
@@ -4065,7 +4081,7 @@ const Bike3DBuilder = {
           geoUp.applyMatrix4(mToLocal);
           const mUp = new THREE.Mesh(geoUp, obj.material);
           mUp.castShadow = true; mUp.receiveShadow = true; mUp.frustumCulled = false;
-          v10UpperRoot.add(mUp);
+          v10UpperStanchions.add(mUp);
         }
         if (split.posGeo) {
           const geoLo = split.posGeo.clone();
@@ -4076,24 +4092,21 @@ const Bike3DBuilder = {
         }
         return;
       }
-      // 3. V10 Fox 40 Dual Crowns, Top Caps & Hardware
+      // 3. Steerer tube (Cylinder.002) scaled to exact headtube length so it never pokes above stem/bars!
+      if (nn.startsWith('Cylinder.002') && mn === 'M_Fox40_2') {
+        addCanonical(obj, v10SteererGrp, null);
+        return;
+      }
+      // 4. Upper Crown & Top Caps (1Circle.005, Circle.010, Plane, Circle.011) -> auto-seated flush on htTop!
+      if (nn.startsWith('1Circle.005') || nn.startsWith('Circle.010') || nn.startsWith('Plane') || nn.startsWith('Circle.011')) {
+        addCanonical(obj, v10UpperCrownGrp, null);
+        return;
+      }
+      // 5. Lower Crown (1Circle.009, Circle.006) -> locked flush at htBot (S = 0)!
       if (mn === 'M_Fox40_1' || mn === 'M_Fox40_2') {
         addCanonical(obj, v10UpperRoot, null);
       }
     });
-
-    // On recolored silver/orange Fox 40 lowers, add crisp black SKF dust wiper seal collars at the top of the lowers
-    if (forkSpec && forkSpec.id !== 'fox40') {
-      const sealMat = this._makeMat(0x111419, 0.42, 0.25);
-      const sealGeo = new THREE.CylinderGeometry(0.0255, 0.0265, 0.022, 18);
-      sealGeo.rotateZ(Math.PI * 0.5);
-      [-0.068, 0.068].forEach((sz) => {
-        const sMesh = new THREE.Mesh(sealGeo, sealMat);
-        sMesh.position.set(0.205, 0.002, sz);
-        sMesh.frustumCulled = false;
-        v10LowersRoot.add(sMesh);
-      });
-    }
 
     if (parentGroup) parentGroup.add(grp);
     return {
@@ -4151,21 +4164,26 @@ const Bike3DBuilder = {
     const fd = g.swapFork;
     const snapped = !!(b && b.forkSnapped);
     const hideFrontWheel = !!(wbOpts && wbOpts.hideFrontWheel);
-    const uxF = g.forkDir ? g.forkDir.x : 0.44;
-    const uyF = g.forkDir ? g.forkDir.y : -0.898;
     const cX = g.htTopWX, cY = g.htTopWY;
+    // Derive exact headtube axis directly from htTop -> htBot so EVERY swapped fork is 100.00% collinear with the frame headtube!
+    const hdx = (g.htBotWX !== undefined ? g.htBotWX : cX) - cX;
+    const hdy = (g.htBotWY !== undefined ? g.htBotWY : cY) - cY;
+    const hLen = Math.hypot(hdx, hdy);
+    const uxF = hLen > 0.02 ? (hdx / hLen) : (g.forkDir ? g.forkDir.x : 0.44);
+    const uyF = hLen > 0.02 ? (hdy / hLen) : (g.forkDir ? g.forkDir.y : -0.898);
+    const htLenW = hLen > 0.02 ? hLen : (fd.htLenM || 0.135);
 
     if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
     if (g.glbForkLowers) g.glbForkLowers.visible = false;
     if (g.glbFrontWheel) g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
 
     if (fd.isV10Fox40) {
+      fd.htLenM = htLenW;
       const res = this._updateV10Fox40Parts(fd, cX, cY, uxF, uyF, b, wbOpts);
       return snapped ? { fwX: null, fwY: null } : { fwX: res.axX, fwY: res.axY - wheelDropM };
     }
 
     // Exact millimeter travel calibration strictly coaxial with the GLB frame headtube!
-    const htLenW = fd.htLenM || Math.hypot((g.htBotWX || cX) - cX, (g.htBotWY || cY) - cY) || 0.135;
     const wheelR = (b && b.front) ? b.front.radius * this.S : 0.40;
     const lowerLenM = Math.max(0.355, Math.min(0.495, wheelR + 0.068));
     const travelMm = (fd.forkSpec && fd.forkSpec.travelMm) || 170;
