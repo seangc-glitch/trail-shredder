@@ -2388,7 +2388,7 @@ const Bike3DBuilder = {
   _ensureNomadGlb() {
     if (this._nomadGlbPromise) return this._nomadGlbPromise;
     if (typeof GLBLoader === 'undefined') return null;
-    this._nomadGlbPromise = GLBLoader.load('assets/santa-cruz-nomad.glb?v=2')
+    this._nomadGlbPromise = GLBLoader.load('assets/santa-cruz-nomad.glb?v=20270102j')
       .then((res) => {
         this._nomadGlbScene = res.scene;
         this._nomadGlbReady = true;
@@ -2412,7 +2412,7 @@ const Bike3DBuilder = {
 
     const sFrame = 1.06;
     const offX = 0.022;
-    const offY = -0.770;
+    const offY = -0.790;
     const forkDir = { x: 0.44620, y: -0.89493 };
     const fAxle = { x: 0.68471, y: 0.37577 };
     const rAxle = { x: -0.61800, y: 0.35400 };
@@ -3086,7 +3086,7 @@ const Bike3DBuilder = {
   _ensureStatus2Glb() {
     if (this._status2GlbPromise) return this._status2GlbPromise;
     if (typeof GLBLoader === 'undefined') return null;
-    this._status2GlbPromise = GLBLoader.load('assets/specialized-status2.glb?v=20270102i')
+    this._status2GlbPromise = GLBLoader.load('assets/specialized-status2.glb?v=20270102j')
       .then((res) => {
         this._status2GlbScene = res.scene;
         this._status2GlbReady = true;
@@ -8058,7 +8058,7 @@ const Bike3DBuilder = {
         const axY = loS.y + (g.rAxle0.x - g.loSwing0.x) * sS + (g.rAxle0.y - g.loSwing0.y) * cS;
         return { loS, upS, dSwTry, axX, axY };
       };
-      let loAng = 0.48, hiAng = -1.15;
+      let loAng = 0.48, hiAng = -1.32;
       while (loAng > 0.0) {
         const cL = Math.cos(loAng), sL = Math.sin(loAng);
         const lx = g.loFrame.x + (g.loSwing0.x - g.loFrame.x) * cL - (g.loSwing0.y - g.loFrame.y) * sL;
@@ -8141,6 +8141,7 @@ const Bike3DBuilder = {
           { ax: ufW.x, ay: ufW.y, bx: usW.x, by: usW.y, role: 'rocker' },
           { ax: lfW.x, ay: lfW.y, bx: lsW.x, by: lsW.y, role: 'lower' },
           { ax: lfW.x, ay: lfW.y, bx: shBotWX, by: shBotWY, role: 'lower' },
+          { ax: lsW.x, ay: lsW.y, bx: shBotWX, by: shBotWY, role: 'lower' },
           { ax: g.shTopWX, ay: g.shTopWY, bx: shBotWX, by: shBotWY, role: 'shock' }
         ];
         if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
@@ -8740,6 +8741,7 @@ const Bike3DBuilder = {
           { ax: ufW.x, ay: ufW.y, bx: usW.x, by: usW.y, role: 'rocker' },
           { ax: lfW.x, ay: lfW.y, bx: lsW.x, by: lsW.y, role: 'lower' },
           { ax: lfW.x, ay: lfW.y, bx: shBotWX, by: shBotWY, role: 'lower' },
+          { ax: lsW.x, ay: lsW.y, bx: shBotWX, by: shBotWY, role: 'lower' },
           { ax: g.shTopWX, ay: g.shTopWY, bx: shBotWX, by: shBotWY, role: 'shock' }
         ];
         if (!snapped) links.push({ ax: cX, ay: cY, bx: fwCurX, by: fwCurY, role: 'fork' });

@@ -160,9 +160,9 @@ function createBike(startX = 120) {
     // Santa Cruz Nomad MX: 15.9 kg 29"/27.5" mullet enduro with plush, deep lower-link 170mm VPP!
     bikeMass = 15.9;
     frontMountX = 32; frontMountY = -48; frontRest = 96; frontTravel = 22.4; frontMm = 170;
-    rearMountX = -70; rearMountY = -16; rearRest = 58.0; rearTravel = 20.5; rearMm = 170;
+    rearMountX = -70; rearMountY = -16; rearRest = 57.5; rearTravel = 22.8; rearMm = 170;
     frontRadius = 40; rearRadius = 35.5;
-    fSpring = 2420; rSpring = 2620; fComp = 84; rComp = 84; fReb = 134; rReb = 134;
+    fSpring = 2420; rSpring = 2360; fComp = 84; rComp = 80; fReb = 134; rReb = 130;
   } else if (isGrimDonut) {
     // Pinkbike Grim Donut V2: 17.6 kg 57° super-slack full 29er DH sled (level axle heights + smooth 57° damping!)
     bikeMass = 17.6;

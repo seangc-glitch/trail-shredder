@@ -86,13 +86,22 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.9.1';
+const GAME_VERSION = 'v3.9.2';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.9.2',
+    title: 'Status 2 170 Solid Headtube/Seat-Tube Fix & Nomad MX Slotted VPP Linkage + Deeper Travel',
+    tag: 'Latest',
+    items: [
+      'Specialized Status 2 170: Fixed the inverted swept-tube triangle winding that caused backface culling (making the headtube and seat tube look transparent) so both tubes are now 100% solid and opaque, and aligned the tapered headtube coaxially with the Fox 38 fork steerer/crown.',
+      'Santa Cruz Nomad MX: Rebuilt the Upper VPP Link into its signature slotted twin-rail CNC link with an open central oval weight-relief cutout window and concentric bearing caps, rebuilt the Lower VPP Link into a sculpted forged bellcrank with shock-eyelet clevis tabs, added the closing lower-link X-Ray edge, and increased rear travel (20.5 → 22.8, softer plush spring/damping, wider VPP solver range & calibrated ride height) for full deep 170mm+ lower-link VPP compression.'
+    ]
+  },
+  {
     version: 'v3.9.1',
     title: 'Specialized Status 2 170 Accurate FSR Linkage, S-Curved Frame, Toothed Drivetrain & STATUS Badge',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Rebuilt the Specialized Status 2 170 rear suspension into its authentic 2-piece forward-pivoted FSR layout: matte-black forged twin-arm H-link rocker pivoted ahead of the iconic S-curved seat tube with recessed concentric bearing caps, forged matte-black wishbone shock-extension yoke straddling the seat tube into the Fox DHX coil shock, sculpted triangular downtube shock clevis, seatstay U-bridge yoke, and ribbed sawtooth rubber chainstay protector.',
       'Added real 3D toothed drivetrain hardware: a 32-tooth narrow-wide chainring with 4-arm spider & machined silver tooth tips, plus a 12-speed graduated toothed cassette (51T–10T) with dark anodized climbing cogs.',
