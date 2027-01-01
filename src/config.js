@@ -86,13 +86,24 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.7.0';
+const GAME_VERSION = 'v3.7.1';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.7.1',
+    title: 'Upgraded Main Menu Soundtrack: Louder Drums, Earlier Drop & 24-Bar Arrangement',
+    tag: 'Latest',
+    items: [
+      'Rebuilt the main menu soundtrack into an evolving 24-bar, 96 BPM arrangement with fresh chord progressions across A1, A2, B1, B2, Bridge, Build, and Chorus sections so it feels far less repetitive.',
+      'Drums now start almost immediately: a quick 1-bar pulse intro with a crisp hi-hat and tom pickup drops straight into the full beat at ~2.5s instead of waiting 11s.',
+      'Made the drums significantly louder and punchier through a dedicated drum sub-bus and soft dynamics compressor: added a kick beater click transient, snappier snare body + noise, crisper 16th-note hi-hats, and live tom fills on transition bars.',
+      'Added two distinct soaring synth lead phrases in Sections B1/B2, a bright chorus hook with dual-oscillator lead harmony, octave-bouncing basslines, and rotating arpeggio patterns.'
+    ]
+  },
+  {
     version: 'v3.7.0',
     title: 'Build a Bike Workshop, Custom Paint Jobs & Presets, Forward-Flip Recovery',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Added forward-flip recovery physics: leaning back (A / ArrowLeft) on the front wheel shifts rider weight off the back and actively arrests forward nose-flips up to ~64°; past the point of no return (~65°+), gravity takes over.',
       'Unlocked the full Garage Paint & Decals workshop with 12 real-world MTB paint presets, custom frame color & finish picker (Gloss, Matte, Metallic, Raw Alloy), and individual coloring for fork lowers, stanchions, rear shock/coil, rims, bars, grips, saddle, and pedals.',

@@ -34,6 +34,7 @@ const SoundEngine = {
   lastBottomRear: 0,
   uiInput: null,
   musicGain: null,
+  drumBus: null,
   musicDelayInput: null,
   menuMusicActive: false,
   musicTimer: null,
@@ -180,22 +181,35 @@ const SoundEngine = {
       uiEchoFilter.connect(uiEchoWet);
       uiEchoWet.connect(this.masterGain);
 
-      // Dedicated menu music bus + dotted-8th ambient echo send
+      // Dedicated menu music bus + glue compressor + dotted-8th ambient echo send
       this.musicGain = this.ctx.createGain();
       this.musicGain.gain.value = 0;
-      this.musicGain.connect(this.masterGain);
+
+      // Subtle dynamics compressor so punchy louder drums sit cleanly without clipping
+      const mComp = this.ctx.createDynamicsCompressor();
+      mComp.threshold.value = -14;
+      mComp.knee.value = 12;
+      mComp.ratio.value = 4;
+      mComp.attack.value = 0.004;
+      mComp.release.value = 0.14;
+      this.musicGain.connect(mComp);
+      mComp.connect(this.masterGain);
+
+      this.drumBus = this.ctx.createGain();
+      this.drumBus.gain.value = 1.18;
+      this.drumBus.connect(this.musicGain);
 
       this.musicDelayInput = this.ctx.createGain();
       this.musicDelayInput.gain.value = 1.0;
       const mDelay = this.ctx.createDelay(0.8);
-      mDelay.delayTime.value = 0.26;
+      mDelay.delayTime.value = 0.234; // Dotted 8th feel @ 96 BPM
       const mFilter = this.ctx.createBiquadFilter();
       mFilter.type = 'lowpass';
-      mFilter.frequency.value = 1850;
+      mFilter.frequency.value = 1950;
       const mFeedback = this.ctx.createGain();
-      mFeedback.gain.value = 0.44;
+      mFeedback.gain.value = 0.42;
       const mWet = this.ctx.createGain();
-      mWet.gain.value = 0.42;
+      mWet.gain.value = 0.36;
       this.musicDelayInput.connect(this.musicGain);
       this.musicDelayInput.connect(mDelay);
       mDelay.connect(mFilter);
@@ -393,7 +407,7 @@ const SoundEngine = {
     } catch (e) {}
   },
 
-  // Atmospheric PNW freeride / indie-MTB menu soundtrack (86 BPM, D minor loop)
+  // Atmospheric PNW freeride / chill-electronic menu soundtrack (96 BPM, D minor, 24-bar evolving loop)
   setMenuMusicActive(active) {
     this.menuMusicActive = !!active;
     if (this.menuMusicActive && this.menuMusicEnabled) {
@@ -407,78 +421,255 @@ const SoundEngine = {
     if (!this.initialized || !this.ctx || !this.musicGain || !this.menuMusicEnabled) return;
     const now = this.ctx.currentTime;
     this.musicGain.gain.cancelScheduledValues(now);
-    this.musicGain.gain.setTargetAtTime(0.25, now, 0.35);
+    this.musicGain.gain.setTargetAtTime(0.32, now, 0.28);
     if (this.musicTimer) return;
 
     const m2f = (m) => 440 * Math.pow(2, (m - 69) / 12);
-    // 16-bar evolving PNW freeride / lo-fi chillout structure (256 sixteenth steps):
-    // Bars 0-3: Calm atmospheric intro (pads + echoing guitar plucks + soft bass, NO drums)
-    // Bars 4-7: Calm lo-fi drums enter (warm kick, brushed rimshot, swung hat) + Rhodes stabs
-    // Bars 8-11: Harmonic B-section lift (Gm9 -> Dm9 -> Bbmaj7 -> A7sus4/C) + singing mellow synth lead
-    // Bars 12-15: Dreamy half-time breakdown (bars 12-13) -> gentle fill (bar 15) back into groove!
-    const chordsA = [
+    const drumDest = this.drumBus || this.musicGain;
+
+    // 24-bar evolving PNW freeride arrangement (384 sixteenth steps @ 96 BPM = ~60s):
+    // Bar 0 (cycle 0 only): Quick 1-bar pulse intro + crisp hi-hat/tom pickup (2.5s) -> beat slams in immediately!
+    // Bars 1-4  (Section A1): Driving pocket drums + warm pads + Rhodes + plucks (Dm9 -> Bbmaj7 -> Fmaj7 -> C6/9)
+    // Bars 5-8  (Section A2): Fresh chord lift & busier bassline (Dm9 -> Fmaj7 -> Bbmaj7 -> Am7/C) + micro-fill
+    // Bars 9-12 (Section B1): Harmonic lift + singing synth lead 1 (Gm9 -> Dm9 -> Bbmaj7 -> Asus4/9)
+    // Bars 13-16(Section B2): Soaring synth lead 2 + octave bass + shaker (Fmaj7 -> C6/9 -> Gm9 -> A7)
+    // Bars 17-18(Bridge):     Atmospheric half-time groove (keeps warm kick + rim pulse, no dead silence!)
+    // Bar 19    (Build):      Snare + tom build-up bar rising straight into the chorus!
+    // Bars 20-23(Section C):  Peak freeride chorus with full punchy drums, bright harmony lead & bar-23 fill
+    const chordsA1 = [
       [50, 57, 60, 64, 69], // Dm9
       [46, 53, 57, 62, 65], // Bbmaj7
       [41, 53, 57, 60, 64], // Fmaj7
       [48, 55, 57, 62, 64]  // C6/9
     ];
-    const chordsB = [
+    const chordsA2 = [
+      [50, 57, 60, 64, 67], // Dm11
+      [41, 53, 57, 60, 64], // Fmaj7
+      [46, 53, 57, 62, 65], // Bbmaj7
+      [45, 52, 55, 60, 64]  // Am7
+    ];
+    const chordsB1 = [
       [43, 55, 58, 62, 65], // Gm9
       [50, 57, 60, 64, 69], // Dm9
       [46, 53, 57, 62, 65], // Bbmaj7
       [45, 52, 57, 62, 64]  // Asus4/9
     ];
-    const bassA = [38, 34, 41, 36]; // D2, Bb1, F2, C2
-    const bassB = [43, 38, 34, 33]; // G2, D2, Bb1, A1
-    const arpPattern = [
+    const chordsB2 = [
+      [41, 53, 57, 60, 64], // Fmaj7
+      [48, 55, 57, 62, 64], // C6/9
+      [43, 55, 58, 62, 65], // Gm9
+      [45, 52, 55, 61, 64]  // A7
+    ];
+    const chordsBridge = [
+      [46, 53, 57, 62, 65], // Bbmaj7
+      [48, 55, 59, 62, 64]  // Cadd9
+    ];
+    const chordBuild = [45, 52, 57, 61, 64]; // A7sus4 -> A7 lift
+
+    const bassA1 = [38, 34, 41, 36]; // D2, Bb1, F2, C2
+    const bassA2 = [38, 41, 34, 33]; // D2, F2, Bb1, A1
+    const bassB1 = [43, 38, 34, 33]; // G2, D2, Bb1, A1
+    const bassB2 = [41, 36, 43, 33]; // F2, C2, G2, A1
+    const bassBridge = [34, 36];     // Bb1, C2
+
+    const arpPatterns = [
       [0, 2, 4, 3, 2, 4, 1, 3],
       [0, 2, 3, 4, 2, 3, 1, 2],
       [0, 2, 4, 3, 1, 3, 4, 2],
-      [0, 1, 3, 4, 2, 3, 4, 1]
+      [0, 1, 3, 4, 2, 3, 4, 1],
+      [4, 3, 2, 4, 1, 3, 2, 0]
     ];
-    // Mellow lead melody notes for B-section (bars 8-11), null = rest
-    const leadB = [
+
+    // Two distinct lead phrases for Section B + high energetic hook for Section C
+    const leadB1 = [
       [74, null, null, 72, null, 69, null, null, 70, null, 69, null, 67, null, null, null],
       [69, null, null, 72, null, 74, null, null, 76, null, 74, null, 72, null, null, null],
       [74, null, 77, null, 74, null, 72, null, 69, null, null, 67, 65, null, null, null],
-      [67, null, 69, null, 72, null, null, null, 69, null, null, null, null, null, null, null]
+      [67, null, 69, null, 72, null, 74, null, 69, null, null, null, null, null, null, null]
+    ];
+    const leadB2 = [
+      [77, null, 76, null, 72, null, null, 69, 72, null, 74, null, 72, null, null, null],
+      [79, null, null, 76, null, 72, null, 74, 76, null, 74, null, 72, null, null, null],
+      [74, null, 70, null, 74, null, 77, null, 79, null, 77, null, 74, null, 72, null],
+      [73, null, null, 74, null, 76, null, null, 77, null, 76, null, 74, null, 72, null]
+    ];
+    const leadC = [
+      [74, null, 77, null, 81, null, 79, null, 77, null, 74, null, 72, null, null, null],
+      [74, null, null, 77, null, 81, null, 77, 74, null, 72, null, 69, null, 72, null],
+      [77, null, 79, null, 81, null, 79, null, 76, null, 72, null, 74, null, null, null],
+      [76, null, 74, null, 72, null, 74, null, 76, null, 79, null, 76, null, 74, null]
     ];
 
-    const stepDur = (60 / 88) / 4; // 16th note @ 88 BPM (~170ms)
+    const stepDur = (60 / 96) / 4; // 16th note @ 96 BPM (~156ms)
     this.musicStep = 0;
     this._musicCycle = 0;
+
+    // Drum helpers for crisp, punchy, louder beats
+    const triggerKick = (t, power = 1.0, muted = false) => {
+      const kOsc = this.ctx.createOscillator();
+      const kG = this.ctx.createGain();
+      kOsc.type = 'sine';
+      kOsc.frequency.setValueAtTime(muted ? 115 : 148, t);
+      kOsc.frequency.exponentialRampToValueAtTime(muted ? 44 : 40, t + 0.13);
+      kG.gain.setValueAtTime(0.0001, t);
+      kG.gain.linearRampToValueAtTime((muted ? 0.36 : 0.56) * power, t + 0.004);
+      kG.gain.exponentialRampToValueAtTime(0.0001, t + (muted ? 0.15 : 0.22));
+      kOsc.connect(kG);
+      kG.connect(drumDest);
+      kOsc.start(t);
+      kOsc.stop(t + 0.24);
+
+      // Punchy beater click transient so the kick cuts through on laptop/phone speakers
+      if (!muted) {
+        const click = this.ctx.createOscillator();
+        const cG = this.ctx.createGain();
+        click.type = 'triangle';
+        click.frequency.setValueAtTime(290, t);
+        click.frequency.exponentialRampToValueAtTime(82, t + 0.022);
+        cG.gain.setValueAtTime(0.0001, t);
+        cG.gain.linearRampToValueAtTime(0.24 * power, t + 0.0015);
+        cG.gain.exponentialRampToValueAtTime(0.0001, t + 0.026);
+        click.connect(cG);
+        cG.connect(drumDest);
+        click.start(t);
+        click.stop(t + 0.03);
+      }
+    };
+
+    const triggerSnare = (t, power = 1.0, isGhost = false, isRim = false) => {
+      if (this.noiseBuffer) {
+        const sn = this.ctx.createBufferSource();
+        sn.buffer = this.noiseBuffer;
+        const sf = this.ctx.createBiquadFilter();
+        sf.type = 'bandpass';
+        sf.frequency.value = isGhost ? 1420 : (isRim ? 2100 : 1850);
+        sf.Q.value = isRim ? 2.2 : 1.15;
+        const sg = this.ctx.createGain();
+        const nVol = (isGhost ? 0.095 : (isRim ? 0.16 : 0.26)) * power;
+        const nDur = isGhost ? 0.055 : (isRim ? 0.065 : 0.125);
+        sg.gain.setValueAtTime(0.0001, t);
+        sg.gain.linearRampToValueAtTime(nVol, t + 0.002);
+        sg.gain.exponentialRampToValueAtTime(0.0001, t + nDur);
+        sn.connect(sf);
+        sf.connect(sg);
+        sg.connect(drumDest);
+        sn.start(t, Math.random() * 1.1, nDur + 0.015);
+      }
+
+      if (!isGhost) {
+        const body = this.ctx.createOscillator();
+        const bG = this.ctx.createGain();
+        body.type = 'triangle';
+        body.frequency.setValueAtTime(isRim ? 440 : 215, t);
+        body.frequency.exponentialRampToValueAtTime(isRim ? 185 : 122, t + (isRim ? 0.03 : 0.065));
+        bG.gain.setValueAtTime(0.0001, t);
+        bG.gain.linearRampToValueAtTime((isRim ? 0.15 : 0.21) * power, t + 0.002);
+        bG.gain.exponentialRampToValueAtTime(0.0001, t + (isRim ? 0.038 : 0.082));
+        body.connect(bG);
+        bG.connect(drumDest);
+        body.start(t);
+        body.stop(t + 0.09);
+      }
+    };
+
+    const triggerHat = (t, vol = 0.08, isOpen = false) => {
+      if (!this.noiseBuffer) return;
+      const hh = this.ctx.createBufferSource();
+      hh.buffer = this.noiseBuffer;
+      const hf = this.ctx.createBiquadFilter();
+      hf.type = 'highpass';
+      hf.frequency.value = isOpen ? 4600 : 6200;
+      const hg = this.ctx.createGain();
+      const dur = isOpen ? 0.19 : 0.038;
+      hg.gain.setValueAtTime(0.0001, t);
+      hg.gain.linearRampToValueAtTime(vol, t + 0.0015);
+      hg.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      hh.connect(hf);
+      hf.connect(hg);
+      hg.connect(drumDest);
+      hh.start(t, Math.random() * 1.4, dur + 0.015);
+    };
+
+    const triggerTom = (t, startFreq, endFreq, vol = 0.22) => {
+      const tom = this.ctx.createOscillator();
+      const tG = this.ctx.createGain();
+      tom.type = 'triangle';
+      tom.frequency.setValueAtTime(startFreq, t);
+      tom.frequency.exponentialRampToValueAtTime(endFreq, t + 0.14);
+      tG.gain.setValueAtTime(0.0001, t);
+      tG.gain.linearRampToValueAtTime(vol, t + 0.003);
+      tG.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+      tom.connect(tG);
+      tG.connect(drumDest);
+      tom.start(t);
+      tom.stop(t + 0.19);
+    };
 
     const playStep = () => {
       if (!this.menuMusicActive || !this.menuMusicEnabled || !this.ctx || !this.musicGain) return;
       if (this.ctx.state !== 'running') return;
-      const step = this.musicStep % 256;
-      const bar16 = Math.floor(step / 16); // 0..15
-      const bar4 = bar16 % 4;
+      const step = this.musicStep % 384; // 24 bars
+      const bar24 = Math.floor(step / 16); // 0..23
       const localStep = step % 16;
-      // Subtle human lo-fi swing on odd 16ths
-      const swing = (localStep % 2 === 1) ? 0.012 : 0;
+      // Subtle pocket swing on odd 16ths
+      const swing = (localStep % 2 === 1) ? 0.009 : 0;
       const t = this.ctx.currentTime + 0.02 + swing;
 
-      const isIntro = (bar16 < 4 && this._musicCycle === 0);
-      const isSectionB = (bar16 >= 8 && bar16 < 12);
-      const isBreakdown = (bar16 >= 12 && bar16 < 14);
-      const isFillBar = (bar16 === 15);
-      const drumsOn = !isIntro && !isBreakdown;
-      const chords = isSectionB ? chordsB : chordsA;
-      const bassRoots = isSectionB ? bassB : bassA;
-      const chord = chords[bar4];
+      const isIntro = (bar24 === 0 && this._musicCycle === 0);
+      const isA1 = (bar24 >= 1 && bar24 <= 4);
+      const isA2 = (bar24 >= 5 && bar24 <= 8);
+      const isB1 = (bar24 >= 9 && bar24 <= 12);
+      const isB2 = (bar24 >= 13 && bar24 <= 16);
+      const isBridge = (bar24 === 17 || bar24 === 18);
+      const isBuild = (bar24 === 19);
+      const isChorus = (bar24 >= 20 && bar24 <= 23);
 
-      // 1. Warm atmospheric pad chord on bar start (evolves filter cutoff by section)
+      let bar4 = 0;
+      let chord = chordsA1[0];
+      let bassRoot = bassA1[0];
+      if (isIntro) {
+        chord = chordsA1[0];
+        bassRoot = bassA1[0];
+      } else if (isA1) {
+        bar4 = bar24 - 1;
+        chord = chordsA1[bar4];
+        bassRoot = bassA1[bar4];
+      } else if (isA2) {
+        bar4 = bar24 - 5;
+        chord = chordsA2[bar4];
+        bassRoot = bassA2[bar4];
+      } else if (isB1) {
+        bar4 = bar24 - 9;
+        chord = chordsB1[bar4];
+        bassRoot = bassB1[bar4];
+      } else if (isB2) {
+        bar4 = bar24 - 13;
+        chord = chordsB2[bar4];
+        bassRoot = bassB2[bar4];
+      } else if (isBridge) {
+        bar4 = bar24 - 17;
+        chord = chordsBridge[bar4];
+        bassRoot = bassBridge[bar4];
+      } else if (isBuild) {
+        chord = chordBuild;
+        bassRoot = 33; // A1
+      } else if (isChorus) {
+        bar4 = bar24 - 20;
+        chord = chordsA1[bar4];
+        bassRoot = bassA1[bar4];
+      }
+
+      // 1. Warm evolving atmospheric pad chord on bar start
       if (localStep === 0) {
-        const padDur = stepDur * 16.5;
+        const padDur = stepDur * 16.4;
         const padFilter = this.ctx.createBiquadFilter();
         padFilter.type = 'lowpass';
-        padFilter.frequency.value = isSectionB ? 1120 : isBreakdown ? 640 : 860;
+        padFilter.frequency.value = isChorus ? 1320 : (isB1 || isB2) ? 1150 : isBridge ? 760 : isBuild ? 1450 : 900;
         const padG = this.ctx.createGain();
-        const padPeak = isBreakdown ? 0.13 : 0.105;
+        const padPeak = isBridge ? 0.115 : isChorus ? 0.095 : 0.08;
         padG.gain.setValueAtTime(0.0001, t);
-        padG.gain.linearRampToValueAtTime(padPeak, t + 0.55);
-        padG.gain.setValueAtTime(padPeak * 0.85, t + padDur - 0.65);
+        padG.gain.linearRampToValueAtTime(padPeak, t + 0.36);
+        padG.gain.setValueAtTime(padPeak * 0.85, t + padDur - 0.5);
         padG.gain.exponentialRampToValueAtTime(0.0001, t + padDur);
         padFilter.connect(padG);
         padG.connect(this.musicGain);
@@ -494,24 +685,31 @@ const SoundEngine = {
         });
       }
 
-      // 2. Deep warm sub-bass (gentle swells in intro/breakdown, grooving line when drums enter)
-      const bassHit = isIntro || isBreakdown
-        ? (localStep === 0)
-        : (localStep === 0 || localStep === 6 || localStep === 10 || (bar4 === 3 && localStep === 14));
+      // 2. Punchy sub-bass with section-specific grooves & octave bounces
+      const bassHit = isIntro
+        ? (localStep === 0 || localStep === 12)
+        : isBridge
+          ? (localStep === 0 || localStep === 8)
+          : isBuild
+            ? (localStep % 4 === 0)
+            : (isB2 || isChorus)
+              ? (localStep === 0 || localStep === 3 || localStep === 6 || localStep === 10 || localStep === 14)
+              : (localStep === 0 || localStep === 6 || localStep === 10 || (bar4 === 3 && localStep === 14));
       if (bassHit) {
-        let note = bassRoots[bar4];
-        if (bar4 === 3 && localStep === 14) note += 2; // Melodic pickup into next bar
+        let note = bassRoot;
+        if ((isB2 || isChorus) && (localStep === 3 || localStep === 14)) note += 12; // Octave bounce
+        else if (bar4 === 3 && localStep === 14) note += 2; // Walk-up into next bar
         const osc = this.ctx.createOscillator();
         const subF = this.ctx.createBiquadFilter();
         subF.type = 'lowpass';
-        subF.frequency.value = drumsOn ? 235 : 185;
+        subF.frequency.value = (isChorus || isB2) ? 310 : isBridge ? 190 : 250;
         const g = this.ctx.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(m2f(note), t);
-        const dur = (isIntro || isBreakdown) ? stepDur * 12.0 : (localStep === 0 ? stepDur * 5.0 : stepDur * 3.2);
-        const peak = localStep === 0 ? 0.27 : 0.16;
+        const dur = isBridge ? stepDur * 7.5 : (localStep === 0 ? stepDur * 3.8 : stepDur * 2.4);
+        const peak = localStep === 0 ? 0.28 : 0.17;
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(peak, t + 0.025);
+        g.gain.linearRampToValueAtTime(peak, t + 0.015);
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
         osc.connect(subF);
         subF.connect(g);
@@ -520,30 +718,32 @@ const SoundEngine = {
         osc.stop(t + dur + 0.04);
       }
 
-      // 3. Echoey clean-guitar arpeggio plucks (sparsely breathing in breakdown, shimmering in A/B)
-      const pluckHit = isBreakdown
+      // 3. Echoey clean-guitar arpeggio plucks (rotates pattern every bar & cycle!)
+      const pluckHit = isBridge
         ? (localStep === 0 || localStep === 6 || localStep === 12)
-        : (localStep % 2 === 0 || localStep === 7 || (bar4 === 3 && localStep === 15));
+        : (localStep % 2 === 0 || localStep === 7 || ((isChorus || bar4 === 3) && localStep === 15));
       if (pluckHit) {
-        const pIdx = (Math.floor(localStep / 2) + (this._musicCycle % 2)) % 8;
-        const note = chord[arpPattern[bar4][pIdx]] + (localStep === 15 ? 12 : 0);
+        const arpSet = arpPatterns[(bar24 + this._musicCycle) % arpPatterns.length];
+        const pIdx = Math.floor(localStep / 2) % 8;
+        const octShift = (isChorus && localStep % 4 === 2) ? 24 : ((localStep === 15) ? 24 : 12);
+        const note = chord[arpSet[pIdx]] + octShift;
         const osc = this.ctx.createOscillator();
         const osc2 = this.ctx.createOscillator();
         const f = this.ctx.createBiquadFilter();
         f.type = 'lowpass';
-        f.frequency.setValueAtTime(isBreakdown ? 1250 : 1720, t);
-        f.frequency.exponentialRampToValueAtTime(460, t + 0.36);
+        f.frequency.setValueAtTime(isChorus ? 2100 : isBridge ? 1280 : 1780, t);
+        f.frequency.exponentialRampToValueAtTime(480, t + 0.32);
         const g = this.ctx.createGain();
         osc.type = 'triangle';
         osc2.type = 'sawtooth';
-        const freq = m2f(note + 12);
+        const freq = m2f(note);
         osc.frequency.setValueAtTime(freq, t);
         osc2.frequency.setValueAtTime(freq, t);
         const g2 = this.ctx.createGain();
-        g2.gain.value = 0.18;
+        g2.gain.value = 0.2;
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(localStep % 4 === 0 ? 0.095 : 0.065, t + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.44);
+        g.gain.linearRampToValueAtTime(localStep % 4 === 0 ? 0.088 : 0.058, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
         osc.connect(f);
         osc2.connect(g2);
         g2.connect(f);
@@ -551,16 +751,16 @@ const SoundEngine = {
         g.connect(this.musicDelayInput || this.musicGain);
         osc.start(t);
         osc2.start(t);
-        osc.stop(t + 0.46);
-        osc2.stop(t + 0.46);
+        osc.stop(t + 0.42);
+        osc2.stop(t + 0.42);
       }
 
-      // 4. Warm Rhodes electric piano chord stabs (bars 4-7 & 14-15 for tasteful variety)
-      if (!isIntro && !isSectionB && (localStep === 3 || localStep === 10)) {
+      // 4. Warm Rhodes electric piano chord stabs (adds bounce in A1, A2 & Chorus)
+      if ((isA1 || isA2 || isChorus) && (localStep === 3 || localStep === 10 || (isA2 && localStep === 14))) {
         const epG = this.ctx.createGain();
         epG.gain.setValueAtTime(0.0001, t);
-        epG.gain.linearRampToValueAtTime(0.055, t + 0.015);
-        epG.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+        epG.gain.linearRampToValueAtTime(isChorus ? 0.056 : 0.048, t + 0.012);
+        epG.gain.exponentialRampToValueAtTime(0.0001, t + 0.52);
         epG.connect(this.musicDelayInput || this.musicGain);
         chord.slice(1, 4).forEach((n) => {
           const o = this.ctx.createOscillator();
@@ -568,126 +768,127 @@ const SoundEngine = {
           o.frequency.setValueAtTime(m2f(n + 12), t);
           o.connect(epG);
           o.start(t);
-          o.stop(t + 0.68);
+          o.stop(t + 0.55);
         });
       }
 
-      // 5. Soaring mellow synth melody in Section B (bars 8-11)
-      if (isSectionB) {
-        const leadNote = leadB[bar4][localStep];
-        if (leadNote) {
-          const lOsc = this.ctx.createOscillator();
-          const lFilt = this.ctx.createBiquadFilter();
-          lFilt.type = 'lowpass';
-          lFilt.frequency.value = 1600;
-          const lG = this.ctx.createGain();
-          lOsc.type = 'triangle';
-          lOsc.frequency.setValueAtTime(m2f(leadNote), t);
-          lG.gain.setValueAtTime(0.0001, t);
-          lG.gain.linearRampToValueAtTime(0.088, t + 0.035);
-          lG.gain.exponentialRampToValueAtTime(0.0001, t + 0.68);
-          lOsc.connect(lFilt);
-          lFilt.connect(lG);
-          lG.connect(this.musicDelayInput || this.musicGain);
-          lOsc.start(t);
-          lOsc.stop(t + 0.72);
-        }
+      // 5. Singing dual-oscillator synth lead (distinct phrases across B1, B2 & Chorus!)
+      const leadNote = isB1 ? leadB1[bar4][localStep] : isB2 ? leadB2[bar4][localStep] : isChorus ? leadC[bar4][localStep] : null;
+      if (leadNote) {
+        const lOsc = this.ctx.createOscillator();
+        const lOsc2 = this.ctx.createOscillator();
+        const lFilt = this.ctx.createBiquadFilter();
+        lFilt.type = 'lowpass';
+        lFilt.frequency.setValueAtTime(isChorus ? 2200 : 1700, t);
+        lFilt.Q.value = 1.6;
+        const lG = this.ctx.createGain();
+        const l2G = this.ctx.createGain();
+        l2G.gain.value = isChorus ? 0.3 : 0.16;
+        lOsc.type = 'triangle';
+        lOsc2.type = 'sawtooth';
+        const lFreq = m2f(leadNote);
+        lOsc.frequency.setValueAtTime(lFreq, t);
+        lOsc2.frequency.setValueAtTime(lFreq, t);
+        lOsc2.detune.value = 6;
+        lG.gain.setValueAtTime(0.0001, t);
+        lG.gain.linearRampToValueAtTime(isChorus ? 0.088 : 0.075, t + 0.028);
+        lG.gain.exponentialRampToValueAtTime(0.0001, t + 0.58);
+        lOsc.connect(lFilt);
+        lOsc2.connect(l2G);
+        l2G.connect(lFilt);
+        lFilt.connect(lG);
+        lG.connect(this.musicDelayInput || this.musicGain);
+        lOsc.start(t);
+        lOsc2.start(t);
+        lOsc.stop(t + 0.62);
+        lOsc2.stop(t + 0.62);
       }
 
-      // 6. Calm lo-fi drum kit enters smoothly after the 4-bar intro (bars 4-11 & 14-15)!
-      if (drumsOn) {
-        // Warm muted boom-bap kick
-        const kickHit = localStep === 0 || localStep === 10 || (isSectionB && localStep === 7) || (isFillBar && localStep === 14);
-        if (kickHit) {
-          const kOsc = this.ctx.createOscillator();
-          const kG = this.ctx.createGain();
-          kOsc.type = 'sine';
-          kOsc.frequency.setValueAtTime(106, t);
-          kOsc.frequency.exponentialRampToValueAtTime(38, t + 0.14);
-          kG.gain.setValueAtTime(0.0001, t);
-          kG.gain.linearRampToValueAtTime(localStep === 0 ? 0.25 : 0.17, t + 0.005);
-          kG.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
-          kOsc.connect(kG);
-          kG.connect(this.musicGain);
-          kOsc.start(t);
-          kOsc.stop(t + 0.21);
+      // 6. LOUD, PUNCHY, EVOLVING DRUM KIT (enters right away in Bar 0 pickup -> full beat at Bar 1!)
+      if (isIntro) {
+        // Quick 1-bar pulse intro + energetic fill straight into Bar 1 drop
+        if (localStep === 0 || localStep === 8) triggerKick(t, 0.72, true);
+        if (localStep % 2 === 0 && localStep < 12) triggerHat(t, 0.055 + localStep * 0.004, false);
+        if (localStep === 12) triggerSnare(t, 0.72, false, true);
+        if (localStep === 13) triggerSnare(t, 0.55, true, false);
+        if (localStep === 14) triggerTom(t, 195, 115, 0.24);
+        if (localStep === 15) triggerTom(t, 155, 88, 0.26);
+      } else if (isBridge) {
+        // Keeps punchy half-time groove alive during the brief atmospheric breath
+        if (localStep === 0 || localStep === 10) triggerKick(t, 0.85, true);
+        if (localStep === 8) triggerSnare(t, 0.82, false, true);
+        if (localStep % 4 === 2) triggerHat(t, 0.075, localStep === 14);
+      } else if (isBuild) {
+        // Rising snare/kick/tom build-up bar into the Chorus!
+        if (localStep % 4 === 0) triggerKick(t, 0.92, false);
+        const snareOnBuild = (localStep < 8 && localStep % 4 === 2) || (localStep >= 8 && localStep < 12 && localStep % 2 === 0) || (localStep >= 12);
+        if (snareOnBuild) {
+          const buildPower = 0.55 + (localStep / 15) * 0.65;
+          triggerSnare(t, buildPower, false, localStep < 8);
         }
-        // Woody lo-fi cross-stick rimshot + brushed snare on beats 2 & 4 (+ calm ghost notes & bar-15 fill)
-        const snareMain = (localStep === 4 || localStep === 12);
-        const snareGhost = (!isFillBar && (localStep === 9 || (bar4 === 3 && localStep === 15))) || (isFillBar && (localStep === 13 || localStep === 15));
-        if (this.noiseBuffer && (snareMain || snareGhost)) {
-          const sn = this.ctx.createBufferSource();
-          sn.buffer = this.noiseBuffer;
-          const sf = this.ctx.createBiquadFilter();
-          sf.type = 'bandpass';
-          sf.frequency.value = snareMain ? 1580 : 1280;
-          sf.Q.value = 1.5;
-          const sg = this.ctx.createGain();
-          const vol = snareMain ? 0.088 : 0.036;
-          sg.gain.setValueAtTime(0.0001, t);
-          sg.gain.linearRampToValueAtTime(vol, t + 0.003);
-          sg.gain.exponentialRampToValueAtTime(0.0001, t + (snareMain ? 0.095 : 0.055));
-          sn.connect(sf);
-          sf.connect(sg);
-          sg.connect(this.musicGain);
-          sn.start(t, Math.random() * 1.2, 0.11);
+        if (localStep === 14) triggerTom(t, 200, 110, 0.26);
+        if (localStep === 15) triggerTom(t, 150, 82, 0.30);
+        if (localStep % 2 === 0) triggerHat(t, 0.085, localStep === 14);
+      } else {
+        // Full groove sections: A1, A2, B1, B2, Chorus — distinct patterns & fills so it stays fresh!
+        const isFillBar = (bar24 === 4 || bar24 === 8 || bar24 === 16 || bar24 === 23);
 
-          // Warm woody rim-click body on main backbeats
-          if (snareMain) {
-            const rim = this.ctx.createOscillator();
-            const rG = this.ctx.createGain();
-            rim.type = 'triangle';
-            rim.frequency.setValueAtTime(420, t);
-            rim.frequency.exponentialRampToValueAtTime(195, t + 0.032);
-            rG.gain.setValueAtTime(0.0001, t);
-            rG.gain.linearRampToValueAtTime(0.068, t + 0.002);
-            rG.gain.exponentialRampToValueAtTime(0.0001, t + 0.038);
-            rim.connect(rG);
-            rG.connect(this.musicGain);
-            rim.start(t);
-            rim.stop(t + 0.042);
+        // Kick patterns vary by section
+        let kickHit = false;
+        let kickPower = 1.0;
+        if (isChorus) {
+          kickHit = localStep === 0 || localStep === 4 || localStep === 8 || localStep === 10 || localStep === 12 || (localStep === 14 && !isFillBar);
+          kickPower = (localStep === 0 || localStep === 8) ? 1.12 : 0.86;
+        } else if (isB1 || isB2) {
+          kickHit = localStep === 0 || localStep === 3 || localStep === 7 || localStep === 10 || (isB2 && localStep === 14);
+          kickPower = localStep === 0 ? 1.10 : 0.88;
+        } else if (isA2) {
+          kickHit = localStep === 0 || localStep === 6 || localStep === 8 || localStep === 10 || (isFillBar && localStep === 14);
+          kickPower = (localStep === 0 || localStep === 8) ? 1.06 : 0.84;
+        } else {
+          kickHit = localStep === 0 || localStep === 10 || (bar4 % 2 === 1 && localStep === 7) || (isFillBar && localStep === 14);
+          kickPower = localStep === 0 ? 1.08 : 0.86;
+        }
+        if (kickHit) triggerKick(t, kickPower, false);
+
+        // Snare + woody rimshot backbeats + ghost notes + bar-end fills
+        const snareMain = (localStep === 4 || localStep === 12);
+        const snareGhost = !isFillBar && (
+          localStep === 9 ||
+          ((isB1 || isB2 || isChorus) && localStep === 15) ||
+          ((isA2 || isB2) && localStep === 7)
+        );
+        if (snareMain) {
+          triggerSnare(t, isChorus ? 1.14 : (isA1 ? 0.96 : 1.06), false, isA1 && bar4 === 0 && localStep === 4);
+        } else if (snareGhost) {
+          triggerSnare(t, 0.9, true, false);
+        }
+
+        // Crisp live drum fills on transition bars (4, 8, 16, 23)
+        if (isFillBar) {
+          if (localStep === 13) triggerSnare(t, 0.95, true, false);
+          if (localStep === 14) triggerTom(t, 210, 125, 0.25);
+          if (localStep === 15) {
+            triggerTom(t, 165, 92, 0.28);
+            triggerSnare(t, 0.85, false, false);
           }
         }
-        // Soft swung hi-hats + gentle open-hat breath on bar ends
-        if (this.noiseBuffer && localStep % 2 === 0) {
-          const isOpen = (isSectionB && localStep === 14);
-          const hh = this.ctx.createBufferSource();
-          hh.buffer = this.noiseBuffer;
-          const hf = this.ctx.createBiquadFilter();
-          hf.type = 'highpass';
-          hf.frequency.value = isOpen ? 4200 : 5200;
-          const hg = this.ctx.createGain();
-          const hVol = isOpen ? 0.045 : (localStep % 4 === 2 ? 0.034 : 0.017);
-          const hDur = isOpen ? 0.18 : 0.042;
-          hg.gain.setValueAtTime(0.0001, t);
-          hg.gain.linearRampToValueAtTime(hVol, t + 0.002);
-          hg.gain.exponentialRampToValueAtTime(0.0001, t + hDur);
-          hh.connect(hf);
-          hf.connect(hg);
-          hg.connect(this.musicGain);
-          hh.start(t, Math.random() * 1.5, hDur + 0.01);
+
+        // Crisp hi-hats (16ths in B2 & Chorus, swung 8ths otherwise) + open hat breaths
+        if (isB2 || isChorus) {
+          const isOpen = (localStep === 14 || (isChorus && localStep === 6));
+          const hVol = isOpen ? 0.135 : (localStep % 4 === 2 ? 0.095 : (localStep % 2 === 0 ? 0.062 : 0.036));
+          triggerHat(t, hVol, isOpen);
+        } else if (localStep % 2 === 0) {
+          const isOpen = (isB1 && localStep === 14) || (isA2 && localStep === 14);
+          const hVol = isOpen ? 0.125 : (localStep % 4 === 2 ? 0.092 : 0.055);
+          triggerHat(t, hVol, isOpen);
         }
-      } else if (isBreakdown && this.noiseBuffer && localStep % 4 === 2) {
-        // Gentle calm shaker pulse during the dreamy breakdown
-        const sh = this.ctx.createBufferSource();
-        sh.buffer = this.noiseBuffer;
-        const shF = this.ctx.createBiquadFilter();
-        shF.type = 'bandpass';
-        shF.frequency.value = 6200;
-        shF.Q.value = 1.4;
-        const shG = this.ctx.createGain();
-        shG.gain.setValueAtTime(0.0001, t);
-        shG.gain.linearRampToValueAtTime(0.022, t + 0.015);
-        shG.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
-        sh.connect(shF);
-        shF.connect(shG);
-        shG.connect(this.musicGain);
-        sh.start(t, Math.random() * 1.4, 0.095);
       }
 
       this.musicStep++;
-      if (this.musicStep >= 256) {
-        this.musicStep = 0;
+      if (this.musicStep >= 384) {
+        this.musicStep = 16; // Loop seamlessly back to Bar 1 (full beat!) after first play
         this._musicCycle++;
       }
     };
