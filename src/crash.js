@@ -18,7 +18,7 @@ function startForkSnapFlex(b, hitX, hitY, normal) {
   }
 }
 
-function snapFork(b, hitX, hitY, normal) {
+function snapFork(b, hitX, hitY, normal, customReason = 'Fork Snapped!', customToast = null) {
   if (b.forkSnapped) return;
   b.forkFlexing = false;
   b.forkFlexAmt = 1.0;
@@ -53,7 +53,7 @@ function snapFork(b, hitX, hitY, normal) {
   // Metallic sparks + dirt explosion at the snap point
   spawnSparks(snapX, snapY, 18);
   spawnLandingDust(hitX, hitY, 550);
-  triggerCrash('Fork Snapped!', true);
+  triggerCrash(customReason, true, customToast);
 }
 
 function explodeBattery(b) {
@@ -393,7 +393,49 @@ function stepCrashedBike(b, dt) {
     }
 
     b.crashRoll = Math.max(-Math.PI * 0.52, Math.min(Math.PI * 0.52, b.crashRoll));
-    b.crashLayDrop = Math.abs(Math.sin(b.crashRoll)) * 21;
+    const layFrac = Math.abs(Math.sin(b.crashRoll));
+
+    // Real dirt-digging Coulomb & static friction so crashed bikes stop cleanly instead of sliding away!
+    if (hitGroundThisSub) {
+      const gN = getTerrainNormal(b.cx, false);
+      const vt = b.cvx * gN.tx + b.cvy * gN.ty;
+      const muSlide = 0.62 + layFrac * 1.25;
+      const decel = GRAV * muSlide * subDt;
+      if (Math.abs(vt) < 26 && layFrac > 0.35) {
+        // Static friction arrest on dirt (holds fallen bike completely still even on a slope!)
+        b.cvx -= gN.tx * vt;
+        b.cvy -= gN.ty * vt;
+        b.rear.vx = 0; b.rear.vy = 0; b.rear.angularVel = 0;
+        if (!b.forkSnapped) { b.front.vx = 0; b.front.vy = 0; b.front.angularVel = 0; }
+        b.cva *= 0.80;
+        b.crashRollVel *= 0.80;
+        b.crashYawVel *= 0.80;
+        b.crashVz *= 0.78;
+      } else {
+        const drag = Math.min(Math.abs(vt), decel) * Math.sign(vt);
+        b.cvx -= gN.tx * drag;
+        b.cvy -= gN.ty * drag;
+        b.rear.vx -= gN.tx * drag;
+        b.rear.vy -= gN.ty * drag;
+        b.rear.angularVel *= Math.pow(layFrac > 0.35 ? 0.90 : 0.96, subDt * 60);
+        if (!b.forkSnapped) {
+          b.front.vx -= gN.tx * drag;
+          b.front.vy -= gN.ty * drag;
+          b.front.angularVel *= Math.pow(layFrac > 0.35 ? 0.90 : 0.96, subDt * 60);
+        }
+        if (Math.abs(vt) > 95 && layFrac > 0.35 && Math.random() < 0.25) {
+          const dirtCol = (typeof tuning !== 'undefined' && tuning.difficulty === 'black_extreme') ? '#a04b28' : '#78350f';
+          spawnDirtSpray(b.cx, getTerrainHeight(b.cx), -gN.tx * Math.sign(vt) * 55, -35, 1, dirtCol);
+        }
+      }
+    }
+
+    // Dynamic wheel-standoff grounding so EVERY bike size (26", 29", Monster 400) rests flush on the dirt when fallen!
+    const wheelBotY = b.forkSnapped
+      ? (b.rear.y + b.rear.radius)
+      : Math.max(b.rear.y + b.rear.radius, b.front.y + b.front.radius);
+    const standHeight = Math.max(12, wheelBotY - b.cy);
+    b.crashLayDrop = Math.max(0, standHeight - 13) * layFrac;
 
     // Hard safety clamps so the crashed frame can never explode or fling
     if (cSpd > 1100) {

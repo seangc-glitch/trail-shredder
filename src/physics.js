@@ -576,13 +576,14 @@ function solveWheelTerrain(b, w, isRear, dt) {
     w.grounded = true;
     w.onWood = bestOnWood;
 
-    // Tire-footprint macro slope normal so square-edge bumps roll UP into suspension travel instead of killing speed!
+    // Tire-footprint macro slope normal so square-edge bumps & rock gardens roll UP into suspension travel instead of catching!
+    const inRocksNow = !bestOnWood && (typeof isInRockGarden === 'function') && isInRockGarden(bestX);
     const sampleSurfAt = (sx) => {
       const dy = getDirtHeight(sx);
       const wy = getWoodSurfaceY(sx);
       return (wy !== null && wy < dy && (w.y - r * 0.45) < wy) ? wy : dy;
     };
-    const span = r * 0.55;
+    const span = inRocksNow ? r * 1.15 : r * 0.55;
     const hL = sampleSurfAt(w.x - span);
     const hR = sampleSurfAt(w.x + span);
     const mtX = span * 2, mtY = hR - hL, mtL = Math.hypot(mtX, mtY) || 1;
@@ -597,12 +598,18 @@ function solveWheelTerrain(b, w, isRear, dt) {
     if (hittingBumpFace) {
       const wheelSizeFrac = Math.max(0, Math.min(1, (r - 29.5) / 10.5)); // 0 on 26", 1 on 29"
       const baseRoll = 0.48 + wheelSizeFrac * 0.28; // 0.48..0.76
-      const rollBlend = baseRoll * (w.isHardtail ? 0.58 : 0.88);
+      const rollBlend = inRocksNow
+        ? (w.isHardtail ? 0.72 : 0.94)
+        : (baseRoll * (w.isHardtail ? 0.58 : 0.88));
       const bnx = n.nx + (macroN.nx - n.nx) * rollBlend;
       const bny = n.ny + (macroN.ny - n.ny) * rollBlend;
       const bnl = Math.hypot(bnx, bny) || 1;
       const enx = bnx / bnl, eny = bny / bnl;
       effN = { nx: enx, ny: eny, tx: -eny, ty: enx };
+    }
+    // Clamp harsh backward normal spike inside rock gardens so tires float over slabs without hooking!
+    if (inRocksNow && !isCrashed && vxBefore > 70 && effN.nx < Math.min(macroN.nx, -0.08)) {
+      effN = macroN;
     }
 
     // Push wheel out along rollover-blended normal
@@ -664,10 +671,12 @@ function solveWheelTerrain(b, w, isRear, dt) {
         }
       }
 
-      // Record exact front-wheel touchdown angle & normal impact for realistic OTB physics
+      // Record exact front-wheel touchdown angle & normal impact relative to MACRO trail slope (never local rock bevels!)
       if (!isRear && wasAir && !isCrashed) {
-        const slopeAng = Math.atan2(n.ty, n.tx);
-        let relAng = (b.ca - slopeAng) % (Math.PI * 2);
+        const mhL = sampleSurfAt(w.x - 65);
+        const mhR = sampleSurfAt(w.x + 65);
+        const macroSlopeAng = Math.atan2(mhR - mhL, 130);
+        let relAng = (b.ca - macroSlopeAng) % (Math.PI * 2);
         if (relAng > Math.PI) relAng -= Math.PI * 2;
         if (relAng < -Math.PI) relAng += Math.PI * 2;
         b._frontLandImpact = Math.max(b._frontLandImpact || 0, -vn);
@@ -698,14 +707,16 @@ function solveWheelTerrain(b, w, isRear, dt) {
         w.vy -= effN.ny * effVn;
       }
 
-      // Preserve forward rolling momentum over bumps & chatter (full-sus 29ers carry speed cleanly!)
+      // Preserve forward rolling momentum over bumps, chatter & rock gardens (NEVER boost crashed bikes!)
       const activeBumpCarry = hittingBumpFace && !w.isHardtail && effN.ty >= -0.28;
       const vtAfter = w.vx * effN.tx + w.vy * effN.ty;
       const wheelRetain = 0.90 + Math.max(0, Math.min(1, (r - 29.5) / 10.5)) * 0.05;
-      const retain = w.isHardtail ? wheelRetain : (0.955 + Math.max(0, Math.min(1, (r - 29.5) / 10.5)) * 0.03);
+      const retain = inRocksNow
+        ? (w.isHardtail ? 0.945 : 0.985)
+        : (w.isHardtail ? wheelRetain : (0.955 + Math.max(0, Math.min(1, (r - 29.5) / 10.5)) * 0.03));
       const vtTarget = Math.max(vtAfter, vxBefore * retain);
-      if (vxBefore > 40 && vtTarget > vtAfter && (effN.ty >= -0.08 || activeBumpCarry)) {
-        const boost = Math.min(speedBefore - vtAfter, (vtTarget - vtAfter) * 0.88);
+      if (!isCrashed && vxBefore > 40 && vtTarget > vtAfter && (effN.ty >= -0.08 || activeBumpCarry || inRocksNow)) {
+        const boost = Math.min(speedBefore - vtAfter, (vtTarget - vtAfter) * (inRocksNow ? 0.94 : 0.88));
         if (boost > 0) {
           w.vx += effN.tx * boost;
           w.vy += effN.ty * boost;
@@ -1405,19 +1416,28 @@ function stepPhysics(b, dt) {
     const landedOnFront = b.front.grounded && !b.rear.grounded;
     if (landedOnFront && !isCrashed) {
       const slopeN = getTerrainNormal(b.front.x, !!b.front.onWood);
-      const slopeAngle = Math.atan2(slopeN.ty, slopeN.tx);
-      let frontRel = (b.ca - slopeAngle) % (Math.PI * 2);
+      // Use macro trail slope across 130px so small rock facets never trigger false OTB crashes!
+      const mhL = getTerrainHeight(b.front.x - 65);
+      const mhR = getTerrainHeight(b.front.x + 65);
+      const macroSlopeAngle = Math.atan2(mhR - mhL, 130);
+      let frontRel = (b.ca - macroSlopeAngle) % (Math.PI * 2);
       if (frontRel > Math.PI) frontRel -= Math.PI * 2;
       if (frontRel < -Math.PI) frontRel += Math.PI * 2;
       const landImpact = Math.max(lastLandingImpact, b._frontLandImpact || 0, Math.abs(Math.min(0, b.front.vy)));
       const effRel = (b._frontLandImpact > 0) ? Math.max(frontRel, b._frontLandRel || frontRel) : frontRel;
+      const inRocksFront = (typeof isInRockGarden === 'function') && isInRockGarden(b.front.x);
+      const genuineAirLand = (airTime > 0.26 || landImpact > 340);
 
       // Extreme forward-tilted landing or nose-dig past tipping point -> realistic Over The Bars!
-      const extremeTouchdown =
-        (b._frontLandImpact > 0 && effRel > 0.62 && (landImpact > 185 || airTime > 0.30 || b.cvx > 260)) ||
-        (b._frontLandImpact > 0 && effRel > 0.80);
+      // Inside rock gardens, require a real major airborne impact so wheel hops never eject the rider.
+      const extremeTouchdown = inRocksFront
+        ? (b._frontLandImpact > 0 && effRel > 0.85 && landImpact > 390 && airTime > 0.30)
+        : (
+            (b._frontLandImpact > 0 && genuineAirLand && effRel > 0.64 && (landImpact > 245 || airTime > 0.38)) ||
+            (b._frontLandImpact > 0 && effRel > 0.84 && landImpact > 190)
+          );
       const pastTippingPoint =
-        (frontRel > 0.96 && b.cvx > 130) || frontRel > 1.18;
+        (!inRocksFront && frontRel > 1.02 && b.cvx > 160) || frontRel > 1.24;
 
       if (extremeTouchdown || pastTippingPoint) {
         b.cvx *= 0.52;
@@ -1430,15 +1450,24 @@ function stepPhysics(b, dt) {
         airTime = 0;
         airFlipAccum = 0;
         lastLandingImpact = 0;
-        triggerCrash('Over The Bars!');
+
+        // If the OTB impact is violent enough to snap a fork IRL, shear the fork off in the crash too!
+        const forkSpec = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(tuning.bikeModel) : null;
+        const durability = forkSpec ? (forkSpec.durability || 1.25) : 1.25;
+        const otbSeverity = landImpact * (0.72 + Math.max(0, effRel) * 0.50) + Math.max(0, b.cvx) * 0.24;
+        if (!b.forkSnapped && otbSeverity > 520 * durability && landImpact > 310 && typeof snapFork === 'function') {
+          snapFork(b, b.front.x, getTerrainHeight(b.front.x), slopeN, 'Over The Bars — Fork Snapped!', '💥 OTB — FORK SNAPPED!');
+        } else {
+          triggerCrash('Over The Bars!');
+        }
         return;
       }
 
-      // Borderline steep nose-heavy landing: kick rear end UP so player must actively fight to save it!
-      if (b._frontLandImpact > 0 && effRel > 0.38 && landImpact > 155) {
-        const endoTorque = (effRel - 0.36) * Math.min(2.2, landImpact / 220) * 6.5;
+      // Borderline steep nose-heavy landing: kick rear end UP only on genuine air landings
+      if (!inRocksFront && b._frontLandImpact > 0 && genuineAirLand && effRel > 0.42 && landImpact > 210) {
+        const endoTorque = (effRel - 0.38) * Math.min(2.0, landImpact / 240) * 6.0;
         b.cva += endoTorque;
-        b.cvx *= 0.86;
+        b.cvx *= 0.88;
       }
     }
     b._frontLandImpact = 0;

@@ -86,13 +86,25 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.5.0';
+const GAME_VERSION = 'v3.5.1';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.5.1',
+    title: 'Smooth Rock Garden Entries, Float Physics, OTB Fork Snaps & Grounded Crash Friction',
+    tag: 'Latest',
+    items: [
+      'Added gentle lead-in and exit slopes plus a continuous cobble base bed and wider overlapping slabs in rock gardens so bikes float cleanly over them without catching wheels.',
+      'Improved rock-garden tire rollover & speed retention, and switched OTB landing checks to the macro trail slope so small rock bounces never cause false crashes.',
+      'Major high-speed / big-air Over-The-Bars impacts now realistically snap the fork off in sparks and dirt during the crash.',
+      'Fixed crashed bikes floating above their shadow by replacing the fixed drop offset with dynamic wheel-standoff grounding across all bike sizes.',
+      'Added real dirt-digging Coulomb and static friction (and disabled wheel momentum boost while crashed) so fallen bikes skid realistically to a full stop.'
+    ]
+  },
+  {
     version: 'v3.5.0',
     title: 'V10 Fox 40 Upgrade, True Swap-Fork & Rear-Shock Travel Physics, Straight Grim Donut Downtube',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Upgraded every Fox 40 bike (Commencal Supreme DH V5, Grim Donut V2) and all Garage Fox 40 options (Black/Gold, Silver/Pink, Factory Orange) to share the high-detail Santa Cruz V10 Fox 40 3D mesh with custom recolored lowers and graphics.',
       'Fixed Garage swap-fork travel calibration so every swapped fork (80mm–400mm, including Fox 38 170mm) displays true millimeter stanchion length and full stroke aligned coaxially with every frame headtube.',

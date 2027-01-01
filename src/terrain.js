@@ -525,22 +525,22 @@ function getRockGardenSlabs(f) {
   if (f._slabs) return f._slabs;
   const slabs = [];
   const ampScale = Math.max(0.70, Math.min(1.22, f.amp || 1.0));
-  let cx = f.x0 + 28;
+  let cx = f.x0 + 36;
   let idx = 0;
   while (cx < f.x1 - 44) {
     const h1 = Math.sin(idx * 17.3 + f.x0 * 0.013);
     const h2 = Math.cos(idx * 29.7 + f.x0 * 0.007);
     const h3 = Math.sin(idx * 41.1 + f.x0 * 0.019);
-    const w = 64 + (0.5 + 0.5 * h1) * 42;
+    // Wider overlapping chamfered slabs so tires bridge & float smoothly without catching gaps
+    const w = 76 + (0.5 + 0.5 * h1) * 40;
     const x0 = cx;
     const x1 = Math.min(f.x1 - 24, x0 + w);
-    // Low embedded granite slabs (7-16 cm scaled) so bikes roll over with speed instead of hanging up!
-    const hL = (7 + (0.5 + 0.5 * h2) * 9) * ampScale;
-    const hR = (7 + (0.5 + 0.5 * h3) * 9) * ampScale;
-    const bevel = Math.min((x1 - x0) * 0.34, Math.max(18, (x1 - x0) * 0.28));
+    const hL = (5.5 + (0.5 + 0.5 * h2) * 7.5) * ampScale;
+    const hR = (5.5 + (0.5 + 0.5 * h3) * 7.5) * ampScale;
+    const bevel = Math.min((x1 - x0) * 0.42, Math.max(24, (x1 - x0) * 0.34));
     const tone = idx % 3;
     slabs.push({ x0, x1, hL, hR, bevel, tone });
-    cx += 56 + (0.5 + 0.5 * Math.cos(idx * 11.1 + f.x0 * 0.009)) * 32;
+    cx += 50 + (0.5 + 0.5 * Math.cos(idx * 11.1 + f.x0 * 0.009)) * 24;
     idx++;
   }
   f._slabs = slabs;
@@ -548,15 +548,24 @@ function getRockGardenSlabs(f) {
 }
 
 function evalRockGardenHeight(f, x) {
-  const u = (x - f.x0) / Math.max(1, f.x1 - f.x0);
-  const env = smoothstep(Math.min(1, Math.min(u * 8, (1 - u) * 8)));
+  const spanF = Math.max(1, f.x1 - f.x0);
+  const entryLen = Math.min(260, spanF * 0.24);
+  const exitLen = Math.min(200, spanF * 0.18);
+  const entryEnv = smoothstep((x - f.x0) / entryLen);
+  const exitEnv = smoothstep((f.x1 - x) / exitLen);
+  const env = Math.min(entryEnv, exitEnv);
+  if (env <= 0) return 0;
+
+  const ampScale = Math.max(0.70, Math.min(1.22, f.amp || 1.0));
+  // Low continuous cobble base bed eliminates wheel-catching slots between adjacent boulders
+  const baseBed = 5.5 * ampScale;
   const slabs = getRockGardenSlabs(f);
   let maxH = 0;
   for (let i = 0; i < slabs.length; i++) {
     const s = slabs[i];
     if (x < s.x0 || x > s.x1) continue;
     const span = Math.max(1, s.x1 - s.x0);
-    const bev = Math.min(s.bevel, span * 0.38);
+    const bev = Math.min(s.bevel, span * 0.42);
     let h;
     if (x < s.x0 + bev) {
       h = s.hL * smoothstep((x - s.x0) / bev);
@@ -568,7 +577,7 @@ function evalRockGardenHeight(f, x) {
     }
     if (h > maxH) maxH = h;
   }
-  return maxH * env;
+  return Math.max(baseBed, maxH) * env;
 }
 
 function isInRockGarden(x) {
