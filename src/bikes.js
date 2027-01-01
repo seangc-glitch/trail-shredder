@@ -5810,20 +5810,30 @@ function drawSenderFrame2D(b) {
 }
 
 function drawTorqueFrame2D(b) {
-  // CANYON TORQUE CF 7 (2D): Metallic Ocean-Blue/Teal Carbon + 4-Bar RockShox Vivid Air!
+  // CANYON TORQUE CF 7 (2D): Metallic Ocean-Blue/Teal Carbon + Authentic 4-Bar Horst-Link & Seatstay Shock-Extension!
   const rx = b.rear.x, ry = b.rear.y;
   const bb = localToWorld(b, -14, 24);
   const htTop = localToWorld(b, 32, -48), htBot = localToWorld(b, 38, -35);
   const stTop = localToWorld(b, -23, -20), mainPiv = localToWorld(b, -15, 18);
-  const shF = localToWorld(b, 8, -12), shR = localToWorld(b, -17, -2);
+  const rkPiv = localToWorld(b, -18, 2), rkRear = localToWorld(b, -26, -1);
+  const shF = localToWorld(b, 8, -14), shR = localToWorld(b, -17, -6);
+  const horst = { x: rx + (mainPiv.x - rx) * 0.09, y: ry + 2.2 };
   b._wbShockA = { x: shF.x, y: shF.y }; b._wbShockB = { x: shR.x, y: shR.y };
   if (!b._wbHideShock) {
     const shSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec('torque') : SHOCK_CATALOG.rs_superdeluxe;
     drawCustomRearShock(shF, shR, shSpec, 25, b.rear.maxCompPct || b.rear.compressionPct, false);
   }
-  ctx.lineCap = 'round';
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // Chainstay (main pivot -> Horst-link pivot)
   ctx.strokeStyle = '#0d5668'; ctx.lineWidth = 6.2;
-  ctx.beginPath(); ctx.moveTo(mainPiv.x, mainPiv.y); ctx.lineTo(rx, ry); ctx.lineTo(shR.x, shR.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mainPiv.x, mainPiv.y); ctx.lineTo(horst.x, horst.y); ctx.stroke();
+  // Seatstay (Horst-link -> rear axle dropout -> rockerRear -> forward LO/HI shock extension yoke!)
+  ctx.strokeStyle = '#0c5b82'; ctx.lineWidth = 5.4;
+  ctx.beginPath(); ctx.moveTo(horst.x, horst.y); ctx.lineTo(rx, ry); ctx.lineTo(rkRear.x, rkRear.y); ctx.lineTo(shR.x, shR.y); ctx.stroke();
+  // Sculpted forward-wrapping rocker link (seat-tube 20 Nm pivot -> matte black cap at rockerRear)
+  ctx.strokeStyle = '#0d5668'; ctx.lineWidth = 6.4;
+  ctx.beginPath(); ctx.moveTo(rkPiv.x, rkPiv.y); ctx.lineTo(rkRear.x, rkRear.y); ctx.stroke();
+  // Front triangle
   ctx.strokeStyle = '#0c5b82'; ctx.lineWidth = 9.0;
   ctx.beginPath(); ctx.moveTo(htBot.x, htBot.y); ctx.lineTo(bb.x, bb.y); ctx.stroke();
   ctx.lineWidth = 7.0;
@@ -5832,6 +5842,11 @@ function drawTorqueFrame2D(b) {
   ctx.beginPath(); ctx.moveTo(bb.x, bb.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
   ctx.lineWidth = 9.2;
   ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(htBot.x, htBot.y); ctx.stroke();
+  // Linkage pivot bolts (20 Nm rocker, matte black cap, LO/HI flip-chip, Horst-link, main pivot)
+  for (const [pt, rad] of [[rkPiv, 3.0], [rkRear, 2.5], [shR, 2.2], [horst, 2.2], [mainPiv, 2.6]]) {
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.arc(pt.x, pt.y, rad * 0.45, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.save();
   ctx.translate((htBot.x + bb.x) * 0.5, (htBot.y + bb.y) * 0.5);
   ctx.rotate(Math.atan2(htBot.y - bb.y, htBot.x - bb.x));

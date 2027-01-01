@@ -86,13 +86,22 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.8.1';
+const GAME_VERSION = 'v3.8.2';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.8.2',
+    title: 'Authentic Canyon Torque CF 7 Triple-Phase 4-Bar Horst-Link & CNC Pivot Bolts',
+    tag: 'Latest',
+    items: [
+      'Rebuilt the Canyon Torque CF 7 rear suspension into its real Triple-Phase 4-bar Horst-Link system: sculpted forward-wrapping seat-tube rocker link (20 Nm main pivot boss + matte-black rear dust cap), continuous seatstay forward shock-extension yoke with recessed LO/HI flip-chip (16 Nm) driving the RockShox Vivid Air shock, articulated Horst-link rear dropout carrier ahead of the rear axle, and ribbed sawtooth rubber chainstay protector.',
+      'Added full 7-bolt dual-sided CNC linkage pivot hardware (main chainstay pivot, Horst-link dropout pivot, rear axle, 20 Nm rocker main pivot, rocker-to-seatstay pivot, front shock mount, and LO/HI flip-chip shock eyelet) synced live with an exact closed-loop 4-bar Horst-link solver and color-coded Linkage X-Ray ("X") lines.'
+    ]
+  },
+  {
     version: 'v3.8.1',
     title: 'Authentic Commencal Supreme DH V5 6-Bar HVCS Linkage & Precision CNC Pivot Bolts',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Rebuilt the Commencal Supreme DH V5 rear suspension into its real 6-bar High Virtual Contact System (HVCS): upper seesaw rocker extending through the split seat-tube window to compress the vertical inverted Fox Float X2 straight down, lower forged link behind the BB creating a true rearward high-virtual-contact axle path, sculpted vertical black HVCS control arm with rear mud-flap fin & moving 18T high-pivot idler pulley, and articulated Horst-link rear dropout carrier.',
       'Upgraded the inverted Fox Float X2 into a true telescoping two-piece shock (fixed lower EVOL air can + downward-sliding Kashima gold upper shaft and blue-dial piggyback reservoir) with full 9-bolt CNC linkage hardware and accurate 6-bar HVCS color-coded Linkage X-Ray ("X") lines.'

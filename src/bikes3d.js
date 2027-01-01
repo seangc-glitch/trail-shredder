@@ -2833,7 +2833,7 @@ const Bike3DBuilder = {
   _ensureTorqueGlb() {
     if (this._torqueGlbPromise) return this._torqueGlbPromise;
     if (typeof GLBLoader === 'undefined') return null;
-    this._torqueGlbPromise = GLBLoader.load('assets/canyon-torque-cf7.glb')
+    this._torqueGlbPromise = GLBLoader.load('assets/canyon-torque-cf7.glb?v=20270102a')
       .then((res) => {
         this._torqueGlbScene = res.scene;
         this._torqueGlbReady = true;
@@ -2860,13 +2860,18 @@ const Bike3DBuilder = {
     const fAxle = { x: 0.65960, y: 0.37973 }, rAxle = { x: -0.61500, y: 0.35400 };
     const htTop = { x: 0.32000, y: 1.02500 }, htBot = { x: 0.37354, y: 0.91761 };
     const bbCtr = { x: -0.17200, y: 0.34000 };
-    const mainPivot = { x: -0.175, y: 0.380 }, rockerPivot = { x: -0.185, y: 0.560 }, rockerRear = { x: -0.255, y: 0.568 };
-    const shockFront = { x: 0.078, y: 0.722 }, shockRear = { x: -0.178, y: 0.625 };
-    const L_cs = Math.hypot(rAxle.x - mainPivot.x, rAxle.y - mainPivot.y);
-    const L_ss = Math.hypot(rockerRear.x - rAxle.x, rockerRear.y - rAxle.y);
+    // Authentic Canyon Torque CF 7 Triple-Phase 4-Bar Horst-Link + Seatstay Shock-Extension Yoke!
+    const mainPivot = { x: -0.175, y: 0.380 };
+    const horstPivot = { x: -0.576, y: 0.334 };
+    const rockerPivot = { x: -0.188, y: 0.552 };
+    const rockerRear = { x: -0.272, y: 0.574 };
+    const shockFront = { x: 0.078, y: 0.722 };
+    const shockRear = { x: -0.178, y: 0.625 };
+    const L_cs = Math.hypot(horstPivot.x - mainPivot.x, horstPivot.y - mainPivot.y);
+    const L_ss = Math.hypot(rockerRear.x - horstPivot.x, rockerRear.y - horstPivot.y);
     const L_rocker = Math.hypot(rockerRear.x - rockerPivot.x, rockerRear.y - rockerPivot.y);
-    const restCsAng = Math.atan2(rAxle.y - mainPivot.y, rAxle.x - mainPivot.x);
-    const restSsAng = Math.atan2(rockerRear.y - rAxle.y, rockerRear.x - rAxle.x);
+    const restCsAng = Math.atan2(horstPivot.y - mainPivot.y, horstPivot.x - mainPivot.x);
+    const restSsAng = Math.atan2(rockerRear.y - horstPivot.y, rockerRear.x - horstPivot.x);
     const restRockerAng = Math.atan2(rockerRear.y - rockerPivot.y, rockerRear.x - rockerPivot.x);
     const restShBodyAng = Math.atan2(shockRear.y - shockFront.y, shockRear.x - shockFront.x);
     const restShShaftAng = Math.atan2(shockFront.y - shockRear.y, shockFront.x - shockRear.x);
@@ -2934,8 +2939,10 @@ const Bike3DBuilder = {
       glbChainstays, glbSeatstays, glbRockerLink, glbShockBody, glbShockShaft,
       glbCrank, glbDrivetrain, bbCtr, restChainAng, glbFrontWheel, glbRearWheel, dropper, swapFork, swapShock, isCustomFork, isCustomShock,
       sFrame, offX, offY, forkDir, maxForkTravel: 0.190,
-      mainPivot, rockerPivot, rockerRear, shockFront, shockRear, L_cs, L_ss, L_rocker,
+      mainPivot, horstPivot, rockerPivot, rockerRear, shockFront, shockRear, L_cs, L_ss, L_rocker,
       restCsAng, restSsAng, restRockerAng, restShBodyAng, restShShaftAng,
+      axRelX: rAxle.x - horstPivot.x, axRelY: rAxle.y - horstPivot.y,
+      ssShRelX: shockRear.x - horstPivot.x, ssShRelY: shockRear.y - horstPivot.y,
       shRelX: shockRear.x - rockerPivot.x, shRelY: shockRear.y - rockerPivot.y,
       htTopWX: htTop.x * sFrame + offX, htTopWY: htTop.y * sFrame + offY,
       htBotWX: htBot.x * sFrame + offX, htBotWY: htBot.y * sFrame + offY,
@@ -8139,44 +8146,89 @@ const Bike3DBuilder = {
 
       const rGX = (rWX - g.offX) / g.sFrame;
       const rGY = (rWY - g.offY) / g.sFrame;
-      const csAngLive = Math.atan2(rGY - g.mainPivot.y, rGX - g.mainPivot.x);
-      const csClamped = this._clamp4BarAxle(g.mainPivot, g.L_cs, g.rockerPivot, g.L_rocker, g.L_ss, csAngLive);
-      const axG = csClamped.axG;
-      const csAngSafe = csClamped.csAng;
-      const rrLive = this._solveCircle2D(g.rockerPivot, g.L_rocker, axG, g.L_ss, -1);
-      const dRocker = Math.atan2(rrLive.y - g.rockerPivot.y, rrLive.x - g.rockerPivot.x) - g.restRockerAng;
+      const isTorque4Bar = !!(rig.glbTorque && g.horstPivot);
+      let axG = null, rrLive = null, hpLive = null, shRearLive = null, mxBotLive = null;
 
-      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngSafe - g.restCsAng;
-      if (g.glbSeatstays) {
-        g.glbSeatstays.position.set(axG.x, axG.y, 0);
-        g.glbSeatstays.rotation.z = Math.atan2(rrLive.y - axG.y, rrLive.x - axG.x) - g.restSsAng;
-      }
-      if (g.glbRockerLink) g.glbRockerLink.rotation.z = dRocker;
-
-      let shRearLive = null;
-      let mxBotLive = null;
-      if (isSender6Bar) {
-        // EXACT 6-BAR CANYON SENDER MX-LINK SOLVER!
-        // RockerLink lifts vertical MxLink -> swings LowerLink bellcrank CW around lowerPivot -> compresses DHX2 through split seat tube!
-        mxBotLive = this._solveCircle2D(g.lowerPivot, g.L_low, rrLive, g.L_mx, 1);
-        let dLower = Math.atan2(mxBotLive.y - g.lowerPivot.y, mxBotLive.x - g.lowerPivot.x) - g.restLowerAng;
-        if (dLower > Math.PI) dLower -= Math.PI * 2;
-        if (dLower < -Math.PI) dLower += Math.PI * 2;
-        const mxAngLive = Math.atan2(mxBotLive.y - rrLive.y, mxBotLive.x - rrLive.x);
-        g.glbMxLink.position.set(rrLive.x, rrLive.y, 0);
-        g.glbMxLink.rotation.z = mxAngLive - g.restMxAng;
-        g.glbLowerLink.rotation.z = dLower;
-        const cL = Math.cos(dLower), sL = Math.sin(dLower);
-        shRearLive = {
-          x: g.lowerPivot.x + g.lowShRelX * cL - g.lowShRelY * sL,
-          y: g.lowerPivot.y + g.lowShRelX * sL + g.lowShRelY * cL
+      if (isTorque4Bar) {
+        // EXACT CANYON TORQUE TRIPLE-PHASE 4-BAR HORST-LINK + SEATSTAY SHOCK-EXTENSION SOLVER!
+        // Chainstay swings mainPivot->horstPivot; Seatstay carries both Rear Axle & forward LO/HI flip-chip shock yoke;
+        // Rocker Link wraps front of seat tube (20 Nm) up-rear to seatstay pivot (matte black cap).
+        const evalTorque = (dCs) => {
+          const ang = g.restCsAng + dCs;
+          const hp = { x: g.mainPivot.x + Math.cos(ang) * g.L_cs, y: g.mainPivot.y + Math.sin(ang) * g.L_cs };
+          const rr = this._solveCircle2D(g.rockerPivot, g.L_rocker, hp, g.L_ss, -1);
+          const dSs = Math.atan2(rr.y - hp.y, rr.x - hp.x) - g.restSsAng;
+          const cS = Math.cos(dSs), sS = Math.sin(dSs);
+          const ax = { x: hp.x + g.axRelX * cS - g.axRelY * sS, y: hp.y + g.axRelX * sS + g.axRelY * cS };
+          const shR = { x: hp.x + g.ssShRelX * cS - g.ssShRelY * sS, y: hp.y + g.ssShRelX * sS + g.ssShRelY * cS };
+          return { hp, rr, dSs, ax, shR };
         };
+        let loCs = 0.08, hiCs = -0.48;
+        if (rGY <= evalTorque(loCs).ax.y) {
+          hiCs = loCs;
+        } else if (rGY >= evalTorque(hiCs).ax.y) {
+          loCs = hiCs;
+        } else {
+          for (let iter = 0; iter < 9; iter++) {
+            const mid = (loCs + hiCs) * 0.5;
+            if (evalTorque(mid).ax.y < rGY) loCs = mid;
+            else hiCs = mid;
+          }
+        }
+        const dCsLive = (loCs + hiCs) * 0.5;
+        const tq = evalTorque(dCsLive);
+        axG = tq.ax;
+        rrLive = tq.rr;
+        hpLive = tq.hp;
+        shRearLive = tq.shR;
+        let dRocker = Math.atan2(rrLive.y - g.rockerPivot.y, rrLive.x - g.rockerPivot.x) - g.restRockerAng;
+        if (dRocker > Math.PI) dRocker -= Math.PI * 2;
+        if (dRocker < -Math.PI) dRocker += Math.PI * 2;
+
+        if (g.glbChainstays) g.glbChainstays.rotation.z = dCsLive;
+        if (g.glbSeatstays) {
+          g.glbSeatstays.position.set(hpLive.x, hpLive.y, 0);
+          g.glbSeatstays.rotation.z = tq.dSs;
+        }
+        if (g.glbRockerLink) g.glbRockerLink.rotation.z = dRocker;
       } else {
-        const cR = Math.cos(dRocker), sR = Math.sin(dRocker);
-        shRearLive = {
-          x: g.rockerPivot.x + g.shRelX * cR - g.shRelY * sR,
-          y: g.rockerPivot.y + g.shRelX * sR + g.shRelY * cR
-        };
+        const csAngLive = Math.atan2(rGY - g.mainPivot.y, rGX - g.mainPivot.x);
+        const csClamped = this._clamp4BarAxle(g.mainPivot, g.L_cs, g.rockerPivot, g.L_rocker, g.L_ss, csAngLive);
+        axG = csClamped.axG;
+        const csAngSafe = csClamped.csAng;
+        rrLive = this._solveCircle2D(g.rockerPivot, g.L_rocker, axG, g.L_ss, -1);
+        const dRocker = Math.atan2(rrLive.y - g.rockerPivot.y, rrLive.x - g.rockerPivot.x) - g.restRockerAng;
+
+        if (g.glbChainstays) g.glbChainstays.rotation.z = csAngSafe - g.restCsAng;
+        if (g.glbSeatstays) {
+          g.glbSeatstays.position.set(axG.x, axG.y, 0);
+          g.glbSeatstays.rotation.z = Math.atan2(rrLive.y - axG.y, rrLive.x - axG.x) - g.restSsAng;
+        }
+        if (g.glbRockerLink) g.glbRockerLink.rotation.z = dRocker;
+
+        if (isSender6Bar) {
+          // EXACT 6-BAR CANYON SENDER MX-LINK SOLVER!
+          // RockerLink lifts vertical MxLink -> swings LowerLink bellcrank CW around lowerPivot -> compresses DHX2 through split seat tube!
+          mxBotLive = this._solveCircle2D(g.lowerPivot, g.L_low, rrLive, g.L_mx, 1);
+          let dLower = Math.atan2(mxBotLive.y - g.lowerPivot.y, mxBotLive.x - g.lowerPivot.x) - g.restLowerAng;
+          if (dLower > Math.PI) dLower -= Math.PI * 2;
+          if (dLower < -Math.PI) dLower += Math.PI * 2;
+          const mxAngLive = Math.atan2(mxBotLive.y - rrLive.y, mxBotLive.x - rrLive.x);
+          g.glbMxLink.position.set(rrLive.x, rrLive.y, 0);
+          g.glbMxLink.rotation.z = mxAngLive - g.restMxAng;
+          g.glbLowerLink.rotation.z = dLower;
+          const cL = Math.cos(dLower), sL = Math.sin(dLower);
+          shRearLive = {
+            x: g.lowerPivot.x + g.lowShRelX * cL - g.lowShRelY * sL,
+            y: g.lowerPivot.y + g.lowShRelX * sL + g.lowShRelY * cL
+          };
+        } else {
+          const cR = Math.cos(dRocker), sR = Math.sin(dRocker);
+          shRearLive = {
+            x: g.rockerPivot.x + g.shRelX * cR - g.shRelY * sR,
+            y: g.rockerPivot.y + g.shRelX * sR + g.shRelY * cR
+          };
+        }
       }
       const liveShAng = Math.atan2(shRearLive.y - g.shockFront.y, shRearLive.x - g.shockFront.x);
       const liveShLen = Math.hypot(shRearLive.x - g.shockFront.x, shRearLive.y - g.shockFront.y);
@@ -8239,6 +8291,26 @@ const Bike3DBuilder = {
             { ax: lpW.x, ay: lpW.y, bx: mxW.x, by: mxW.y, role: 'lower' },
             { ax: lpW.x, ay: lpW.y, bx: srW.x, by: srW.y, role: 'lower' },
             { ax: mxW.x, ay: mxW.y, bx: srW.x, by: srW.y, role: 'lower' },
+            { ax: sfW.x, ay: sfW.y, bx: srW.x, by: srW.y, role: 'shock' }
+          ];
+        } else if (isTorque4Bar && hpLive) {
+          const hpW = toW(hpLive);
+          bolts = [
+            { x: mpW.x, y: mpW.y, w: 0.104, r: 0.0175, role: 'cs' },
+            { x: hpW.x, y: hpW.y, w: 0.174, r: 0.014, role: 'cs' },
+            { x: rwX, y: rwY, w: 0.176, r: 0.015, role: 'ss' },
+            { x: rpW.x, y: rpW.y, w: 0.094, r: 0.019, role: 'rocker' },
+            { x: rrW.x, y: rrW.y, w: 0.094, r: 0.0155, role: 'ss' },
+            { x: sfW.x, y: sfW.y, w: 0.064, r: 0.012, role: 'shock' },
+            { x: srW.x, y: srW.y, w: 0.068, r: 0.013, role: 'shock' }
+          ];
+          links = [
+            { ax: mpW.x, ay: mpW.y, bx: hpW.x, by: hpW.y, role: 'cs' },
+            { ax: hpW.x, ay: hpW.y, bx: rwX, by: rwY, role: 'ss' },
+            { ax: hpW.x, ay: hpW.y, bx: rrW.x, by: rrW.y, role: 'ss' },
+            { ax: rwX, ay: rwY, bx: rrW.x, by: rrW.y, role: 'ss' },
+            { ax: rrW.x, ay: rrW.y, bx: srW.x, by: srW.y, role: 'ss' },
+            { ax: rpW.x, ay: rpW.y, bx: rrW.x, by: rrW.y, role: 'rocker' },
             { ax: sfW.x, ay: sfW.y, bx: srW.x, by: srW.y, role: 'shock' }
           ];
         } else {
