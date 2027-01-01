@@ -40,6 +40,7 @@ function createBike(startX = 120) {
   const isSender = model === 'sender';
   const isTorque = model === 'torque';
   const isStatus2 = model === 'status2';
+  const isDemo11 = model === 'demo11';
   const isTues = model === 'tues';
   const isMetaSx = model === 'metasx' || model === 'metasx_legacy';
   const isTyee = model === 'tyee' || model === 'tyee_legacy';
@@ -48,7 +49,7 @@ function createBike(startX = 120) {
 
   const extraForkLift = (forkSpec && forkSpec.frontRest > 118) ? 14 : (forkSpec && forkSpec.frontRest > 106) ? 6 : 0;
   const cx = safeX;
-  const cy = groundY - (isMonster ? 88 : isTrickshot ? 66 : isCityOne ? 68 : isCoop ? 70 : (isCoop33 || isHabit3) ? 72 : (isMetaSx || isTyee || isNomad || isGrimDonut || isSender || isTorque || isStatus2 || isTues) ? 74 : 74) - extraForkLift;
+  const cy = groundY - (isMonster ? 88 : isTrickshot ? 66 : isCityOne ? 68 : isCoop ? 70 : (isCoop33 || isHabit3) ? 72 : (isMetaSx || isTyee || isNomad || isGrimDonut || isSender || isTorque || isStatus2 || isDemo11 || isTues) ? 74 : 74) - extraForkLift;
 
   // Front fork strut angle (Grim Donut V2: 57° super-slack!, DH/Sender/Tues: 63°, Nomad/Torque/Status 2: 63.5°, Capra/META SX/Tyee Enduro: 64.5°, Habit 3/Co-op Trail: 65.5–66°, Co-op XC: 68°, Trickshot DJ: 69°, CityOne E-Bike: 69.5°)
   const fDx = isGrimDonut ? 10.4 : isCityOne ? 6.0 : isTrickshot ? 6.2 : isCoop ? 6.5 : (isCoop33 || isHabit3) ? 7.2 : (isNomad || isTorque || isStatus2) ? 8.0 : (isCapra || isMetaSx || isTyee) ? 7.4 : 8.4;
@@ -103,6 +104,12 @@ function createBike(startX = 120) {
     rearMountX = -70; rearMountY = -16; rearRest = 56.5; rearTravel = 19.5; rearMm = 170;
     frontRadius = 40; rearRadius = 35.5;
     fSpring = 2420; rSpring = 2680; fComp = 84; rComp = 86; fReb = 134; rReb = 136;
+  } else if (isDemo11) {
+    // Specialized S-Works Demo 11: 17.4 kg 29"/27.5" mullet 200mm High-Pivot 6-bar DH sled
+    bikeMass = 17.4;
+    rearMountX = -72; rearMountY = -18; rearRest = 62.5; rearTravel = 22.5; rearMm = 200;
+    frontRadius = 40; rearRadius = 35.5;
+    fSpring = 2160; rSpring = 2340; fComp = 78; rComp = 80; fReb = 128; rReb = 132;
   } else if (isStatus2) {
     // Specialized Status 2 170: 16.5 kg 29"/27.5" mullet 170mm alloy FSR coil freeride/enduro bike
     bikeMass = 16.5;

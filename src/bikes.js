@@ -599,7 +599,12 @@ function drawDHWheel(w, isFront, model) {
   // Tire sidewall branding
   ctx.font = '900 6.4px Inter, sans-serif';
   ctx.textAlign = 'center';
-  if (model === 'status2') {
+  if (model === 'demo11') {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText('CANNIBAL T9', 0, -r * 0.79);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText('S-WORKS', 0, r * 0.84);
+  } else if (model === 'status2') {
     ctx.fillStyle = '#e2e8f0';
     ctx.fillText(isFront ? 'BUTCHER T9' : 'BUTCHER T9', 0, -r * 0.79);
     ctx.fillStyle = '#eab308';
@@ -5915,6 +5920,40 @@ function drawTuesFrame2D(b) {
   if (!b._srHideCranks) drawCrankSet(b, bb, { ringR: 9.2, ringStroke: '#111827', pinColor: '#94a3b8', boltR: 3.2, crankColor: '#111827' });
 }
 
+function drawDemo11Frame2D(b) {
+  // SPECIALIZED S-WORKS DEMO 11 (2D): Marbled Crimson Carbon + 6-Bar High-Pivot Bellcrank + Öhlins TTX22M Yellow Coil!
+  const rx = b.rear.x, ry = b.rear.y;
+  const bb = localToWorld(b, -16, 24);
+  const htTop = localToWorld(b, 31, -48), htBot = localToWorld(b, 37, -36);
+  const stTop = localToWorld(b, -26, -24), mainPiv = localToWorld(b, -16, 16);
+  const rkPiv = localToWorld(b, -19, -2), rkRear = localToWorld(b, -30, -1);
+  const horst = { x: rx + 5, y: ry + 2 };
+  const shF = localToWorld(b, 11, -10), shR = localToWorld(b, -11, 5);
+  b._wbShockA = { x: shF.x, y: shF.y }; b._wbShockB = { x: shR.x, y: shR.y };
+  if (!b._wbHideShock) {
+    const shSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec('demo11') : SHOCK_CATALOG.ohlins_ttx;
+    drawCustomRearShock(shF, shR, shSpec, 25, b.rear.maxCompPct || b.rear.compressionPct, false);
+  }
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#991b22'; ctx.lineWidth = 6.4;
+  ctx.beginPath(); ctx.moveTo(mainPiv.x, mainPiv.y); ctx.lineTo(horst.x, horst.y); ctx.lineTo(rx, ry); ctx.lineTo(rkRear.x, rkRear.y); ctx.stroke();
+  ctx.strokeStyle = '#b91c2a'; ctx.lineWidth = 9.0;
+  ctx.beginPath(); ctx.moveTo(htBot.x, htBot.y); ctx.lineTo(bb.x, bb.y); ctx.stroke();
+  ctx.lineWidth = 7.0;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 7.4;
+  ctx.beginPath(); ctx.moveTo(bb.x, bb.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 9.2;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(htBot.x, htBot.y); ctx.stroke();
+  ctx.strokeStyle = '#181c22'; ctx.lineWidth = 5.4;
+  ctx.beginPath(); ctx.moveTo(rkPiv.x, rkPiv.y); ctx.lineTo(rkRear.x, rkRear.y); ctx.stroke();
+  for (const pt of [mainPiv, horst, rkPiv, rkRear, shF, shR]) {
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(pt.x, pt.y, 1.1, 0, Math.PI * 2); ctx.fill();
+  }
+  if (!b._srHideCranks) drawCrankSet(b, bb, { ringR: 9.0, ringStroke: '#111827', pinColor: '#94a3b8', boltR: 3.0, crankColor: '#111827' });
+}
+
 function drawStatus2Frame2D(b) {
   // SPECIALIZED STATUS 2 170 (2D): Satin Harvest Gold / Obsidian Fade + Articulated 4-Bar FSR Horst-Link + Fox DHX Coil!
   const rx = b.rear.x, ry = b.rear.y;
@@ -6041,6 +6080,7 @@ function drawBike(b) {
     else if (model === 'sender') drawSenderFrame2D(b);
     else if (model === 'torque') drawTorqueFrame2D(b);
     else if (model === 'status2') drawStatus2Frame2D(b);
+    else if (model === 'demo11') drawDemo11Frame2D(b);
     else if (model === 'tues') drawTuesFrame2D(b);
     else if (model === 'coop33' || model === 'coop33_legacy') drawCoop33Frame(b);
     else if (model === 'coop' || model === 'coop_legacy') drawCoopFrame(b);
@@ -6090,6 +6130,7 @@ function drawBike(b) {
     else if (model === 'sender') drawSenderFrame2D(b);
     else if (model === 'torque') drawTorqueFrame2D(b);
     else if (model === 'status2') drawStatus2Frame2D(b);
+    else if (model === 'demo11') drawDemo11Frame2D(b);
     else if (model === 'tues') drawTuesFrame2D(b);
     else if (model === 'v10' || model === 'v10_legacy') drawV10Frame(b);
     else drawTrickshotFrame(b);
@@ -6128,6 +6169,7 @@ function drawBike(b) {
     else if (model === 'sender') drawSenderFrame2D(b);
     else if (model === 'torque') drawTorqueFrame2D(b);
     else if (model === 'status2') drawStatus2Frame2D(b);
+    else if (model === 'demo11') drawDemo11Frame2D(b);
     else if (model === 'tues') drawTuesFrame2D(b);
     else if (model === 'coop33' || model === 'coop33_legacy') drawCoop33Frame(b);
     else if (model === 'coop' || model === 'coop_legacy') drawCoopFrame(b);
@@ -6312,6 +6354,7 @@ function renderBikePreview(previewCanvas, modelKey, previewOpts = null) {
     else if (modelKey === 'sender') drawSenderFrame2D(pb);
     else if (modelKey === 'torque') drawTorqueFrame2D(pb);
     else if (modelKey === 'status2') drawStatus2Frame2D(pb);
+    else if (modelKey === 'demo11') drawDemo11Frame2D(pb);
     else if (modelKey === 'tues') drawTuesFrame2D(pb);
     else if (modelKey === 'coop33' || modelKey === 'coop33_legacy') drawCoop33Frame(pb);
     else if (modelKey === 'coop' || modelKey === 'coop_legacy') drawCoopFrame(pb);
@@ -6435,6 +6478,7 @@ function renderBikeWorkbenchFrame(targetCtx, modelKey, logW, logH, opts = {}) {
     else if (modelKey === 'sender') drawSenderFrame2D(pb);
     else if (modelKey === 'torque') drawTorqueFrame2D(pb);
     else if (modelKey === 'status2') drawStatus2Frame2D(pb);
+    else if (modelKey === 'demo11') drawDemo11Frame2D(pb);
     else if (modelKey === 'tues') drawTuesFrame2D(pb);
     else if (modelKey === 'coop33' || modelKey === 'coop33_legacy') drawCoop33Frame(pb);
     else if (modelKey === 'coop' || modelKey === 'coop_legacy') drawCoopFrame(pb);

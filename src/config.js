@@ -86,13 +86,23 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.9.2';
+const GAME_VERSION = 'v3.10.0';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.10.0',
+    title: 'Added Full 3D Specialized S-Works Demo 11 (6-Bar High-Pivot DH) & Status 2 Alignment Fix',
+    tag: 'Latest',
+    items: [
+      'Added the full 3D Specialized S-Works Demo 11 mullet DH machine in glossy Marbled Crimson Red carbon with Öhlins DH38 m.2 dual-crown fork, Öhlins TTX22M.2 yellow coil shock & gold piggyback reservoir, matte-black HighGear mid-mounted drive enclosure, SRAM XX DH crankset, 32T HighGear idler sprocket, 7-speed 3D toothed DH cassette, DT Swiss EX 471 rims, S-Works Cannibal tires, and white S-WORKS / SPECIALIZED graphics.',
+      'Built an exact closed-loop 6-bar High-Pivot Pull-Link Bellcrank solver animating the high-pivot chainstay + forward push-nose arm, horizontal CNC truss upper rocker, forged PushLink coupler strut, lower CNC shock bellcrank, Horst-link seatstay dropout, and coaxial yellow coil shock — complete with 10 dual-sided CNC linkage bolts and full color-coded 6-bar Linkage X-Ray ("X") lines.',
+      'Specialized Status 2 170: Fixed seat tube-to-dropper collar alignment (-0.258, 0.842) and rebuilt both the Fox DHX upper shock body/piggyback and helical black coil spring strictly coaxial along the shock axis.'
+    ]
+  },
+  {
     version: 'v3.9.2',
     title: 'Status 2 170 Solid Headtube/Seat-Tube Fix & Nomad MX Slotted VPP Linkage + Deeper Travel',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Specialized Status 2 170: Fixed the inverted swept-tube triangle winding that caused backface culling (making the headtube and seat tube look transparent) so both tubes are now 100% solid and opaque, and aligned the tapered headtube coaxially with the Fox 38 fork steerer/crown.',
       'Santa Cruz Nomad MX: Rebuilt the Upper VPP Link into its signature slotted twin-rail CNC link with an open central oval weight-relief cutout window and concentric bearing caps, rebuilt the Lower VPP Link into a sculpted forged bellcrank with shock-eyelet clevis tabs, added the closing lower-link X-Ray edge, and increased rear travel (20.5 → 22.8, softer plush spring/damping, wider VPP solver range & calibrated ride height) for full deep 170mm+ lower-link VPP compression.'
@@ -1613,6 +1623,35 @@ const BIKE_SPECS = {
     dropperText: 'X-Fusion Manic Dropper',
     description: 'Full 3D Specialized Status 2 170 freeride/enduro alloy mullet in Satin Harvest Gold & Obsidian fade, featuring an articulated 4-bar FSR Horst-Link driving a Fox DHX Performance coil shock, 170mm black-stanchion Fox 38 Rhythm fork, side-load bottle cage, Butcher T9 tires, and Shimano Deore 12-speed drivetrain.',
     stats: { suspension: 87, agility: 84, pop: 85, speed: 87, durability: 93 }
+  },
+  demo11: {
+    brand: 'Specialized',
+    name: 'S-Works Demo 11',
+    shortName: 'Demo 11',
+    type: 'DH',
+    suspension: 'Full-Sus',
+    crown: 'Dual-Crown',
+    defaultFork: 'ohlins_dh38',
+    defaultShock: 'ohlins_ttx',
+    sub: 'DH • 200mm High-Pivot 6-Bar 3D',
+    badge: 'DEMO 11 • 200mm',
+    frontLabel: 'ÖHLINS DH38',
+    rearLabel: 'TTX22M 6-BAR',
+    inertia: 54500,
+    airPitchMul: 0.96,
+    hopMul: 0.98,
+    pedalMul: 1.02,
+    manualMul: 0.98,
+    chainringT: 32,
+    cassette: [25, 22, 19, 17, 15, 13, 11],
+    startGear: 2,
+    travelText: '200mm / 200mm',
+    wheelSize: '29" / 27.5" Mullet',
+    gearsText: '7-Speed SRAM XX DH',
+    brakesText: '220mm / 203mm 4-Piston DH',
+    dropperText: 'Thomson DH Post',
+    description: 'Full 3D Specialized S-Works Demo 11 World Cup DH mullet in Marbled Crimson carbon featuring the 6-bar High-Pivot Pull-Link Bellcrank suspension, HighGear mid-mounted drive box, Öhlins DH38 m.2 dual-crown fork, Öhlins TTX22M.2 yellow coil shock, and DT Swiss EX 471 rims.',
+    stats: { suspension: 97, agility: 66, pop: 64, speed: 97, durability: 93 }
   },
   capra: {
     brand: 'YT',
