@@ -402,6 +402,7 @@ function handleKey(code, pressed) {
   else if (code === 'ShiftLeft' || code === 'ShiftRight') keys.manual = pressed;
   else if (pressed && code === 'KeyF' && menusHidden()) toggleSlomo();
   else if (pressed && code === 'KeyC' && menusHidden()) cycleCameraMode();
+  else if (pressed && code === 'KeyX' && (menusHidden() || (showroomOverlay && !showroomOverlay.classList.contains('hidden')))) toggleLinkageOverlay();
   else if (pressed && code === 'Digit1' && menusHidden()) setTimeScale(1.0, true);
   else if (pressed && code === 'Digit2' && menusHidden()) setTimeScale(0.5, true);
   else if (pressed && code === 'Digit3' && menusHidden()) setTimeScale(0.25, true);
@@ -991,6 +992,23 @@ if (btnShowroomCranks) btnShowroomCranks.addEventListener('click', () => {
     Bike3DPreview.setShowroomHideCranks(hidden);
   }
 });
+
+function toggleLinkageOverlay(forceVal = null) {
+  tuning.showLinkageOverlay = (forceVal === null) ? !tuning.showLinkageOverlay : !!forceVal;
+  const on = tuning.showLinkageOverlay;
+  const btnSrXray = document.getElementById('btn-showroom-xray');
+  if (btnSrXray) btnSrXray.classList.toggle('active', on);
+  const leg = document.getElementById('linkage-xray-legend');
+  if (leg) leg.classList.toggle('hidden', !on);
+  if (typeof showTrickToast === 'function' && menusHidden()) {
+    showTrickToast(on ? '🔗 LINKAGE X-RAY: ON (X)' : '🔗 LINKAGE X-RAY: OFF', on ? 'good' : 'neutral');
+  }
+  if (typeof Bike3DPreview !== 'undefined' && Bike3DPreview._showroom && Bike3DPreview._showroom.active) {
+    Bike3DPreview._renderShowroomFrame(0);
+  }
+}
+const btnShowroomXray = document.getElementById('btn-showroom-xray');
+if (btnShowroomXray) btnShowroomXray.addEventListener('click', () => toggleLinkageOverlay());
 const btnShowroomToggleFilter = document.getElementById('btn-showroom-toggle-filter');
 const showroomFilterPanel = document.getElementById('showroom-filter-panel');
 if (btnShowroomToggleFilter && showroomFilterPanel) {

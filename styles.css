@@ -3808,3 +3808,45 @@ body.platform-mobile .pill-btn {
     max-height: calc(100vh - 150px);
   }
 }
+
+.linkage-xray-legend {
+  position: fixed;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(9, 13, 22, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(8px);
+  font-size: 11px;
+  font-weight: 700;
+  color: #e2e8f0;
+  pointer-events: none;
+}
+.linkage-xray-legend.hidden {
+  display: none;
+}
+.linkage-xray-legend .lx-title {
+  color: #38bdf8;
+  letter-spacing: 0.04em;
+  margin-right: 4px;
+}
+.linkage-xray-legend .lx-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.linkage-xray-legend .lx-item i {
+  display: inline-block;
+  width: 11px;
+  height: 4px;
+  border-radius: 2px;
+}

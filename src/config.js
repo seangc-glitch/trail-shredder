@@ -86,13 +86,23 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.7.1';
+const GAME_VERSION = 'v3.8.0';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.8.0',
+    title: 'Authentic Canyon Sender 6-Bar MX-Link, Universal CNC Linkage Bolts & Press "X" Linkage X-Ray Mode',
+    tag: 'Latest',
+    items: [
+      'Rebuilt the Canyon Sender CFR rear suspension into its authentic 6-bar MX-Link system: split seat-tube shock window, horizontal upper rocker, sculpted vertical MX-Link push/pull strut behind the seat tube, lower CNC bellcrank driving the diagonal Fox DHX2 coil shock, and Horst-link pivot hardware.',
+      'Added machined 3D dual-sided CNC linkage pivot bolts across every single bike in the game, synced live to every moving suspension pivot.',
+      'Added Live Linkage X-Ray Mode (press "X" while riding or in the Showroom, or click "🔗 Linkage (X)" in the Showroom): outlines every bike\'s real kinematic linkage in distinct glowing colors (Cyan chainstay, Green seatstay, Gold upper rocker, Purple/Magenta secondary MX-Link / VPP lower link, Orange shock stroke, White fork travel) so you can watch every linkage work in real time.'
+    ]
+  },
+  {
     version: 'v3.7.1',
     title: 'Upgraded Main Menu Soundtrack: Louder Drums, Earlier Drop & 24-Bar Arrangement',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Rebuilt the main menu soundtrack into an evolving 24-bar, 96 BPM arrangement with fresh chord progressions across A1, A2, B1, B2, Bridge, Build, and Chorus sections so it feels far less repetitive.',
       'Drums now start almost immediately: a quick 1-bar pulse intro with a crisp hi-hat and tom pickup drops straight into the full beat at ~2.5s instead of waiting 11s.',
@@ -351,7 +361,8 @@ const tuning = {
   speedUnit: gameSettings.speedUnit || 'mph',
   showRider: gameSettings.showRider !== false,
   rendererMode: gameSettings.rendererMode || '2.5d',
-  cameraMode: 'side' // 'side' | 'closeup' | 'fork' | 'chase' | 'fpv'
+  cameraMode: 'side', // 'side' | 'closeup' | 'fork' | 'chase' | 'fpv'
+  showLinkageOverlay: false
 };
 
 // Per-bike custom installed forks & shocks (set via Garage Quick / Manual Install)

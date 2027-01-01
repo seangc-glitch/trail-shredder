@@ -5752,28 +5752,48 @@ function drawGrimDonutFrame2D(b) {
 }
 
 function drawSenderFrame2D(b) {
-  // CANYON SENDER CFR (2D): Pearl-White Front Triangle, Black Rear + High-Pivot Idler + Diagonal Black Coil DHX2!
+  // CANYON SENDER CFR (2D): Pearl-White Front Triangle + Split Seat-Tube Window + Authentic 6-Bar MX-Link + Diagonal Black Coil DHX2!
   const rx = b.rear.x, ry = b.rear.y;
-  const bb = localToWorld(b, -15, 24);
-  const htTop = localToWorld(b, 28, -56), htBot = localToWorld(b, 36, -40);
-  const stTop = localToWorld(b, -22, -22), mainPiv = localToWorld(b, -16, 17);
-  const shF = localToWorld(b, 6, -4), shR = localToWorld(b, -16, 8);
+  const bb = localToWorld(b, -16, 24);
+  const htTop = localToWorld(b, 28, -56), htBot = localToWorld(b, 35, -42);
+  const stTop = localToWorld(b, -22, -24), mainPiv = localToWorld(b, -17, 19);
+  const rComp = Math.max(0, Math.min(1, b.rear.compressionPct || 0));
+  const rkPiv = localToWorld(b, -16, -2);
+  const rkRear = localToWorld(b, -26 + rComp * 3.2, -3 - rComp * 6.5);
+  const lowPiv = localToWorld(b, -19, 11);
+  const mxBot = localToWorld(b, -24 + rComp * 1.0, 15 - rComp * 7.2);
+  const shF = localToWorld(b, 6, -8), shR = localToWorld(b, -21 + rComp * 6.0, 5 - rComp * 1.2);
   b._wbShockA = { x: shF.x, y: shF.y }; b._wbShockB = { x: shR.x, y: shR.y };
+  b._sender2D = { mainPiv, rkPiv, rkRear, lowPiv, mxBot, shF, shR };
   if (!b._wbHideShock) {
     const shSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec('sender') : SHOCK_CATALOG.fox_dhx2;
-    drawCustomRearShock(shF, shR, shSpec, 24, b.rear.maxCompPct || b.rear.compressionPct, false);
+    drawCustomRearShock(shF, shR, shSpec, 26, b.rear.maxCompPct || b.rear.compressionPct, false);
   }
-  ctx.lineCap = 'round';
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // Black rear chainstay & seatstay
   ctx.strokeStyle = '#141820'; ctx.lineWidth = 6.2;
-  ctx.beginPath(); ctx.moveTo(mainPiv.x, mainPiv.y); ctx.lineTo(rx, ry); ctx.lineTo(shR.x, shR.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mainPiv.x, mainPiv.y); ctx.lineTo(rx, ry); ctx.lineTo(rkRear.x, rkRear.y); ctx.stroke();
+  // Pearl-white front triangle
   ctx.strokeStyle = '#f1f5f9'; ctx.lineWidth = 9.0;
   ctx.beginPath(); ctx.moveTo(htBot.x, htBot.y); ctx.lineTo(bb.x, bb.y); ctx.stroke();
   ctx.lineWidth = 7.2;
   ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
-  ctx.lineWidth = 7.6;
+  ctx.lineWidth = 7.0;
   ctx.beginPath(); ctx.moveTo(bb.x, bb.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
   ctx.lineWidth = 9.5;
   ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(htBot.x, htBot.y); ctx.stroke();
+  // 6-Bar MX-Link: Upper Horizontal Rocker + Vertical MX-Link Strut + Lower CNC Bellcrank!
+  ctx.strokeStyle = '#1e2430'; ctx.lineWidth = 5.4;
+  ctx.beginPath(); ctx.moveTo(rkPiv.x, rkPiv.y); ctx.lineTo(rkRear.x, rkRear.y); ctx.stroke();
+  ctx.lineWidth = 4.6;
+  ctx.beginPath(); ctx.moveTo(rkRear.x, rkRear.y); ctx.lineTo(mxBot.x, mxBot.y); ctx.stroke();
+  ctx.lineWidth = 4.4;
+  ctx.beginPath(); ctx.moveTo(lowPiv.x, lowPiv.y); ctx.lineTo(mxBot.x, mxBot.y); ctx.lineTo(shR.x, shR.y); ctx.closePath(); ctx.stroke();
+  // Crisp CNC linkage pivot bolts
+  for (const pt of [mainPiv, rkPiv, rkRear, lowPiv, mxBot, shF, shR]) {
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(pt.x, pt.y, 2.7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(pt.x, pt.y, 1.3, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.save();
   ctx.translate((htBot.x + bb.x) * 0.5, (htBot.y + bb.y) * 0.5);
   ctx.rotate(Math.atan2(htBot.y - bb.y, htBot.x - bb.x));
@@ -6042,7 +6062,61 @@ function drawBike(b) {
   }
 
   drawForkAndBars(b);
+  if (typeof tuning !== 'undefined' && tuning.showLinkageOverlay) {
+    drawLinkageXray2D(b, model);
+  }
   drawRider(b);
+}
+
+function drawLinkageXray2D(b, model) {
+  const rx = b.rear.x, ry = b.rear.y;
+  const crown = localToWorld(b, b.front.mountX, b.front.mountY);
+  const seg = (a, c, color, w = 3.2) => {
+    if (!a || !c) return;
+    ctx.strokeStyle = color; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+  };
+  const dot = (p, color = '#ffffff') => {
+    if (!p) return;
+    ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(p.x, p.y, 2.3, 0, Math.PI * 2); ctx.fill();
+  };
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (model === 'sender' && b._sender2D) {
+    const s = b._sender2D;
+    seg(s.mainPiv, { x: rx, y: ry }, '#38bdf8');
+    seg({ x: rx, y: ry }, s.rkRear, '#22c55e');
+    seg(s.rkPiv, s.rkRear, '#facc15');
+    seg(s.rkRear, s.mxBot, '#a855f7');
+    seg(s.lowPiv, s.mxBot, '#e879f9');
+    seg(s.lowPiv, s.shR, '#e879f9');
+    seg(s.mxBot, s.shR, '#e879f9');
+    seg(s.shF, s.shR, '#ff5722', 3.8);
+    if (!b.forkSnapped) seg(crown, { x: b.front.x, y: b.front.y }, '#f8fafc', 2.8);
+    [s.mainPiv, s.rkPiv, s.rkRear, s.lowPiv, s.mxBot, s.shF, s.shR, { x: rx, y: ry }].forEach((p) => dot(p));
+  } else {
+    const bb = localToWorld(b, -15, 22);
+    const shA = b._wbShockA, shB = b._wbShockB;
+    const isHt = (model === 'coop' || model === 'coop_legacy' || model === 'trickshot' || model === 'trickshot_legacy' || model === 'cityone' || model === 'cityone_legacy');
+    if (isHt) {
+      const st = localToWorld(b, -20, -24);
+      seg(bb, { x: rx, y: ry }, '#38bdf8');
+      seg(st, { x: rx, y: ry }, '#22c55e');
+      if (!b.forkSnapped) seg(crown, { x: b.front.x, y: b.front.y }, '#f8fafc', 2.8);
+      dot({ x: rx, y: ry }, '#38bdf8');
+    } else {
+      const mp = localToWorld(b, -16, 17);
+      const rp = localToWorld(b, -17, -4);
+      seg(mp, { x: rx, y: ry }, '#38bdf8');
+      seg({ x: rx, y: ry }, shB || rp, '#22c55e');
+      if (shB) seg(rp, shB, '#facc15');
+      if (shA && shB) seg(shA, shB, '#ff5722', 3.8);
+      if (!b.forkSnapped) seg(crown, { x: b.front.x, y: b.front.y }, '#f8fafc', 2.8);
+      [mp, rp, shA, shB, { x: rx, y: ry }].forEach((p) => dot(p));
+    }
+  }
+  ctx.restore();
 }
 
 function renderBikePreview(previewCanvas, modelKey, previewOpts = null) {

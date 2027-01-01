@@ -2665,7 +2665,7 @@ const Bike3DBuilder = {
   _ensureSenderGlb() {
     if (this._senderGlbPromise) return this._senderGlbPromise;
     if (typeof GLBLoader === 'undefined') return null;
-    this._senderGlbPromise = GLBLoader.load('assets/canyon-sender.glb')
+    this._senderGlbPromise = GLBLoader.load('assets/canyon-sender.glb?v=20270101o')
       .then((res) => {
         this._senderGlbScene = res.scene;
         this._senderGlbReady = true;
@@ -2692,15 +2692,20 @@ const Bike3DBuilder = {
     const fAxle = { x: 0.67285, y: 0.37691 }, rAxle = { x: -0.63000, y: 0.35400 };
     const htTop = { x: 0.31000, y: 1.04500 }, htBot = { x: 0.36902, y: 0.92917 };
     const bbCtr = { x: -0.17200, y: 0.34000 };
-    const mainPivot = { x: -0.180, y: 0.390 }, rockerPivot = { x: -0.165, y: 0.430 }, rockerRear = { x: -0.235, y: 0.500 };
-    const shockFront = { x: 0.048, y: 0.622 }, shockRear = { x: -0.185, y: 0.505 };
-    const shUpperOff = 0.046, shYokeLen = 0.058;
+    const mainPivot = { x: -0.178, y: 0.382 }, rockerPivot = { x: -0.165, y: 0.562 }, rockerRear = { x: -0.268, y: 0.570 };
+    const lowerPivot = { x: -0.196, y: 0.452 }, mxBot = { x: -0.248, y: 0.418 };
+    const shockFront = { x: 0.052, y: 0.618 }, shockRear = { x: -0.221, y: 0.507 };
+    const shUpperOff = 0.046, shYokeLen = 0.072;
     const L_cs = Math.hypot(rAxle.x - mainPivot.x, rAxle.y - mainPivot.y);
     const L_ss = Math.hypot(rockerRear.x - rAxle.x, rockerRear.y - rAxle.y);
     const L_rocker = Math.hypot(rockerRear.x - rockerPivot.x, rockerRear.y - rockerPivot.y);
+    const L_mx = Math.hypot(mxBot.x - rockerRear.x, mxBot.y - rockerRear.y);
+    const L_low = Math.hypot(mxBot.x - lowerPivot.x, mxBot.y - lowerPivot.y);
     const restCsAng = Math.atan2(rAxle.y - mainPivot.y, rAxle.x - mainPivot.x);
     const restSsAng = Math.atan2(rockerRear.y - rAxle.y, rockerRear.x - rAxle.x);
     const restRockerAng = Math.atan2(rockerRear.y - rockerPivot.y, rockerRear.x - rockerPivot.x);
+    const restMxAng = Math.atan2(mxBot.y - rockerRear.y, mxBot.x - rockerRear.x);
+    const restLowerAng = Math.atan2(mxBot.y - lowerPivot.y, mxBot.x - lowerPivot.x);
     const restShBodyAng = Math.atan2(shockRear.y - shockFront.y, shockRear.x - shockFront.x);
     const restShShaftAng = Math.atan2(shockFront.y - shockRear.y, shockFront.x - shockRear.x);
     const restShLen = Math.hypot(shockRear.x - shockFront.x, shockRear.y - shockFront.y);
@@ -2719,6 +2724,8 @@ const Bike3DBuilder = {
     const glbChainstays = cloned.getObjectByName('Chainstays');
     const glbSeatstays = cloned.getObjectByName('Seatstays');
     const glbRockerLink = cloned.getObjectByName('RockerLink');
+    const glbMxLink = cloned.getObjectByName('MxLink');
+    const glbLowerLink = cloned.getObjectByName('LowerLink');
     const glbShockBody = cloned.getObjectByName('ShockBody');
     const glbShockCoilNode = cloned.getObjectByName('ShockCoil');
     const glbShockShaft = cloned.getObjectByName('ShockShaft');
@@ -2780,12 +2787,12 @@ const Bike3DBuilder = {
     rig.glbSender = {
       glbRoot, glbChassis, glbSteering, glbStockForkUpper, glbCockpit, glbForkLowers,
       forkLowersRest: glbForkLowers ? glbForkLowers.position.clone() : new THREE.Vector3(),
-      glbChainstays, glbSeatstays, glbRockerLink, glbShockBody, glbShockCoilAxis, glbShockShaft,
+      glbChainstays, glbSeatstays, glbRockerLink, glbMxLink, glbLowerLink, glbShockBody, glbShockCoilAxis, glbShockShaft,
       glbCrank, glbDrivetrain, bbCtr, restChainAng, glbFrontWheel, glbRearWheel, swapFork, swapShock, isCustomFork, isCustomShock,
       sFrame, offX, offY, forkDir, maxForkTravel: 0.222,
-      mainPivot, rockerPivot, rockerRear, shockFront, shockRear, L_cs, L_ss, L_rocker,
-      shUpperOff, shYokeLen, restShLen, restCoilLen, restCsAng, restSsAng, restRockerAng, restShBodyAng, restShShaftAng,
-      shRelX: shockRear.x - rockerPivot.x, shRelY: shockRear.y - rockerPivot.y,
+      mainPivot, rockerPivot, rockerRear, lowerPivot, mxBot, shockFront, shockRear, L_cs, L_ss, L_rocker, L_mx, L_low,
+      shUpperOff, shYokeLen, restShLen, restCoilLen, restCsAng, restSsAng, restRockerAng, restMxAng, restLowerAng, restShBodyAng, restShShaftAng,
+      lowShRelX: shockRear.x - lowerPivot.x, lowShRelY: shockRear.y - lowerPivot.y,
       htTopWX: htTop.x * sFrame + offX, htTopWY: htTop.y * sFrame + offY,
       htBotWX: htBot.x * sFrame + offX, htBotWY: htBot.y * sFrame + offY,
       restFX: fAxle.x * sFrame + offX, restFY: fAxle.y * sFrame + offY,
@@ -3048,6 +3055,114 @@ const Bike3DBuilder = {
     this._tmpZ = new THREE.Vector3();
     this._tmpMat = new THREE.Matrix4();
     this._tmpQuat = new THREE.Quaternion();
+    // Shared CNC linkage bolt geometry (Z-axis aligned!) & X-Ray Linkage Overlay materials
+    this._boltCylZ = new THREE.CylinderGeometry(1, 1, 1, 16);
+    this._boltCylZ.rotateX(Math.PI * 0.5);
+    this._boltMatOuter = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.34, metalness: 0.62 });
+    this._boltMatSilver = new THREE.MeshStandardMaterial({ color: 0xd8dee9, roughness: 0.22, metalness: 0.88 });
+    this._boltMatHex = new THREE.MeshStandardMaterial({ color: 0x090b0f, roughness: 0.55, metalness: 0.22 });
+    this._xrayMats = {
+      cs:     new THREE.MeshBasicMaterial({ color: 0x38bdf8, depthTest: false, depthWrite: false, transparent: true, opacity: 0.96 }),
+      ss:     new THREE.MeshBasicMaterial({ color: 0x22c55e, depthTest: false, depthWrite: false, transparent: true, opacity: 0.96 }),
+      rocker: new THREE.MeshBasicMaterial({ color: 0xfacc15, depthTest: false, depthWrite: false, transparent: true, opacity: 0.98 }),
+      lower:  new THREE.MeshBasicMaterial({ color: 0xe879f9, depthTest: false, depthWrite: false, transparent: true, opacity: 0.98 }),
+      mx:     new THREE.MeshBasicMaterial({ color: 0xa855f7, depthTest: false, depthWrite: false, transparent: true, opacity: 0.98 }),
+      shock:  new THREE.MeshBasicMaterial({ color: 0xff5722, depthTest: false, depthWrite: false, transparent: true, opacity: 0.98 }),
+      fork:   new THREE.MeshBasicMaterial({ color: 0xf8fafc, depthTest: false, depthWrite: false, transparent: true, opacity: 0.90 }),
+      pivBg:  new THREE.MeshBasicMaterial({ color: 0x090d16, depthTest: false, depthWrite: false, transparent: true, opacity: 0.95 }),
+      pivDot: new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, depthWrite: false, transparent: true, opacity: 1.0 })
+    };
+  },
+
+  _syncLinkageVisuals(rig, boltsList, linksList, hideAllBolts = false) {
+    this._initShared();
+    if (!rig._linkVis) {
+      const boltGroup = new THREE.Group();
+      boltGroup.frustumCulled = false;
+      const xrayGroup = new THREE.Group();
+      xrayGroup.frustumCulled = false;
+      const bolts = [];
+      for (let i = 0; i < 11; i++) {
+        const gB = new THREE.Group(); gB.visible = false; gB.frustumCulled = false;
+        const mOut = new THREE.Mesh(this._boltCylZ, this._boltMatOuter);
+        const mCap = new THREE.Mesh(this._boltCylZ, this._boltMatSilver);
+        const mHex = new THREE.Mesh(this._boltCylZ, this._boltMatHex);
+        mOut.castShadow = false; mCap.castShadow = false; mHex.castShadow = false;
+        mOut.frustumCulled = false; mCap.frustumCulled = false; mHex.frustumCulled = false;
+        gB.add(mOut, mCap, mHex);
+        boltGroup.add(gB);
+        bolts.push({ g: gB, out: mOut, cap: mCap, hex: mHex });
+      }
+      const xBars = [];
+      for (let i = 0; i < 14; i++) {
+        const m = new THREE.Mesh(this._unitCyl, this._xrayMats.cs);
+        m.visible = false; m.frustumCulled = false; m.renderOrder = 998;
+        xrayGroup.add(m);
+        xBars.push(m);
+      }
+      const xDots = [];
+      for (let i = 0; i < 12; i++) {
+        const gd = new THREE.Group(); gd.visible = false; gd.frustumCulled = false;
+        const bg = new THREE.Mesh(this._unitSphere, this._xrayMats.pivBg);
+        bg.scale.setScalar(0.025); bg.renderOrder = 999; bg.frustumCulled = false;
+        const core = new THREE.Mesh(this._unitSphere, this._xrayMats.pivDot);
+        core.scale.setScalar(0.015); core.renderOrder = 1000; core.frustumCulled = false;
+        gd.add(bg, core);
+        xrayGroup.add(gd);
+        xDots.push({ g: gd, bg, core });
+      }
+      rig.root.add(boltGroup, xrayGroup);
+      rig._linkVis = { boltGroup, xrayGroup, bolts, xBars, xDots };
+    }
+    const lv = rig._linkVis;
+    // 1. Update dual-sided CNC machined linkage bolts on every pivot!
+    const bCount = (!hideAllBolts && boltsList) ? Math.min(boltsList.length, lv.bolts.length) : 0;
+    lv.boltGroup.visible = bCount > 0;
+    for (let i = 0; i < lv.bolts.length; i++) {
+      const slot = lv.bolts[i];
+      if (i < bCount) {
+        const bp = boltsList[i];
+        const r = bp.r || 0.0155;
+        const w = bp.w || 0.094;
+        slot.g.visible = true;
+        slot.g.position.set(bp.x, bp.y, 0);
+        slot.out.scale.set(r, r, w);
+        slot.cap.scale.set(r * 0.62, r * 0.62, w + 0.004);
+        slot.hex.scale.set(r * 0.30, r * 0.30, w + 0.007);
+      } else {
+        slot.g.visible = false;
+      }
+    }
+
+    // 2. Update "X" key Color-Coded Linkage X-Ray Overlay!
+    const showXray = (typeof tuning !== 'undefined' && !!tuning.showLinkageOverlay);
+    lv.xrayGroup.visible = showXray;
+    if (!showXray) return;
+
+    const lCount = linksList ? Math.min(linksList.length, lv.xBars.length) : 0;
+    for (let i = 0; i < lv.xBars.length; i++) {
+      const bar = lv.xBars[i];
+      if (i < lCount) {
+        const ln = linksList[i];
+        bar.material = this._xrayMats[ln.role] || this._xrayMats.cs;
+        const rad = ln.role === 'shock' ? 0.0145 : (ln.role === 'fork' ? 0.010 : 0.0125);
+        this._placeTube(bar, ln.ax, ln.ay, 0, ln.bx, ln.by, 0, rad, rad);
+      } else {
+        bar.visible = false;
+      }
+    }
+    const dCount = boltsList ? Math.min(boltsList.length, lv.xDots.length) : 0;
+    for (let i = 0; i < lv.xDots.length; i++) {
+      const dot = lv.xDots[i];
+      if (i < dCount) {
+        const bp = boltsList[i];
+        dot.g.visible = true;
+        dot.g.position.set(bp.x, bp.y, 0);
+        dot.core.material = (bp.role && this._xrayMats[bp.role]) ? this._xrayMats[bp.role] : this._xrayMats.pivDot;
+      } else {
+        dot.g.visible = false;
+      }
+    }
   },
 
   _makeMat(color, roughness = 0.30, metalness = 0.36, extra = {}) {
@@ -5827,6 +5942,10 @@ const Bike3DBuilder = {
     let shA = null, shB = null;
     const zR = 0.076, zF = 0.044;
     let shRestM = 0.38;
+    const pBolts = [], pLinks = [];
+    const S_lv = this.S;
+    const addB = (lx, ly, w, r, role) => pBolts.push({ x: lx * S_lv, y: -ly * S_lv, w, r, role });
+    const addL = (ax, ay, bx, by, role) => pLinks.push({ ax: ax * S_lv, ay: -ay * S_lv, bx: bx * S_lv, by: -by * S_lv, role });
 
     if (m === 'v10') {
       const upL = { x: -16, y: -12 }, loL = { x: -14, y: 20 };
@@ -5872,6 +5991,8 @@ const Bike3DBuilder = {
       this._updateRockerTriangle(d.rockerL, loL, csP, shB, zF);
       this._updateRockerTriangle(d.rockerR, loL, csP, shB, -zF);
       putBolt(0, upL.x, upL.y); putBolt(1, loL.x, loL.y); putBolt(2, ssP.x, ssP.y); putBolt(3, csP.x, csP.y); putBolt(4, shA.x, shA.y); putBolt(5, shB.x, shB.y);
+      addB(upL.x, upL.y, 0.104, 0.017, 'rocker'); addB(loL.x, loL.y, 0.106, 0.018, 'lower'); addB(ssP.x, ssP.y, 0.104, 0.016, 'ss'); addB(csP.x, csP.y, 0.106, 0.016, 'cs'); addB(shA.x, shA.y, 0.070, 0.013, 'shock'); addB(shB.x, shB.y, 0.070, 0.013, 'shock'); addB(rearL.x, rearL.y, 0.162, 0.015, 'cs');
+      addL(csP.x, csP.y, rearL.x, rearL.y, 'cs'); addL(rearL.x, rearL.y, ssP.x, ssP.y, 'ss'); addL(csP.x, csP.y, ssP.x, ssP.y, 'mx'); addL(upL.x, upL.y, ssP.x, ssP.y, 'rocker'); addL(loL.x, loL.y, csP.x, csP.y, 'lower'); addL(loL.x, loL.y, shB.x, shB.y, 'lower'); addL(shA.x, shA.y, shB.x, shB.y, 'shock');
       shRestM = 0.36;
     } else if (m === 'commencal' || m === 'commencal_legacy') {
       const rpL = { x: -19.5, y: -10.0 }, idL = { x: -24.5, y: 5.5 }, loL = { x: -16.5, y: 15.5 };
@@ -5890,6 +6011,8 @@ const Bike3DBuilder = {
       this._updateRockerTriangle(d.rockerR, rpL, rr, shA, -(zF + 0.002));
       putTwinOval(d.link2L, d.link2R, loL.x, loL.y, zF, csF.x, csF.y, zF, 0.028, 0.014);
       putBolt(0, rpL.x, rpL.y); putBolt(1, loL.x, loL.y); putBolt(2, idL.x, idL.y); putBolt(3, rr.x, rr.y); putBolt(4, shA.x, shA.y); putBolt(5, shB.x, shB.y); putBolt(6, csF.x, csF.y);
+      addB(rpL.x, rpL.y, 0.104, 0.017, 'rocker'); addB(loL.x, loL.y, 0.106, 0.017, 'lower'); addB(rr.x, rr.y, 0.102, 0.015, 'ss'); addB(csF.x, csF.y, 0.102, 0.016, 'cs'); addB(shA.x, shA.y, 0.070, 0.013, 'shock'); addB(shB.x, shB.y, 0.070, 0.013, 'shock'); addB(rearL.x, rearL.y, 0.162, 0.015, 'cs');
+      addL(csF.x, csF.y, rearL.x, rearL.y, 'cs'); addL(loL.x, loL.y, csF.x, csF.y, 'lower'); addL(rearL.x, rearL.y, rr.x, rr.y, 'ss'); addL(rpL.x, rpL.y, rr.x, rr.y, 'rocker'); addL(rpL.x, rpL.y, shA.x, shA.y, 'rocker'); addL(shA.x, shA.y, shB.x, shB.y, 'shock');
       if (rig.idlerMesh) rig.idlerMesh.rotation.z = -b.crankAngle * 1.4;
       shRestM = 0.379;
     } else if (m === 'tyee' || m === 'tyee_legacy') {
@@ -5910,6 +6033,8 @@ const Bike3DBuilder = {
       this._updateRockerTriangle(d.rockerR, upF, ss, shA, -(zF + 0.010));
       putTwinOval(d.link1L, d.link1R, loF.x, loF.y, zF, cs.x, cs.y, zF, 0.030, 0.015);
       putBolt(0, loF.x, loF.y); putBolt(1, cs.x, cs.y); putBolt(2, upF.x, upF.y); putBolt(3, ss.x, ss.y); putBolt(4, shA.x, shA.y); putBolt(5, shB.x, shB.y);
+      addB(loF.x, loF.y, 0.104, 0.017, 'lower'); addB(cs.x, cs.y, 0.104, 0.016, 'cs'); addB(upF.x, upF.y, 0.104, 0.017, 'rocker'); addB(ss.x, ss.y, 0.104, 0.016, 'ss'); addB(shA.x, shA.y, 0.070, 0.013, 'shock'); addB(shB.x, shB.y, 0.070, 0.013, 'shock'); addB(rearL.x, rearL.y, 0.162, 0.015, 'cs');
+      addL(cs.x, cs.y, rearL.x, rearL.y, 'cs'); addL(rearL.x, rearL.y, ss.x, ss.y, 'ss'); addL(upF.x, upF.y, ss.x, ss.y, 'rocker'); addL(upF.x, upF.y, shA.x, shA.y, 'rocker'); addL(loF.x, loF.y, cs.x, cs.y, 'lower'); addL(loF.x, loF.y, shB.x, shB.y, 'lower'); addL(shA.x, shA.y, shB.x, shB.y, 'shock');
       shRestM = 0.392;
     } else if (m === 'capra' || m === 'capra_legacy' || m === 'monster' || m === 'monster_legacy' || m === 'coop33' || m === 'coop33_legacy' || m === 'habit3' || m === 'metasx' || m === 'metasx_legacy') {
       const cfg = (m === 'capra' || m === 'capra_legacy')
@@ -5932,11 +6057,18 @@ const Bike3DBuilder = {
       this._updateRockerTriangle(d.rockerL, rp, ssP, shB, zF);
       this._updateRockerTriangle(d.rockerR, rp, ssP, shB, -zF);
       putBolt(0, mp.x, mp.y); putBolt(1, horst.x, horst.y); putBolt(2, rp.x, rp.y); putBolt(3, ssP.x, ssP.y); putBolt(4, shA.x, shA.y); putBolt(5, shB.x, shB.y);
+      addB(mp.x, mp.y, 0.104, 0.017, 'cs'); addB(horst.x, horst.y, 0.162, 0.014, 'cs'); addB(rp.x, rp.y, 0.104, 0.017, 'rocker'); addB(ssP.x, ssP.y, 0.102, 0.015, 'ss'); addB(shA.x, shA.y, 0.070, 0.013, 'shock'); addB(shB.x, shB.y, 0.070, 0.013, 'shock'); addB(rearL.x, rearL.y, 0.162, 0.014, 'cs');
+      addL(mp.x, mp.y, horst.x, horst.y, 'cs'); addL(horst.x, horst.y, rearL.x, rearL.y, 'cs'); addL(rearL.x, rearL.y, ssP.x, ssP.y, 'ss'); addL(rp.x, rp.y, ssP.x, ssP.y, 'rocker'); addL(rp.x, rp.y, shB.x, shB.y, 'rocker'); addL(ssP.x, ssP.y, shB.x, shB.y, 'rocker'); addL(shA.x, shA.y, shB.x, shB.y, 'shock');
       shRestM = cfg.rest;
     } else {
       putTwinOval(d.csL, d.csR, rearL.x, rearL.y, zR, bb[0], bb[1], zF, 0.036, 0.018);
       putTwinOval(d.ssL, d.ssR, rearL.x, rearL.y, zR, rig.anchors.seatTop[0], rig.anchors.seatTop[1], zF, 0.030, 0.015);
+      addB(rearL.x, rearL.y, 0.160, 0.014, 'cs');
+      addL(bb[0], bb[1], rearL.x, rearL.y, 'cs');
+      addL(rig.anchors.seatTop[0], rig.anchors.seatTop[1], rearL.x, rearL.y, 'ss');
     }
+    rig._procLinkBolts = pBolts;
+    rig._procLinkLines = pLinks;
 
     // Forged rear dropout axle plates
     d.dropoutL.visible = true; d.dropoutR.visible = true;
@@ -6695,6 +6827,28 @@ const Bike3DBuilder = {
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       this._updateGlbDropper(g, b);
       this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, g.forkDir.x, g.forkDir.y, fwX, fwY, rwX, rwY, b);
+      {
+        const toW = (p) => ({ x: p.x * g.sFrame + g.offX, y: p.y * g.sFrame + g.offY });
+        const mpW = toW(g.mainPivot), rpW = toW(g.rockerPivot), rrW = toW(rrLive), sfW = rig._lastShA, srW = rig._lastShB;
+        const bolts = [
+          { x: mpW.x, y: mpW.y, w: 0.104, r: 0.017, role: 'cs' },
+          { x: rpW.x, y: rpW.y, w: 0.096, r: 0.016, role: 'rocker' },
+          { x: rrW.x, y: rrW.y, w: 0.094, r: 0.015, role: 'ss' },
+          { x: sfW.x, y: sfW.y, w: 0.068, r: 0.013, role: 'shock' },
+          { x: srW.x, y: srW.y, w: 0.068, r: 0.013, role: 'shock' },
+          { x: rwX, y: rwY, w: 0.158, r: 0.014, role: 'cs' }
+        ];
+        const links = [
+          { ax: mpW.x, ay: mpW.y, bx: rwX, by: rwY, role: 'cs' },
+          { ax: rwX, ay: rwY, bx: rrW.x, by: rrW.y, role: 'ss' },
+          { ax: rpW.x, ay: rpW.y, bx: rrW.x, by: rrW.y, role: 'rocker' },
+          { ax: rpW.x, ay: rpW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: rrW.x, ay: rrW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: sfW.x, ay: sfW.y, bx: srW.x, by: srW.y, role: 'shock' }
+        ];
+        if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
+        this._syncLinkageVisuals(rig, bolts, links, Math.abs(tailwhipAng) > 0.05);
+      }
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -6823,6 +6977,31 @@ const Bike3DBuilder = {
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       this._updateGlbDropper(g, b);
       this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, g.forkDir.x, g.forkDir.y, fwX, fwY, rwX, rwY, b);
+      {
+        const toW = (p) => ({ x: p.x * g.sFrame + g.offX, y: p.y * g.sFrame + g.offY });
+        const lfW = toW(g.lowFramePivot), lsW = toW(lowStayLive), ufW = toW(g.upFramePivot), usW = toW(upStayLive);
+        const stW = rig._lastShA, sbW = rig._lastShB;
+        const bolts = [
+          { x: lfW.x, y: lfW.y, w: 0.104, r: 0.017, role: 'lower' },
+          { x: lsW.x, y: lsW.y, w: 0.102, r: 0.016, role: 'cs' },
+          { x: ufW.x, y: ufW.y, w: 0.098, r: 0.016, role: 'rocker' },
+          { x: usW.x, y: usW.y, w: 0.098, r: 0.015, role: 'ss' },
+          { x: stW.x, y: stW.y, w: 0.068, r: 0.013, role: 'shock' },
+          { x: sbW.x, y: sbW.y, w: 0.068, r: 0.013, role: 'shock' },
+          { x: rwX, y: rwY, w: 0.158, r: 0.014, role: 'cs' }
+        ];
+        const links = [
+          { ax: lsW.x, ay: lsW.y, bx: rwX, by: rwY, role: 'cs' },
+          { ax: rwX, ay: rwY, bx: usW.x, by: usW.y, role: 'ss' },
+          { ax: ufW.x, ay: ufW.y, bx: usW.x, by: usW.y, role: 'rocker' },
+          { ax: ufW.x, ay: ufW.y, bx: stW.x, by: stW.y, role: 'rocker' },
+          { ax: lfW.x, ay: lfW.y, bx: lsW.x, by: lsW.y, role: 'lower' },
+          { ax: lfW.x, ay: lfW.y, bx: sbW.x, by: sbW.y, role: 'lower' },
+          { ax: stW.x, ay: stW.y, bx: sbW.x, by: sbW.y, role: 'shock' }
+        ];
+        if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
+        this._syncLinkageVisuals(rig, bolts, links, Math.abs(tailwhipAng) > 0.05);
+      }
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -6949,6 +7128,28 @@ const Bike3DBuilder = {
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       this._updateGlbDropper(g, b);
       this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, rwX, rwY, b);
+      {
+        const toW = (p) => ({ x: p.x * g.sFrame + g.offX, y: p.y * g.sFrame + g.offY });
+        const mpW = toW(g.mainPivot), rpW = toW(g.rockerPivot), rrW = toW(rrLive), sfW = rig._lastShA, srW = rig._lastShB;
+        const bolts = [
+          { x: mpW.x, y: mpW.y, w: 0.104, r: 0.017, role: 'cs' },
+          { x: rpW.x, y: rpW.y, w: 0.098, r: 0.016, role: 'rocker' },
+          { x: rrW.x, y: rrW.y, w: 0.096, r: 0.016, role: 'ss' },
+          { x: sfW.x, y: sfW.y, w: 0.068, r: 0.013, role: 'shock' },
+          { x: srW.x, y: srW.y, w: 0.068, r: 0.013, role: 'shock' },
+          { x: rwX, y: rwY, w: 0.158, r: 0.014, role: 'cs' }
+        ];
+        const links = [
+          { ax: mpW.x, ay: mpW.y, bx: rwX, by: rwY, role: 'cs' },
+          { ax: rwX, ay: rwY, bx: rrW.x, by: rrW.y, role: 'ss' },
+          { ax: rpW.x, ay: rpW.y, bx: rrW.x, by: rrW.y, role: 'rocker' },
+          { ax: rpW.x, ay: rpW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: rrW.x, ay: rrW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: sfW.x, ay: sfW.y, bx: srW.x, by: srW.y, role: 'shock' }
+        ];
+        if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
+        this._syncLinkageVisuals(rig, bolts, links, Math.abs(tailwhipAng) > 0.05);
+      }
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -7058,6 +7259,28 @@ const Bike3DBuilder = {
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       this._updateGlbDropper(g, b);
       this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, rwX, rwY, b);
+      {
+        const toW = (p) => ({ x: p.x * g.sFrame + g.offX, y: p.y * g.sFrame + g.offY });
+        const mpW = toW(g.mainPivot), rpW = toW(g.rockerPivot), rrW = toW(rrLive), sfW = rig._lastShA, srW = rig._lastShB;
+        const bolts = [
+          { x: mpW.x, y: mpW.y, w: 0.104, r: 0.017, role: 'cs' },
+          { x: rpW.x, y: rpW.y, w: 0.098, r: 0.016, role: 'rocker' },
+          { x: rrW.x, y: rrW.y, w: 0.096, r: 0.016, role: 'ss' },
+          { x: sfW.x, y: sfW.y, w: 0.068, r: 0.013, role: 'shock' },
+          { x: srW.x, y: srW.y, w: 0.068, r: 0.013, role: 'shock' },
+          { x: rwX, y: rwY, w: 0.158, r: 0.014, role: 'cs' }
+        ];
+        const links = [
+          { ax: mpW.x, ay: mpW.y, bx: rwX, by: rwY, role: 'cs' },
+          { ax: rwX, ay: rwY, bx: rrW.x, by: rrW.y, role: 'ss' },
+          { ax: rpW.x, ay: rpW.y, bx: rrW.x, by: rrW.y, role: 'rocker' },
+          { ax: rpW.x, ay: rpW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: rrW.x, ay: rrW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: sfW.x, ay: sfW.y, bx: srW.x, by: srW.y, role: 'shock' }
+        ];
+        if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
+        this._syncLinkageVisuals(rig, bolts, links, Math.abs(tailwhipAng) > 0.05);
+      }
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -7116,6 +7339,18 @@ const Bike3DBuilder = {
       // Rigid hardtail rear wheel spins cleanly at fixed rear dropout!
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, g.restRX, g.restRY, b);
+      {
+        const bolts = [{ x: g.restRX, y: g.restRY, w: 0.156, r: 0.013, role: 'cs' }];
+        const links = [
+          { ax: g.bbWX, ay: g.bbWY, bx: g.restRX, by: g.restRY, role: 'cs' },
+          { ax: g.saddleWX || (g.bbWX - 0.08), ay: (g.saddleWY || (g.bbWY + 0.45)) - 0.14, bx: g.restRX, by: g.restRY, role: 'ss' }
+        ];
+        if (!snapped && fwX !== null) {
+          bolts.push({ x: fwX, y: fwY, w: 0.142, r: 0.013, role: 'fork' });
+          links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
+        }
+        this._syncLinkageVisuals(rig, bolts, links, Math.abs(tailwhipAng) > 0.05);
+      }
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -7208,6 +7443,27 @@ const Bike3DBuilder = {
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       // Dual-crown Commencal: allow subtle Moto Whip counter-steer only (zero barspin/tailwhip)
       this._applyGlbSteeringAndTailwhip(g, whipCounterSteer, 0, cX, cY, g.forkDir.x, g.forkDir.y, fwX, fwY, rwX, rwY, b);
+      {
+        const rpX = g.pivWX - 0.015, rpY = g.pivWY + 0.145;
+        const rrX = rpX - 0.115 * Math.cos(rComp * 0.55), rrY = rpY + 0.045 + 0.115 * Math.sin(rComp * 0.55);
+        const bolts = [
+          { x: g.pivWX, y: g.pivWY, w: 0.106, r: 0.018, role: 'cs' },
+          { x: rpX, y: rpY, w: 0.098, r: 0.016, role: 'rocker' },
+          { x: rrX, y: rrY, w: 0.094, r: 0.015, role: 'ss' },
+          { x: rig._lastShA.x, y: rig._lastShA.y, w: 0.072, r: 0.013, role: 'shock' },
+          { x: rig._lastShB.x, y: rig._lastShB.y, w: 0.072, r: 0.013, role: 'shock' },
+          { x: rwX, y: rwY, w: 0.158, r: 0.014, role: 'cs' }
+        ];
+        const links = [
+          { ax: g.pivWX, ay: g.pivWY, bx: rwX, by: rwY, role: 'cs' },
+          { ax: rwX, ay: rwY, bx: rrX, by: rrY, role: 'ss' },
+          { ax: rpX, ay: rpY, bx: rrX, by: rrY, role: 'rocker' },
+          { ax: rpX, ay: rpY, bx: rig._lastShA.x, by: rig._lastShA.y, role: 'rocker' },
+          { ax: rig._lastShA.x, ay: rig._lastShA.y, bx: rig._lastShB.x, by: rig._lastShB.y, role: 'shock' }
+        ];
+        if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
+        this._syncLinkageVisuals(rig, bolts, links, false);
+      }
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -7317,6 +7573,28 @@ const Bike3DBuilder = {
       if (g.glbDrivetrain) g.glbDrivetrain.rotation.z = Math.atan2(axG.y - g.bbCtr.y, axG.x - g.bbCtr.x) - g.restChainAng;
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, rwX, rwY, b);
+      {
+        const toW = (p) => ({ x: p.x * g.sFrame + g.offX, y: p.y * g.sFrame + g.offY });
+        const mpW = toW(g.mainPivot), rpW = toW(g.rockerPivot), rrW = toW(rrLive), sfW = rig._lastShA, srW = rig._lastShB;
+        const bolts = [
+          { x: mpW.x, y: mpW.y, w: 0.114, r: 0.019, role: 'cs' },
+          { x: rpW.x, y: rpW.y, w: 0.106, r: 0.018, role: 'rocker' },
+          { x: rrW.x, y: rrW.y, w: 0.104, r: 0.017, role: 'ss' },
+          { x: sfW.x, y: sfW.y, w: 0.074, r: 0.014, role: 'shock' },
+          { x: srW.x, y: srW.y, w: 0.074, r: 0.014, role: 'shock' },
+          { x: rwX, y: rwY, w: 0.168, r: 0.015, role: 'cs' }
+        ];
+        const links = [
+          { ax: mpW.x, ay: mpW.y, bx: rwX, by: rwY, role: 'cs' },
+          { ax: rwX, ay: rwY, bx: rrW.x, by: rrW.y, role: 'ss' },
+          { ax: rpW.x, ay: rpW.y, bx: rrW.x, by: rrW.y, role: 'rocker' },
+          { ax: rpW.x, ay: rpW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: rrW.x, ay: rrW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: sfW.x, ay: sfW.y, bx: srW.x, by: srW.y, role: 'shock' }
+        ];
+        if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
+        this._syncLinkageVisuals(rig, bolts, links, Math.abs(tailwhipAng) > 0.05);
+      }
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -7419,6 +7697,28 @@ const Bike3DBuilder = {
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       this._updateGlbDropper(g, b);
       this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, rwX, rwY, b);
+      {
+        const toW = (p) => ({ x: p.x * g.sFrame + g.offX, y: p.y * g.sFrame + g.offY });
+        const mpW = toW(g.mainPivot), rpW = toW(g.rockerPivot), rrW = toW(rrLive), sfW = rig._lastShA, srW = rig._lastShB;
+        const bolts = [
+          { x: mpW.x, y: mpW.y, w: 0.104, r: 0.017, role: 'cs' },
+          { x: rpW.x, y: rpW.y, w: 0.098, r: 0.016, role: 'rocker' },
+          { x: rrW.x, y: rrW.y, w: 0.096, r: 0.015, role: 'ss' },
+          { x: sfW.x, y: sfW.y, w: 0.068, r: 0.013, role: 'shock' },
+          { x: srW.x, y: srW.y, w: 0.068, r: 0.013, role: 'shock' },
+          { x: rwX, y: rwY, w: 0.158, r: 0.014, role: 'cs' }
+        ];
+        const links = [
+          { ax: mpW.x, ay: mpW.y, bx: rwX, by: rwY, role: 'cs' },
+          { ax: rwX, ay: rwY, bx: rrW.x, by: rrW.y, role: 'ss' },
+          { ax: rpW.x, ay: rpW.y, bx: rrW.x, by: rrW.y, role: 'rocker' },
+          { ax: rpW.x, ay: rpW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: rrW.x, ay: rrW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: sfW.x, ay: sfW.y, bx: srW.x, by: srW.y, role: 'shock' }
+        ];
+        if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
+        this._syncLinkageVisuals(rig, bolts, links, Math.abs(tailwhipAng) > 0.05);
+      }
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -7554,6 +7854,30 @@ const Bike3DBuilder = {
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       this._updateGlbDropper(g, b);
       this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, rwX, rwY, b);
+      {
+        const toW = (p) => ({ x: p.x * g.sFrame + g.offX, y: p.y * g.sFrame + g.offY });
+        const lfW = toW(g.loFrame), lsW = toW(loSwingLive), ufW = toW(g.upFrame), usW = toW(upSwingLive);
+        const bolts = [
+          { x: lfW.x, y: lfW.y, w: 0.108, r: 0.017, role: 'lower' },
+          { x: lsW.x, y: lsW.y, w: 0.108, r: 0.016, role: 'cs' },
+          { x: ufW.x, y: ufW.y, w: 0.102, r: 0.016, role: 'rocker' },
+          { x: usW.x, y: usW.y, w: 0.100, r: 0.015, role: 'ss' },
+          { x: g.shTopWX, y: g.shTopWY, w: 0.068, r: 0.013, role: 'shock' },
+          { x: shBotWX, y: shBotWY, w: 0.068, r: 0.013, role: 'shock' },
+          { x: rwX, y: rwY, w: 0.158, r: 0.014, role: 'cs' }
+        ];
+        const links = [
+          { ax: lsW.x, ay: lsW.y, bx: rwX, by: rwY, role: 'cs' },
+          { ax: rwX, ay: rwY, bx: usW.x, by: usW.y, role: 'ss' },
+          { ax: lsW.x, ay: lsW.y, bx: usW.x, by: usW.y, role: 'mx' },
+          { ax: ufW.x, ay: ufW.y, bx: usW.x, by: usW.y, role: 'rocker' },
+          { ax: lfW.x, ay: lfW.y, bx: lsW.x, by: lsW.y, role: 'lower' },
+          { ax: lfW.x, ay: lfW.y, bx: shBotWX, by: shBotWY, role: 'lower' },
+          { ax: g.shTopWX, ay: g.shTopWY, bx: shBotWX, by: shBotWY, role: 'shock' }
+        ];
+        if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
+        this._syncLinkageVisuals(rig, bolts, links, Math.abs(tailwhipAng) > 0.05);
+      }
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -7659,6 +7983,28 @@ const Bike3DBuilder = {
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       this._updateGlbDropper(g, b);
       this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, rwX, rwY, b);
+      {
+        const toW = (p) => ({ x: p.x * g.sFrame + g.offX, y: p.y * g.sFrame + g.offY });
+        const mpW = toW(g.mainPivot), rpW = toW(g.rockerPivot), rrW = toW(rrLive);
+        const bolts = [
+          { x: mpW.x, y: mpW.y, w: 0.104, r: 0.017, role: 'cs' },
+          { x: rpW.x, y: rpW.y, w: 0.098, r: 0.016, role: 'rocker' },
+          { x: rrW.x, y: rrW.y, w: 0.096, r: 0.015, role: 'ss' },
+          { x: shTopWX, y: shTopWY, w: 0.068, r: 0.013, role: 'shock' },
+          { x: g.shBotWX, y: g.shBotWY, w: 0.068, r: 0.013, role: 'shock' },
+          { x: rwX, y: rwY, w: 0.158, r: 0.014, role: 'cs' }
+        ];
+        const links = [
+          { ax: mpW.x, ay: mpW.y, bx: rwX, by: rwY, role: 'cs' },
+          { ax: rwX, ay: rwY, bx: rrW.x, by: rrW.y, role: 'ss' },
+          { ax: rpW.x, ay: rpW.y, bx: rrW.x, by: rrW.y, role: 'rocker' },
+          { ax: rpW.x, ay: rpW.y, bx: shTopWX, by: shTopWY, role: 'rocker' },
+          { ax: rrW.x, ay: rrW.y, bx: shTopWX, by: shTopWY, role: 'rocker' },
+          { ax: shTopWX, ay: shTopWY, bx: g.shBotWX, by: g.shBotWY, role: 'shock' }
+        ];
+        if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
+        this._syncLinkageVisuals(rig, bolts, links, Math.abs(tailwhipAng) > 0.05);
+      }
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -7672,11 +8018,12 @@ const Bike3DBuilder = {
     }
 
     // -----------------------------------------------------------------------
-    // 4E. CANYON SENDER CFR / CANYON TORQUE CF 7 / YT TUES CORE 4 GLBs
+    // 4E. CANYON SENDER CFR (6-BAR MX-LINK!) / CANYON TORQUE CF 7 / YT TUES CORE 4 GLBs
     // -----------------------------------------------------------------------
     if (rig.glbSender || rig.glbTorque || rig.glbTues) {
       const g = rig.glbSender || rig.glbTorque || rig.glbTues;
       const isDualBike = !!(rig.glbSender || rig.glbTues);
+      const isSender6Bar = !!(rig.glbSender && g.glbMxLink && g.glbLowerLink);
       const snapped = !!b.forkSnapped;
       const cX = g.htTopWX, cY = g.htTopWY;
       const rWX = rearL.x * S, rWY = -rearL.y * S;
@@ -7728,11 +8075,31 @@ const Bike3DBuilder = {
       }
       if (g.glbRockerLink) g.glbRockerLink.rotation.z = dRocker;
 
-      const cR = Math.cos(dRocker), sR = Math.sin(dRocker);
-      const shRearLive = {
-        x: g.rockerPivot.x + g.shRelX * cR - g.shRelY * sR,
-        y: g.rockerPivot.y + g.shRelX * sR + g.shRelY * cR
-      };
+      let shRearLive = null;
+      let mxBotLive = null;
+      if (isSender6Bar) {
+        // EXACT 6-BAR CANYON SENDER MX-LINK SOLVER!
+        // RockerLink lifts vertical MxLink -> swings LowerLink bellcrank CW around lowerPivot -> compresses DHX2 through split seat tube!
+        mxBotLive = this._solveCircle2D(g.lowerPivot, g.L_low, rrLive, g.L_mx, 1);
+        let dLower = Math.atan2(mxBotLive.y - g.lowerPivot.y, mxBotLive.x - g.lowerPivot.x) - g.restLowerAng;
+        if (dLower > Math.PI) dLower -= Math.PI * 2;
+        if (dLower < -Math.PI) dLower += Math.PI * 2;
+        const mxAngLive = Math.atan2(mxBotLive.y - rrLive.y, mxBotLive.x - rrLive.x);
+        g.glbMxLink.position.set(rrLive.x, rrLive.y, 0);
+        g.glbMxLink.rotation.z = mxAngLive - g.restMxAng;
+        g.glbLowerLink.rotation.z = dLower;
+        const cL = Math.cos(dLower), sL = Math.sin(dLower);
+        shRearLive = {
+          x: g.lowerPivot.x + g.lowShRelX * cL - g.lowShRelY * sL,
+          y: g.lowerPivot.y + g.lowShRelX * sL + g.lowShRelY * cL
+        };
+      } else {
+        const cR = Math.cos(dRocker), sR = Math.sin(dRocker);
+        shRearLive = {
+          x: g.rockerPivot.x + g.shRelX * cR - g.shRelY * sR,
+          y: g.rockerPivot.y + g.shRelX * sR + g.shRelY * cR
+        };
+      }
       const liveShAng = Math.atan2(shRearLive.y - g.shockFront.y, shRearLive.x - g.shockFront.x);
       const liveShLen = Math.hypot(shRearLive.x - g.shockFront.x, shRearLive.y - g.shockFront.y);
 
@@ -7770,6 +8137,53 @@ const Bike3DBuilder = {
       if (g.glbCrank) g.glbCrank.rotation.z = -b.crankAngle;
       if (g.dropper) this._updateGlbDropper(g, b);
       this._applyGlbSteeringAndTailwhip(g, isDualBike ? whipCounterSteer : steerAng, isDualBike ? 0 : tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, rwX, rwY, b);
+      {
+        const toW = (p) => ({ x: p.x * g.sFrame + g.offX, y: p.y * g.sFrame + g.offY });
+        const mpW = toW(g.mainPivot), rpW = toW(g.rockerPivot), rrW = toW(rrLive), sfW = rig._lastShA, srW = rig._lastShB;
+        let bolts, links;
+        if (isSender6Bar && mxBotLive) {
+          const lpW = toW(g.lowerPivot), mxW = toW(mxBotLive);
+          bolts = [
+            { x: mpW.x, y: mpW.y, w: 0.104, r: 0.017, role: 'cs' },
+            { x: rpW.x, y: rpW.y, w: 0.108, r: 0.020, role: 'rocker' },
+            { x: rrW.x, y: rrW.y, w: 0.110, r: 0.018, role: 'ss' },
+            { x: mxW.x, y: mxW.y, w: 0.090, r: 0.015, role: 'mx' },
+            { x: lpW.x, y: lpW.y, w: 0.096, r: 0.015, role: 'lower' },
+            { x: sfW.x, y: sfW.y, w: 0.064, r: 0.012, role: 'shock' },
+            { x: srW.x, y: srW.y, w: 0.064, r: 0.012, role: 'shock' },
+            { x: rwX, y: rwY, w: 0.162, r: 0.014, role: 'cs' }
+          ];
+          links = [
+            { ax: mpW.x, ay: mpW.y, bx: rwX, by: rwY, role: 'cs' },
+            { ax: rwX, ay: rwY, bx: rrW.x, by: rrW.y, role: 'ss' },
+            { ax: rpW.x, ay: rpW.y, bx: rrW.x, by: rrW.y, role: 'rocker' },
+            { ax: rrW.x, ay: rrW.y, bx: mxW.x, by: mxW.y, role: 'mx' },
+            { ax: lpW.x, ay: lpW.y, bx: mxW.x, by: mxW.y, role: 'lower' },
+            { ax: lpW.x, ay: lpW.y, bx: srW.x, by: srW.y, role: 'lower' },
+            { ax: mxW.x, ay: mxW.y, bx: srW.x, by: srW.y, role: 'lower' },
+            { ax: sfW.x, ay: sfW.y, bx: srW.x, by: srW.y, role: 'shock' }
+          ];
+        } else {
+          bolts = [
+            { x: mpW.x, y: mpW.y, w: 0.104, r: 0.017, role: 'cs' },
+            { x: rpW.x, y: rpW.y, w: 0.100, r: 0.016, role: 'rocker' },
+            { x: rrW.x, y: rrW.y, w: 0.106, r: 0.017, role: 'ss' },
+            { x: sfW.x, y: sfW.y, w: 0.064, r: 0.012, role: 'shock' },
+            { x: srW.x, y: srW.y, w: 0.072, r: 0.013, role: 'shock' },
+            { x: rwX, y: rwY, w: 0.162, r: 0.014, role: 'cs' }
+          ];
+          links = [
+            { ax: mpW.x, ay: mpW.y, bx: rwX, by: rwY, role: 'cs' },
+            { ax: rwX, ay: rwY, bx: rrW.x, by: rrW.y, role: 'ss' },
+            { ax: rpW.x, ay: rpW.y, bx: rrW.x, by: rrW.y, role: 'rocker' },
+            { ax: rpW.x, ay: rpW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+            { ax: rrW.x, ay: rrW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+            { ax: sfW.x, ay: sfW.y, bx: srW.x, by: srW.y, role: 'shock' }
+          ];
+        }
+        if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
+        this._syncLinkageVisuals(rig, bolts, links, Math.abs(tailwhipAng) > 0.05);
+      }
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -7911,6 +8325,32 @@ const Bike3DBuilder = {
       rig._lastShA = { x: g.shTopWX, y: g.shTopWY };
       rig._lastShB = { x: shBotWX, y: shBotWY };
       g.glbCrank.rotation.z = -b.crankAngle;
+      {
+        const toW = (p) => ({ x: p.x * g.sFrame + g.offX, y: p.y * g.sFrame + g.offY });
+        const lfW = toW(g.loFrame), lsW = toW(loSwingLive), ufW = toW(g.upFrame), usW = toW(upSwingLive);
+        const rwX = solved.axX * g.sFrame + g.offX, rwY = solved.axY * g.sFrame + g.offY;
+        const fwCurX = g.glbFrontWheel.position.x, fwCurY = g.glbFrontWheel.position.y;
+        const bolts = [
+          { x: lfW.x, y: lfW.y, w: 0.112, r: 0.018, role: 'lower' },
+          { x: lsW.x, y: lsW.y, w: 0.112, r: 0.017, role: 'cs' },
+          { x: ufW.x, y: ufW.y, w: 0.106, r: 0.017, role: 'rocker' },
+          { x: usW.x, y: usW.y, w: 0.104, r: 0.016, role: 'ss' },
+          { x: g.shTopWX, y: g.shTopWY, w: 0.072, r: 0.014, role: 'shock' },
+          { x: shBotWX, y: shBotWY, w: 0.072, r: 0.014, role: 'shock' },
+          { x: rwX, y: rwY, w: 0.164, r: 0.015, role: 'cs' }
+        ];
+        const links = [
+          { ax: lsW.x, ay: lsW.y, bx: rwX, by: rwY, role: 'cs' },
+          { ax: rwX, ay: rwY, bx: usW.x, by: usW.y, role: 'ss' },
+          { ax: lsW.x, ay: lsW.y, bx: usW.x, by: usW.y, role: 'mx' },
+          { ax: ufW.x, ay: ufW.y, bx: usW.x, by: usW.y, role: 'rocker' },
+          { ax: lfW.x, ay: lfW.y, bx: lsW.x, by: lsW.y, role: 'lower' },
+          { ax: lfW.x, ay: lfW.y, bx: shBotWX, by: shBotWY, role: 'lower' },
+          { ax: g.shTopWX, ay: g.shTopWY, bx: shBotWX, by: shBotWY, role: 'shock' }
+        ];
+        if (!snapped) links.push({ ax: cX, ay: cY, bx: fwCurX, by: fwCurY, role: 'fork' });
+        this._syncLinkageVisuals(rig, bolts, links, false);
+      }
 
       if (snapped && b.detachedFront) {
         rig.detachedGroup.visible = true;
@@ -7983,6 +8423,11 @@ const Bike3DBuilder = {
     }
     this._rotateObjectAroundAxis(rig.frameGroup, rig._procRestPos, rig._procRestQuat, cX, cY, -fux, -fuy, tailwhipAng);
     this._rotateObjectAroundAxis(rig.frontPivot, rig._procRestPos, rig._procRestQuat, cX, cY, -fux, -fuy, steerAng);
+    {
+      const pLinks = rig._procLinkLines ? rig._procLinkLines.slice() : [];
+      if (!snapped) pLinks.push({ ax: cX, ay: cY, bx: wX, by: wY, role: 'fork' });
+      this._syncLinkageVisuals(rig, rig._procLinkBolts || [], pLinks, Math.abs(tailwhipAng) > 0.05);
+    }
 
     if (snapped && b.detachedFront) {
       rig.detachedGroup.visible = true;

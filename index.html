@@ -6,13 +6,23 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Trail Shredder</title>
-  <link rel="stylesheet" href="styles.css?v=20270101m" />
+  <link rel="stylesheet" href="styles.css?v=20270101o" />
 </head>
 <body>
   <div id="game-wrap">
     <canvas id="game-canvas"></canvas>
     <canvas id="canvas-25d"></canvas>
     <div id="fps-counter" class="fps-counter hidden">60 FPS • 16.7ms • VSync</div>
+    <div id="linkage-xray-legend" class="linkage-xray-legend hidden" title="Press X to toggle Linkage X-Ray Overlay">
+      <span class="lx-title">🔗 LINKAGE X-RAY [X]</span>
+      <span class="lx-item"><i style="background:#38bdf8"></i>Chainstay</span>
+      <span class="lx-item"><i style="background:#22c55e"></i>Seatstay</span>
+      <span class="lx-item"><i style="background:#facc15"></i>Rocker</span>
+      <span class="lx-item"><i style="background:#a855f7"></i>MX / Coupler</span>
+      <span class="lx-item"><i style="background:#e879f9"></i>Lower Link</span>
+      <span class="lx-item"><i style="background:#ff5722"></i>Shock</span>
+      <span class="lx-item"><i style="background:#f8fafc"></i>Fork</span>
+    </div>
 
     <!-- TOP HUD -->
     <div class="hud-top">
@@ -232,7 +242,7 @@
       </div>
       <div class="cover-version-bar">
         <button class="cover-version-pill open-changelog-btn" type="button" title="View Patch Notes &amp; Changelog">
-          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v3.6.1</span>
+          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v3.8.0</span>
         </button>
       </div>
     </div>
@@ -265,7 +275,7 @@
       </div>
       <div class="cover-version-bar">
         <button class="cover-version-pill open-changelog-btn" type="button" title="View Patch Notes &amp; Changelog">
-          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v3.6.1</span>
+          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v3.8.0</span>
         </button>
       </div>
     </div>
@@ -308,7 +318,7 @@
       </div>
       <div class="cover-version-bar">
         <button class="cover-version-pill open-changelog-btn" type="button" title="View Patch Notes &amp; Changelog">
-          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v3.6.1</span>
+          <span class="version-dot"></span>Trail Shredder <span class="game-version-label">v3.8.0</span>
         </button>
       </div>
     </div>
@@ -337,6 +347,7 @@
           <button id="btn-showroom-fly" class="showroom-pill-btn" type="button" title="Free Fly Camera (WASD + Space/E + Q/C + Drag)">✈ Free Fly</button>
           <button id="btn-showroom-susp" class="showroom-pill-btn" type="button" title="Cycle Suspension Travel at Your Desired Speed">↕ Suspension</button>
           <button id="btn-showroom-cranks" class="showroom-pill-btn" type="button" title="Hide Chainring &amp; Crankset to Inspect Linkage">⚙ Hide Cranks</button>
+          <button id="btn-showroom-xray" class="showroom-pill-btn" type="button" title="Outline Suspension Linkage in Color (Press X)">🔗 Linkage (X)</button>
           <button id="btn-showroom-settings" class="showroom-pill-btn open-settings-btn" type="button" title="Settings (VSync, Graphics Quality, Audio)">⚙ Settings</button>
           <button id="btn-showroom-hide-ui" class="showroom-pill-btn" type="button" title="Hide UI for clean view (H)">👁️ Hide UI</button>
         </div>
@@ -1009,7 +1020,7 @@
       <div class="modal settings-modal changelog-modal">
         <div class="settings-header">
           <div>
-            <div class="modal-badge" style="margin-bottom: 4px; color: #fde68a; background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.42);">📋 Release History • <span class="game-version-label">v3.6.1</span></div>
+            <div class="modal-badge" style="margin-bottom: 4px; color: #fde68a; background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.42);">📋 Release History • <span class="game-version-label">v3.8.0</span></div>
             <h2 class="settings-title">Patch Notes &amp; Changelog</h2>
           </div>
           <button id="btn-close-changelog" class="close-btn" type="button" title="Close Patch Notes (Esc)">✕</button>
@@ -1025,17 +1036,17 @@
   </div>
 
   <script src="lib/three.min.js"></script>
-  <script src="lib/glb_loader.js?v=20270101l"></script>
-  <script src="src/webgl.js?v=20270101l"></script>
-  <script src="src/config.js?v=20270101n"></script>
-  <script src="src/audio.js?v=20270101n"></script>
-  <script src="src/terrain.js?v=20270101l"></script>
-  <script src="src/physics.js?v=20270101l"></script>
-  <script src="src/crash.js?v=20270101l"></script>
-  <script src="src/bikes.js?v=20270101l"></script>
-  <script src="src/bikes3d.js?v=20270101l"></script>
-  <script src="src/scene3d.js?v=20270101l"></script>
-  <script src="src/garage.js?v=20270101l"></script>
-  <script src="src/main.js?v=20270101l"></script>
+  <script src="lib/glb_loader.js?v=20270101o"></script>
+  <script src="src/webgl.js?v=20270101o"></script>
+  <script src="src/config.js?v=20270101o"></script>
+  <script src="src/audio.js?v=20270101o"></script>
+  <script src="src/terrain.js?v=20270101o"></script>
+  <script src="src/physics.js?v=20270101o"></script>
+  <script src="src/crash.js?v=20270101o"></script>
+  <script src="src/bikes.js?v=20270101o"></script>
+  <script src="src/bikes3d.js?v=20270101o"></script>
+  <script src="src/scene3d.js?v=20270101o"></script>
+  <script src="src/garage.js?v=20270101o"></script>
+  <script src="src/main.js?v=20270101o"></script>
 </body>
 </html>
