@@ -86,13 +86,22 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.8.0';
+const GAME_VERSION = 'v3.8.1';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.8.1',
+    title: 'Authentic Commencal Supreme DH V5 6-Bar HVCS Linkage & Precision CNC Pivot Bolts',
+    tag: 'Latest',
+    items: [
+      'Rebuilt the Commencal Supreme DH V5 rear suspension into its real 6-bar High Virtual Contact System (HVCS): upper seesaw rocker extending through the split seat-tube window to compress the vertical inverted Fox Float X2 straight down, lower forged link behind the BB creating a true rearward high-virtual-contact axle path, sculpted vertical black HVCS control arm with rear mud-flap fin & moving 18T high-pivot idler pulley, and articulated Horst-link rear dropout carrier.',
+      'Upgraded the inverted Fox Float X2 into a true telescoping two-piece shock (fixed lower EVOL air can + downward-sliding Kashima gold upper shaft and blue-dial piggyback reservoir) with full 9-bolt CNC linkage hardware and accurate 6-bar HVCS color-coded Linkage X-Ray ("X") lines.'
+    ]
+  },
+  {
     version: 'v3.8.0',
     title: 'Authentic Canyon Sender 6-Bar MX-Link, Universal CNC Linkage Bolts & Press "X" Linkage X-Ray Mode',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Rebuilt the Canyon Sender CFR rear suspension into its authentic 6-bar MX-Link system: split seat-tube shock window, horizontal upper rocker, sculpted vertical MX-Link push/pull strut behind the seat tube, lower CNC bellcrank driving the diagonal Fox DHX2 coil shock, and Horst-link pivot hardware.',
       'Added machined 3D dual-sided CNC linkage pivot bolts across every single bike in the game, synced live to every moving suspension pivot.',
