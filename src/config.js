@@ -86,13 +86,25 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.5.2';
+const GAME_VERSION = 'v3.6.0';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.6.0',
+    title: 'Canyon Sender, Canyon Torque CF 7, YT Tues Core 4, Tougher Forks & Deeper Commencal DH Rear Travel',
+    tag: 'Latest',
+    items: [
+      'Added full 3D Canyon Sender CFR DH sled (pearl-white carbon front triangle with CANYON & gold SENDER graphics, matte-black rear stays with white stripes & rear mudguard, high-pivot chain idler, black-coil Fox DHX2 4-bar linkage, DT Swiss EX 1500 mullet wheels, and shared V10 Fox 40 fork).',
+      'Added full 3D Canyon Torque CF 7 (metallic ocean-blue to emerald-teal carbon frame, 170mm black RockShox ZEB fork, working 4-bar RockShox Vivid Air shock, dropper post, and SUNringlé mullet wheels).',
+      'Added full 3D YT Tues Core 4 DH race rig (gloss turquoise carbon frame with YT headtube crest, turquoise V4L wrap-around rocker driving a diagonal Kashima Fox Float X2 shock, Crankbrothers Synthesis wheels, and shared V10 Fox 40 fork).',
+      'Toughened fork snap thresholds across both trail impacts and Over-The-Bars crashes so forks absorb big hits realistically and only shear off on extreme catastrophic smashes.',
+      'Boosted Commencal Supreme DH V5 rear suspension travel and shock stroke for noticeably deeper, plusher 200mm+ World Cup rear travel.'
+    ]
+  },
+  {
     version: 'v3.5.2',
     title: 'Exact Headtube-to-Fork Alignment & Clean Fox 40 Lowers',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Auto-fitted the shared V10 Fox 40 upper crown, upper stanchions, and steerer tube dynamically to each bike\'s exact headtube length so both crowns clamp dead-flush and the steerer never pokes through the stem/bars.',
       'Fixed Commencal Supreme DH V5 headtube anchor coordinates (2.7cm forward offset) and locked all swapped forks strictly collinear with each frame\'s physical headtube axis.',
@@ -784,6 +796,64 @@ const BIKE_SPECS = {
     description: 'Full 3D 2025 Cannondale Habit 3 brushed raw-silver alloy 29er trail bike featuring a 140mm black RockShox Pike fork, working 4-bar Horst-link Deluxe Select+ air shock, dropper post, SRAM NX 12-speed drivetrain, and Maxxis Dissector/Rekon tires.',
     stats: { suspension: 74, agility: 86, pop: 84, speed: 85, durability: 86 }
   },
+  sender: {
+    brand: 'Canyon',
+    name: 'Sender CFR',
+    shortName: 'Sender',
+    type: 'DH',
+    suspension: 'Full-Sus',
+    crown: 'Dual-Crown',
+    defaultFork: 'fox40',
+    defaultShock: 'fox_dhx2',
+    sub: 'DH • 200mm High-Pivot Coil 3D',
+    badge: 'SENDER • 200mm DH',
+    frontLabel: 'FOX 40',
+    rearLabel: 'DHX2 COIL',
+    inertia: 55000,
+    airPitchMul: 0.96,
+    hopMul: 0.99,
+    pedalMul: 1.05,
+    manualMul: 0.96,
+    chainringT: 36,
+    cassette: [25, 21, 19, 17, 15, 13, 11],
+    startGear: 1,
+    travelText: '200mm / 200mm',
+    wheelSize: '29" / 27.5" Mullet',
+    gearsText: '7-Speed X01 DH',
+    brakesText: '220mm / 203mm 4-Piston DH',
+    dropperText: 'Fixed Carbon DH Post',
+    description: 'Full 3D pearl-white & carbon-black Canyon Sender CFR downhill race machine featuring a high-pivot chain idler, black-spring Fox DHX2 coil shock, rear tire mudguard, DT Swiss EX 1500 mullet wheels, and Fox 40 Factory Kashima dual-crown fork.',
+    stats: { suspension: 95, agility: 66, pop: 65, speed: 96, durability: 93 }
+  },
+  torque: {
+    brand: 'Canyon',
+    name: 'Torque CF 7',
+    shortName: 'Torque CF 7',
+    type: 'Enduro',
+    suspension: 'Full-Sus',
+    crown: 'Single-Crown',
+    defaultFork: 'rs_zeb_black',
+    defaultShock: 'rs_superdeluxe',
+    sub: 'Enduro • 170mm Vivid Air 3D',
+    badge: 'TORQUE • 170mm',
+    frontLabel: 'ZEB 170',
+    rearLabel: 'VIVID AIR',
+    inertia: 41500,
+    airPitchMul: 1.21,
+    hopMul: 1.21,
+    pedalMul: 1.11,
+    manualMul: 1.33,
+    chainringT: 32,
+    cassette: [51, 45, 39, 33, 28, 24, 21, 18, 16, 14, 12, 10],
+    startGear: 4,
+    travelText: '170mm / 170mm',
+    wheelSize: '29" / 27.5" Mullet',
+    gearsText: '12-Speed SLX',
+    brakesText: '203mm 4-Piston Enduro',
+    dropperText: 'Iridium Internal Dropper',
+    description: 'Full 3D metallic ocean-blue to emerald-teal Canyon Torque CF 7 freeride/enduro carbon mullet rocking a 170mm black RockShox ZEB fork, working 4-bar RockShox Vivid Air shock, internal dropper post, and SUNringlé Maxxis wheels.',
+    stats: { suspension: 85, agility: 83, pop: 83, speed: 88, durability: 90 }
+  },
   commencal: {
     brand: 'Commencal',
     name: 'Supreme DH V5',
@@ -1401,6 +1471,35 @@ const BIKE_SPECS = {
     dropperText: 'YT Postman Dropper',
     description: 'Original procedural YT Capra Core 4 preserved in Legacy Bikes — aggressive single-crown mullet enduro rig pairing an orange Fox 38 fork with V4L DHX2 coil rear travel.',
     stats: { suspension: 82, agility: 82, pop: 80, speed: 86, durability: 86 }
+  },
+  tues: {
+    brand: 'YT',
+    name: 'Tues Core 4',
+    shortName: 'Tues Core 4',
+    type: 'DH',
+    suspension: 'Full-Sus',
+    crown: 'Dual-Crown',
+    defaultFork: 'fox40',
+    defaultShock: 'fox_floatx2',
+    sub: 'DH • 200mm V4L Float X2 3D',
+    badge: 'TUES • 200mm DH',
+    frontLabel: 'FOX 40',
+    rearLabel: 'FLOAT X2',
+    inertia: 54500,
+    airPitchMul: 0.97,
+    hopMul: 1.01,
+    pedalMul: 1.04,
+    manualMul: 0.98,
+    chainringT: 36,
+    cassette: [25, 21, 19, 17, 15, 13, 11],
+    startGear: 1,
+    travelText: '200mm / 200mm',
+    wheelSize: '29" / 27.5" Mullet',
+    gearsText: '7-Speed X01 DH',
+    brakesText: '220mm / 203mm 4-Piston DH',
+    dropperText: 'SDG Alloy DH Post',
+    description: 'Full 3D gloss-turquoise YT Tues Core 4 carbon downhill machine featuring YT\'s signature sculpted turquoise V4L linkage, diagonal Kashima Fox Float X2 air shock, Crankbrothers Synthesis DH wheels, Maxxis Assegai tires, and Fox 40 Factory Kashima fork.',
+    stats: { suspension: 94, agility: 68, pop: 68, speed: 95, durability: 92 }
   }
 };
 

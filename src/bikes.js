@@ -599,10 +599,10 @@ function drawDHWheel(w, isFront, model) {
   // Tire sidewall branding
   ctx.font = '900 6.4px Inter, sans-serif';
   ctx.textAlign = 'center';
-  if (model === 'v10' || model === 'nomad' || model === 'grimdonut') {
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillText(model === 'nomad' ? (isFront ? 'HIGH ROLLER' : 'MINION DHR II') : 'ASSEGAI', 0, -r * 0.79);
-    ctx.fillStyle = model === 'grimdonut' ? '#f8fafc' : '#facc15';
+  if (model === 'v10' || model === 'nomad' || model === 'grimdonut' || model === 'sender' || model === 'torque' || model === 'tues') {
+    ctx.fillStyle = (model === 'sender' || model === 'torque') ? '#94a3b8' : '#e2e8f0';
+    ctx.fillText((model === 'nomad' || model === 'sender' || model === 'torque') && !isFront ? 'MINION DHR II' : 'ASSEGAI', 0, -r * 0.79);
+    ctx.fillStyle = (model === 'grimdonut' || model === 'tues') ? '#f8fafc' : (model === 'sender' || model === 'torque') ? '#94a3b8' : '#facc15';
     ctx.fillText('MAXXIS', 0, r * 0.85);
   } else if (model === 'commencal' || model === 'commencal_legacy') {
     // Curved sidewall branding hugging cleanly inside tire carcass radius (left-to-right)
@@ -5748,6 +5748,116 @@ function drawGrimDonutFrame2D(b) {
   if (!b._srHideCranks) drawCrankSet(b, bb, { ringR: 8.6, ringStroke: '#181c24', pinColor: '#ec4899', boltR: 3.0, crankColor: '#111827' });
 }
 
+function drawSenderFrame2D(b) {
+  // CANYON SENDER CFR (2D): Pearl-White Front Triangle, Black Rear + High-Pivot Idler + Diagonal Black Coil DHX2!
+  const rx = b.rear.x, ry = b.rear.y;
+  const bb = localToWorld(b, -15, 24);
+  const htTop = localToWorld(b, 28, -56), htBot = localToWorld(b, 36, -40);
+  const stTop = localToWorld(b, -22, -22), mainPiv = localToWorld(b, -16, 17);
+  const shF = localToWorld(b, 6, -4), shR = localToWorld(b, -16, 8);
+  b._wbShockA = { x: shF.x, y: shF.y }; b._wbShockB = { x: shR.x, y: shR.y };
+  if (!b._wbHideShock) {
+    const shSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec('sender') : SHOCK_CATALOG.fox_dhx2;
+    drawCustomRearShock(shF, shR, shSpec, 24, b.rear.maxCompPct || b.rear.compressionPct, false);
+  }
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#141820'; ctx.lineWidth = 6.2;
+  ctx.beginPath(); ctx.moveTo(mainPiv.x, mainPiv.y); ctx.lineTo(rx, ry); ctx.lineTo(shR.x, shR.y); ctx.stroke();
+  ctx.strokeStyle = '#f1f5f9'; ctx.lineWidth = 9.0;
+  ctx.beginPath(); ctx.moveTo(htBot.x, htBot.y); ctx.lineTo(bb.x, bb.y); ctx.stroke();
+  ctx.lineWidth = 7.2;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 7.6;
+  ctx.beginPath(); ctx.moveTo(bb.x, bb.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 9.5;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(htBot.x, htBot.y); ctx.stroke();
+  ctx.save();
+  ctx.translate((htBot.x + bb.x) * 0.5, (htBot.y + bb.y) * 0.5);
+  ctx.rotate(Math.atan2(htBot.y - bb.y, htBot.x - bb.x));
+  ctx.fillStyle = '#0f172a'; ctx.font = '900 6.2px Inter, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('C A N Y O N', 0, 2.2);
+  ctx.restore();
+  const postTop = localToWorld(b, -26, -34);
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4.2;
+  ctx.beginPath(); ctx.moveTo(stTop.x, stTop.y); ctx.lineTo(postTop.x, postTop.y); ctx.stroke();
+  const sL = localToWorld(b, -37, -36), sR = localToWorld(b, -15, -35);
+  ctx.strokeStyle = '#18181b'; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.moveTo(sL.x, sL.y); ctx.lineTo(sR.x, sR.y); ctx.stroke();
+  if (!b._srHideCranks) drawCrankSet(b, bb, { ringR: 9.2, ringStroke: '#111827', pinColor: '#94a3b8', boltR: 3.2, crankColor: '#111827' });
+}
+
+function drawTorqueFrame2D(b) {
+  // CANYON TORQUE CF 7 (2D): Metallic Ocean-Blue/Teal Carbon + 4-Bar RockShox Vivid Air!
+  const rx = b.rear.x, ry = b.rear.y;
+  const bb = localToWorld(b, -14, 24);
+  const htTop = localToWorld(b, 32, -48), htBot = localToWorld(b, 38, -35);
+  const stTop = localToWorld(b, -23, -20), mainPiv = localToWorld(b, -15, 18);
+  const shF = localToWorld(b, 8, -12), shR = localToWorld(b, -17, -2);
+  b._wbShockA = { x: shF.x, y: shF.y }; b._wbShockB = { x: shR.x, y: shR.y };
+  if (!b._wbHideShock) {
+    const shSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec('torque') : SHOCK_CATALOG.rs_superdeluxe;
+    drawCustomRearShock(shF, shR, shSpec, 25, b.rear.maxCompPct || b.rear.compressionPct, false);
+  }
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#0d5668'; ctx.lineWidth = 6.2;
+  ctx.beginPath(); ctx.moveTo(mainPiv.x, mainPiv.y); ctx.lineTo(rx, ry); ctx.lineTo(shR.x, shR.y); ctx.stroke();
+  ctx.strokeStyle = '#0c5b82'; ctx.lineWidth = 9.0;
+  ctx.beginPath(); ctx.moveTo(htBot.x, htBot.y); ctx.lineTo(bb.x, bb.y); ctx.stroke();
+  ctx.lineWidth = 7.0;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 7.4;
+  ctx.beginPath(); ctx.moveTo(bb.x, bb.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 9.2;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(htBot.x, htBot.y); ctx.stroke();
+  ctx.save();
+  ctx.translate((htBot.x + bb.x) * 0.5, (htBot.y + bb.y) * 0.5);
+  ctx.rotate(Math.atan2(htBot.y - bb.y, htBot.x - bb.x));
+  ctx.fillStyle = '#e2e8f0'; ctx.font = '900 6.0px Inter, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('C A N Y O N', 0, 2.2);
+  ctx.restore();
+  const drop = (b.rider && b.rider.dropperDrop) ? b.rider.dropperDrop : 0;
+  const postTop = localToWorld(b, -23 - (1 - drop * 0.72) * 7, -20 - (1 - drop * 0.72) * 26);
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4.2;
+  ctx.beginPath(); ctx.moveTo(stTop.x, stTop.y); ctx.lineTo(postTop.x, postTop.y); ctx.stroke();
+  const sL = localToWorld(b, -23 - (1 - drop * 0.72) * 7 - 11, -20 - (1 - drop * 0.72) * 26 - 2);
+  const sR = localToWorld(b, -23 - (1 - drop * 0.72) * 7 + 11, -20 - (1 - drop * 0.72) * 26 - 1);
+  ctx.strokeStyle = '#18181b'; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.moveTo(sL.x, sL.y); ctx.lineTo(sR.x, sR.y); ctx.stroke();
+  if (!b._srHideCranks) drawCrankSet(b, bb, { ringR: 8.8, ringStroke: '#1e293b', pinColor: '#cbd5e1', boltR: 3.0, crankColor: '#111827' });
+}
+
+function drawTuesFrame2D(b) {
+  // YT TUES CORE 4 (2D): Gloss Turquoise Carbon + Turquoise V4L Rocker + Kashima Float X2!
+  const rx = b.rear.x, ry = b.rear.y;
+  const bb = localToWorld(b, -15, 24);
+  const htTop = localToWorld(b, 28, -56), htBot = localToWorld(b, 36, -40);
+  const stTop = localToWorld(b, -23, -20), mainPiv = localToWorld(b, -16, 17);
+  const shF = localToWorld(b, 3, -12), shR = localToWorld(b, -19, 4);
+  b._wbShockA = { x: shF.x, y: shF.y }; b._wbShockB = { x: shR.x, y: shR.y };
+  if (!b._wbHideShock) {
+    const shSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec('tues') : SHOCK_CATALOG.fox_floatx2;
+    drawCustomRearShock(shF, shR, shSpec, 25, b.rear.maxCompPct || b.rear.compressionPct, false);
+  }
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#16b4c8'; ctx.lineWidth = 6.6;
+  ctx.beginPath(); ctx.moveTo(mainPiv.x, mainPiv.y); ctx.lineTo(rx, ry); ctx.lineTo(shR.x, shR.y); ctx.stroke();
+  ctx.lineWidth = 9.2;
+  ctx.beginPath(); ctx.moveTo(htBot.x, htBot.y); ctx.lineTo(bb.x, bb.y); ctx.stroke();
+  ctx.lineWidth = 7.4;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 7.6;
+  ctx.beginPath(); ctx.moveTo(bb.x, bb.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 9.6;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(htBot.x, htBot.y); ctx.stroke();
+  const postTop = localToWorld(b, -27, -33);
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4.2;
+  ctx.beginPath(); ctx.moveTo(stTop.x, stTop.y); ctx.lineTo(postTop.x, postTop.y); ctx.stroke();
+  const sL = localToWorld(b, -38, -35), sR = localToWorld(b, -16, -34);
+  ctx.strokeStyle = '#18181b'; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.moveTo(sL.x, sL.y); ctx.lineTo(sR.x, sR.y); ctx.stroke();
+  if (!b._srHideCranks) drawCrankSet(b, bb, { ringR: 9.2, ringStroke: '#111827', pinColor: '#94a3b8', boltR: 3.2, crankColor: '#111827' });
+}
+
 function drawBike(b) {
   const model = tuning.bikeModel;
 
@@ -5821,6 +5931,9 @@ function drawBike(b) {
     else if (model === 'habit3') drawHabit3Frame2D(b);
     else if (model === 'nomad') drawNomadFrame2D(b);
     else if (model === 'grimdonut') drawGrimDonutFrame2D(b);
+    else if (model === 'sender') drawSenderFrame2D(b);
+    else if (model === 'torque') drawTorqueFrame2D(b);
+    else if (model === 'tues') drawTuesFrame2D(b);
     else if (model === 'coop33' || model === 'coop33_legacy') drawCoop33Frame(b);
     else if (model === 'coop' || model === 'coop_legacy') drawCoopFrame(b);
     else if (model === 'cityone' || model === 'cityone_legacy') drawCityOneFrame(b);
@@ -5866,6 +5979,9 @@ function drawBike(b) {
     else if (model === 'habit3') drawHabit3Frame2D(b);
     else if (model === 'nomad') drawNomadFrame2D(b);
     else if (model === 'grimdonut') drawGrimDonutFrame2D(b);
+    else if (model === 'sender') drawSenderFrame2D(b);
+    else if (model === 'torque') drawTorqueFrame2D(b);
+    else if (model === 'tues') drawTuesFrame2D(b);
     else if (model === 'v10') drawV10Frame(b);
     else drawTrickshotFrame(b);
     ctx.restore();
@@ -5900,6 +6016,9 @@ function drawBike(b) {
     else if (model === 'habit3') drawHabit3Frame2D(b);
     else if (model === 'nomad') drawNomadFrame2D(b);
     else if (model === 'grimdonut') drawGrimDonutFrame2D(b);
+    else if (model === 'sender') drawSenderFrame2D(b);
+    else if (model === 'torque') drawTorqueFrame2D(b);
+    else if (model === 'tues') drawTuesFrame2D(b);
     else if (model === 'coop33' || model === 'coop33_legacy') drawCoop33Frame(b);
     else if (model === 'coop' || model === 'coop_legacy') drawCoopFrame(b);
     else if (model === 'cityone' || model === 'cityone_legacy') drawCityOneFrame(b);
@@ -6026,6 +6145,9 @@ function renderBikePreview(previewCanvas, modelKey, previewOpts = null) {
     else if (modelKey === 'habit3') drawHabit3Frame2D(pb);
     else if (modelKey === 'nomad') drawNomadFrame2D(pb);
     else if (modelKey === 'grimdonut') drawGrimDonutFrame2D(pb);
+    else if (modelKey === 'sender') drawSenderFrame2D(pb);
+    else if (modelKey === 'torque') drawTorqueFrame2D(pb);
+    else if (modelKey === 'tues') drawTuesFrame2D(pb);
     else if (modelKey === 'coop33' || modelKey === 'coop33_legacy') drawCoop33Frame(pb);
     else if (modelKey === 'coop' || modelKey === 'coop_legacy') drawCoopFrame(pb);
     else if (modelKey === 'cityone' || modelKey === 'cityone_legacy') drawCityOneFrame(pb);
@@ -6145,6 +6267,9 @@ function renderBikeWorkbenchFrame(targetCtx, modelKey, logW, logH, opts = {}) {
     else if (modelKey === 'habit3') drawHabit3Frame2D(pb);
     else if (modelKey === 'nomad') drawNomadFrame2D(pb);
     else if (modelKey === 'grimdonut') drawGrimDonutFrame2D(pb);
+    else if (modelKey === 'sender') drawSenderFrame2D(pb);
+    else if (modelKey === 'torque') drawTorqueFrame2D(pb);
+    else if (modelKey === 'tues') drawTuesFrame2D(pb);
     else if (modelKey === 'coop33' || modelKey === 'coop33_legacy') drawCoop33Frame(pb);
     else if (modelKey === 'coop' || modelKey === 'coop_legacy') drawCoopFrame(pb);
     else if (modelKey === 'cityone' || modelKey === 'cityone_legacy') drawCityOneFrame(pb);

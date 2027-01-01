@@ -7,7 +7,7 @@ function hasDropperPost(model) {
     model === 'coop33' || model === 'coop33_legacy' ||
     model === 'metasx' || model === 'metasx_legacy' ||
     model === 'tyee' || model === 'tyee_legacy' ||
-    model === 'habit3' || model === 'nomad' || model === 'grimdonut'
+    model === 'habit3' || model === 'nomad' || model === 'grimdonut' || model === 'torque'
   );
 }
 
@@ -29,6 +29,9 @@ function createBike(startX = 120) {
   const isHabit3 = model === 'habit3';
   const isNomad = model === 'nomad';
   const isGrimDonut = model === 'grimdonut';
+  const isSender = model === 'sender';
+  const isTorque = model === 'torque';
+  const isTues = model === 'tues';
   const isMetaSx = model === 'metasx' || model === 'metasx_legacy';
   const isTyee = model === 'tyee' || model === 'tyee_legacy';
   const forkSpec = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(model) : null;
@@ -36,10 +39,10 @@ function createBike(startX = 120) {
 
   const extraForkLift = (forkSpec && forkSpec.frontRest > 118) ? 14 : (forkSpec && forkSpec.frontRest > 106) ? 6 : 0;
   const cx = safeX;
-  const cy = groundY - (isMonster ? 88 : isTrickshot ? 66 : isCityOne ? 68 : isCoop ? 70 : (isCoop33 || isHabit3) ? 72 : (isMetaSx || isTyee || isNomad || isGrimDonut) ? 74 : 74) - extraForkLift;
+  const cy = groundY - (isMonster ? 88 : isTrickshot ? 66 : isCityOne ? 68 : isCoop ? 70 : (isCoop33 || isHabit3) ? 72 : (isMetaSx || isTyee || isNomad || isGrimDonut || isSender || isTorque || isTues) ? 74 : 74) - extraForkLift;
 
-  // Front fork strut angle (Grim Donut V2: 57° super-slack!, DH: 63° slack, Nomad: 63.5°, Capra/META SX/Tyee Enduro: 64.5°, Habit 3/Co-op Trail: 65.5–66°, Co-op XC: 68°, Trickshot DJ: 69°, CityOne E-Bike: 69.5°)
-  const fDx = isGrimDonut ? 10.4 : isCityOne ? 6.0 : isTrickshot ? 6.2 : isCoop ? 6.5 : (isCoop33 || isHabit3) ? 7.2 : isNomad ? 8.0 : (isCapra || isMetaSx || isTyee) ? 7.4 : 8.4;
+  // Front fork strut angle (Grim Donut V2: 57° super-slack!, DH/Sender/Tues: 63°, Nomad/Torque: 63.5°, Capra/META SX/Tyee Enduro: 64.5°, Habit 3/Co-op Trail: 65.5–66°, Co-op XC: 68°, Trickshot DJ: 69°, CityOne E-Bike: 69.5°)
+  const fDx = isGrimDonut ? 10.4 : isCityOne ? 6.0 : isTrickshot ? 6.2 : isCoop ? 6.5 : (isCoop33 || isHabit3) ? 7.2 : (isNomad || isTorque) ? 8.0 : (isCapra || isMetaSx || isTyee) ? 7.4 : 8.4;
   const fDirLen = Math.hypot(fDx, 16);
   const frontDirX = fDx / fDirLen;
   const frontDirY = 16 / fDirLen;
@@ -65,18 +68,39 @@ function createBike(startX = 120) {
     rComp = 82;
     rReb = 132;
   } else if (model === 'commencal' || model === 'commencal_legacy') {
-    // True High Virtual Pivot (HVP) 200mm rearward-and-upward rear axle path
+    // True High Virtual Pivot (HVP) deep plush 200mm+ World Cup rear travel
     bikeMass = 18.4;
     const commDirLen = Math.hypot(0.16, 0.987);
     rearDirX = 0.16 / commDirLen;
     rearDirY = 0.987 / commDirLen;
     rearMountX = -84.0;
     rearMountY = -17.5;
-    rearRest = 61.5;
-    rearTravel = 21;
-    rSpring = 2450;
-    rComp = 82;
-    rReb = 132;
+    rearRest = 64.5;
+    rearTravel = 26.5;
+    rSpring = 2160;
+    rComp = 76;
+    rReb = 128;
+  } else if (isSender) {
+    // Canyon Sender CFR: 18.0 kg 29"/27.5" mullet high-pivot DH coil race sled
+    bikeMass = 18.0;
+    frontMountX = 28; frontMountY = -56; frontRest = 108; frontTravel = 23.0; frontMm = 200;
+    rearMountX = -72; rearMountY = -18; rearRest = 62.5; rearTravel = 22.5; rearMm = 200;
+    frontRadius = 40; rearRadius = 35.5;
+    fSpring = 2160; rSpring = 2360; fComp = 78; rComp = 80; fReb = 128; rReb = 132;
+  } else if (isTorque) {
+    // Canyon Torque CF 7: 16.0 kg 29"/27.5" mullet 170mm freeride/enduro carbon bike
+    bikeMass = 16.0;
+    frontMountX = 32; frontMountY = -48; frontRest = 96; frontTravel = 19.6; frontMm = 170;
+    rearMountX = -70; rearMountY = -16; rearRest = 56.5; rearTravel = 19.5; rearMm = 170;
+    frontRadius = 40; rearRadius = 35.5;
+    fSpring = 2420; rSpring = 2680; fComp = 84; rComp = 86; fReb = 134; rReb = 136;
+  } else if (isTues) {
+    // YT Tues Core 4: 17.8 kg 29"/27.5" mullet 200mm V4L DH machine
+    bikeMass = 17.8;
+    frontMountX = 28; frontMountY = -56; frontRest = 108; frontTravel = 23.0; frontMm = 200;
+    rearMountX = -72; rearMountY = -18; rearRest = 62.5; rearTravel = 22.5; rearMm = 200;
+    frontRadius = 40; rearRadius = 35.5;
+    fSpring = 2160; rSpring = 2380; fComp = 78; rComp = 80; fReb = 128; rReb = 132;
   } else if (isMonster) {
     bikeMass = 21.5;
     frontMountX = 26; frontMountY = -64; frontRest = 132; frontTravel = 42.0; frontMm = 400;
@@ -170,7 +194,8 @@ function createBike(startX = 120) {
     const targetMm = shockSpec.travelMm || stockRearMm;
     const deltaMm = targetMm - stockRearMm;
     rearMm = targetMm;
-    rearTravel = Math.max(9.5, Math.min(40.0, targetMm * 0.105));
+    const commMul = (model === 'commencal' || model === 'commencal_legacy') ? 1.24 : 1.0;
+    rearTravel = Math.max(9.5, Math.min(40.0, targetMm * 0.105 * commMul));
     // Longer-travel shock extends rear triangle downward; shorter-travel shock tucks it upward!
     rearRest = Math.max(40.0, Math.min(92.0, rearRest + deltaMm * 0.105));
     const travelSpringRatio = Math.max(0.45, Math.min(1.85, stockRearMm / Math.max(80, targetMm)));
@@ -633,24 +658,24 @@ function solveWheelTerrain(b, w, isRear, dt) {
         const headOnFactor = Math.max(0, -n.nx);
         const headOnImpact = (-vn) * headOnFactor;
 
-        // Toughen Propain Trickshot DJ fork so normal jumps/drops don't snap it
+        // Toughened fork snap thresholds: only truly catastrophic perpendicular/head-on smashes shear forks!
         const forkSpec = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(tuning.bikeModel) : null;
         const isTrickshot = forkSpec ? forkSpec.id === 'bomber_dj' : (tuning.bikeModel === 'trickshot' || tuning.bikeModel === 'trickshot_legacy');
         const durability = forkSpec ? (forkSpec.durability || 1.30) : 1.25;
-        const latThresh = isTrickshot ? 0.74 : 0.64;
-        const headThresh = isTrickshot ? 0.60 : 0.54;
-        const botLatThresh = isTrickshot ? 0.78 : 0.68;
-        const botImpactThresh = isTrickshot ? 760 : 580;
+        const latThresh = isTrickshot ? 0.84 : 0.78;
+        const headThresh = isTrickshot ? 0.76 : 0.72;
+        const botLatThresh = isTrickshot ? 0.86 : 0.82;
+        const botImpactThresh = isTrickshot ? 1150 : 980;
 
         // Inside rock gardens & rounded dirt braking bumps, prevent spurious fork snaps unless nosediving hard
         const inRocks = (typeof isInRockGarden === 'function') && isInRockGarden(bestX);
         const inChatter = (typeof isInChatter === 'function') && isInChatter(bestX);
         const snapped = (inRocks || inChatter)
-          ? (Math.abs(b.ca) > 1.15 && headOnImpact > 980 * durability)
+          ? (Math.abs(b.ca) > 1.25 && headOnImpact > 1350 * durability)
           : (
-              (lateralFactor > latThresh && lateralImpact > 740 * durability) ||
-              (headOnFactor > headThresh && headOnImpact > 640 * durability) ||
-              (w.compressionPct > 0.98 && lateralFactor > botLatThresh && lateralImpact > botImpactThresh * durability)
+              (lateralFactor > latThresh && lateralImpact > 1180 * durability) ||
+              (headOnFactor > headThresh && headOnImpact > 1060 * durability) ||
+              (w.compressionPct > 0.99 && lateralFactor > botLatThresh && lateralImpact > botImpactThresh * durability)
             );
 
         if (snapped) {
@@ -1451,11 +1476,11 @@ function stepPhysics(b, dt) {
         airFlipAccum = 0;
         lastLandingImpact = 0;
 
-        // If the OTB impact is violent enough to snap a fork IRL, shear the fork off in the crash too!
+        // Only catastrophic high-speed / big-air OTB impacts shear the fork off
         const forkSpec = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(tuning.bikeModel) : null;
         const durability = forkSpec ? (forkSpec.durability || 1.25) : 1.25;
         const otbSeverity = landImpact * (0.72 + Math.max(0, effRel) * 0.50) + Math.max(0, b.cvx) * 0.24;
-        if (!b.forkSnapped && otbSeverity > 520 * durability && landImpact > 310 && typeof snapFork === 'function') {
+        if (!b.forkSnapped && otbSeverity > 860 * durability && landImpact > 540 && typeof snapFork === 'function') {
           snapFork(b, b.front.x, getTerrainHeight(b.front.x), slopeN, 'Over The Bars — Fork Snapped!', '💥 OTB — FORK SNAPPED!');
         } else {
           triggerCrash('Over The Bars!');
