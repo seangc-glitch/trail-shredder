@@ -5827,32 +5827,45 @@ function drawTorqueFrame2D(b) {
 }
 
 function drawTuesFrame2D(b) {
-  // YT TUES CORE 4 (2D): Gloss Turquoise Carbon + Turquoise V4L Rocker + Kashima Float X2!
+  // YT TUES CORE 4 (2D): Gloss Turquoise Carbon CAD Silhouette + Forward-Wrapping V4L Boom + Downtube Float X2!
   const rx = b.rear.x, ry = b.rear.y;
-  const bb = localToWorld(b, -15, 24);
-  const htTop = localToWorld(b, 28, -56), htBot = localToWorld(b, 36, -40);
-  const stTop = localToWorld(b, -23, -20), mainPiv = localToWorld(b, -16, 17);
-  const shF = localToWorld(b, 3, -12), shR = localToWorld(b, -19, 4);
+  const bb = localToWorld(b, -16, 24);
+  const htTop = localToWorld(b, 28, -56), htBot = localToWorld(b, 35, -42);
+  const ttCurve = localToWorld(b, -13, -15), stTop = localToWorld(b, -22, -26);
+  const dtKnee = localToWorld(b, -2, 12), mainPiv = localToWorld(b, -17, 20);
+  const rkPiv = localToWorld(b, -3, 7), rkRear = localToWorld(b, -17, 6);
+  const shF = localToWorld(b, 6, -10), shR = localToWorld(b, -12, 14);
   b._wbShockA = { x: shF.x, y: shF.y }; b._wbShockB = { x: shR.x, y: shR.y };
   if (!b._wbHideShock) {
     const shSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec('tues') : SHOCK_CATALOG.fox_floatx2;
     drawCustomRearShock(shF, shR, shSpec, 25, b.rear.maxCompPct || b.rear.compressionPct, false);
   }
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#16b4c8'; ctx.lineWidth = 6.6;
-  ctx.beginPath(); ctx.moveTo(mainPiv.x, mainPiv.y); ctx.lineTo(rx, ry); ctx.lineTo(shR.x, shR.y); ctx.stroke();
-  ctx.lineWidth = 9.2;
-  ctx.beginPath(); ctx.moveTo(htBot.x, htBot.y); ctx.lineTo(bb.x, bb.y); ctx.stroke();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // Horizontal low chainstay + sweeping seatstay into V4L boom
+  ctx.strokeStyle = '#16b4c8'; ctx.lineWidth = 6.4;
+  ctx.beginPath(); ctx.moveTo(mainPiv.x, mainPiv.y); ctx.lineTo(rx, ry); ctx.lineTo(rkRear.x, rkRear.y); ctx.stroke();
+  // Downtube + curved BB cradle
+  ctx.lineWidth = 9.0;
+  ctx.beginPath(); ctx.moveTo(htBot.x, htBot.y); ctx.lineTo(dtKnee.x, dtKnee.y); ctx.lineTo(bb.x, bb.y); ctx.stroke();
+  // Sloping top tube curving smoothly into low seat mast Y-junction + vertical lower seat tube
   ctx.lineWidth = 7.4;
-  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
-  ctx.lineWidth = 7.6;
-  ctx.beginPath(); ctx.moveTo(bb.x, bb.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(ttCurve.x, ttCurve.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 6.6;
+  ctx.beginPath(); ctx.moveTo(bb.x, bb.y); ctx.lineTo(ttCurve.x, ttCurve.y); ctx.stroke();
   ctx.lineWidth = 9.6;
   ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(htBot.x, htBot.y); ctx.stroke();
-  const postTop = localToWorld(b, -27, -33);
+  // Iconic horizontal V4L rocker boom wrapping forward to downtube pivot + lower V-tab!
+  ctx.strokeStyle = '#16b4c8'; ctx.lineWidth = 7.2;
+  ctx.beginPath(); ctx.moveTo(rkRear.x, rkRear.y); ctx.lineTo(rkPiv.x, rkPiv.y); ctx.stroke();
+  ctx.lineWidth = 5.0;
+  ctx.beginPath(); ctx.moveTo(rkRear.x, rkRear.y); ctx.lineTo(shR.x, shR.y); ctx.lineTo(rkPiv.x, rkPiv.y); ctx.stroke();
+  // Iconic black recessed V4L bearing bolt at seatstay junction
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath(); ctx.arc(rkRear.x, rkRear.y, 3.0, 0, Math.PI * 2); ctx.fill();
+  const postTop = localToWorld(b, -26, -38);
   ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4.2;
   ctx.beginPath(); ctx.moveTo(stTop.x, stTop.y); ctx.lineTo(postTop.x, postTop.y); ctx.stroke();
-  const sL = localToWorld(b, -38, -35), sR = localToWorld(b, -16, -34);
+  const sL = localToWorld(b, -37, -40), sR = localToWorld(b, -15, -39);
   ctx.strokeStyle = '#18181b'; ctx.lineWidth = 4.5;
   ctx.beginPath(); ctx.moveTo(sL.x, sL.y); ctx.lineTo(sR.x, sR.y); ctx.stroke();
   if (!b._srHideCranks) drawCrankSet(b, bb, { ringR: 9.2, ringStroke: '#111827', pinColor: '#94a3b8', boltR: 3.2, crankColor: '#111827' });

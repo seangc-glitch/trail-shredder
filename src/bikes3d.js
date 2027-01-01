@@ -2918,7 +2918,7 @@ const Bike3DBuilder = {
   _ensureTuesGlb() {
     if (this._tuesGlbPromise) return this._tuesGlbPromise;
     if (typeof GLBLoader === 'undefined') return null;
-    this._tuesGlbPromise = GLBLoader.load('assets/yt-tues-core4.glb')
+    this._tuesGlbPromise = GLBLoader.load('assets/yt-tues-core4.glb?v=20270101i')
       .then((res) => {
         this._tuesGlbScene = res.scene;
         this._tuesGlbReady = true;
@@ -2945,8 +2945,8 @@ const Bike3DBuilder = {
     const fAxle = { x: 0.67552, y: 0.37565 }, rAxle = { x: -0.62500, y: 0.35400 };
     const htTop = { x: 0.31500, y: 1.04500 }, htBot = { x: 0.37361, y: 0.92896 };
     const bbCtr = { x: -0.17200, y: 0.34000 };
-    const mainPivot = { x: -0.175, y: 0.405 }, rockerPivot = { x: -0.185, y: 0.495 }, rockerRear = { x: -0.260, y: 0.515 };
-    const shockFront = { x: 0.025, y: 0.728 }, shockRear = { x: -0.205, y: 0.552 };
+    const mainPivot = { x: -0.185, y: 0.376 }, rockerPivot = { x: -0.025, y: 0.492 }, rockerRear = { x: -0.175, y: 0.502 };
+    const shockFront = { x: 0.065, y: 0.648 }, shockRear = { x: -0.128, y: 0.432 };
     const L_cs = Math.hypot(rAxle.x - mainPivot.x, rAxle.y - mainPivot.y);
     const L_ss = Math.hypot(rockerRear.x - rAxle.x, rockerRear.y - rAxle.y);
     const L_rocker = Math.hypot(rockerRear.x - rockerPivot.x, rockerRear.y - rockerPivot.y);
@@ -3030,7 +3030,7 @@ const Bike3DBuilder = {
       shBotWX: shockRear.x * sFrame + offX, shBotWY: shockRear.y * sFrame + offY,
       bbWX: bbCtr.x * sFrame + offX, bbWY: bbCtr.y * sFrame + offY,
       barWX: 0.315 * sFrame + offX, barWY: 1.115 * sFrame + offY, crankR: 0.170 * sFrame,
-      saddleWX: -0.280 * sFrame + offX, saddleWY: 0.885 * sFrame + offY, riderShiftX: -0.025, riderShiftY: -0.105
+      saddleWX: -0.270 * sFrame + offX, saddleWY: 0.925 * sFrame + offY, riderShiftX: -0.025, riderShiftY: -0.105
     };
   },
 

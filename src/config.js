@@ -86,13 +86,23 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.6.0';
+const GAME_VERSION = 'v3.6.1';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.6.1',
+    title: 'Authentic YT Tues Core 4 V4L Redesign, Natural Gravity Nose-Flips & Forgiving Landings',
+    tag: 'Latest',
+    items: [
+      'Rebuilt the YT Tues Core 4 3D frame and working V4L linkage to match the real YT CAD profile: sculpted turquoise monocoque headtube nose with side-visible YT crest, curved seat-mast Y-junction, straight downtube flowing into a low BB cradle, horizontal forward-wrapping turquoise V4L rocker boom pivoted directly on the downtube with recessed black bearing bolt and drop-down shock V-tab, downtube-mounted Kashima Fox Float X2 air shock, ribbed black chainstay protector, and LIVE UNCAGED chainstay branding.',
+      'Reworked Over-The-Bars and nose-landing physics for far more forgiving landings: instant OTB slams now occur only on really hard impacts, while hitting the ground at a very sharp forward angle (like the fork nearly parallel to the landing) now lets real center-of-mass gravity take over and physically flip the bike forward over the front wheel.',
+      'Made OTB and steep nose-landing fork snaps genuinely rare so forks no longer snap every time you go over the bars.'
+    ]
+  },
+  {
     version: 'v3.6.0',
     title: 'Canyon Sender, Canyon Torque CF 7, YT Tues Core 4, Tougher Forks & Deeper Commencal DH Rear Travel',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Added full 3D Canyon Sender CFR DH sled (pearl-white carbon front triangle with CANYON & gold SENDER graphics, matte-black rear stays with white stripes & rear mudguard, high-pivot chain idler, black-coil Fox DHX2 4-bar linkage, DT Swiss EX 1500 mullet wheels, and shared V10 Fox 40 fork).',
       'Added full 3D Canyon Torque CF 7 (metallic ocean-blue to emerald-teal carbon frame, 170mm black RockShox ZEB fork, working 4-bar RockShox Vivid Air shock, dropper post, and SUNringlé mullet wheels).',
