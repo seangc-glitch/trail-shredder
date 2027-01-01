@@ -1442,7 +1442,7 @@ const Bike3DBuilder = {
   _ensureMetaSxGlb() {
     if (this._metaSxGlbPromise) return this._metaSxGlbPromise;
     if (typeof GLBLoader === 'undefined') return null;
-    this._metaSxGlbPromise = GLBLoader.load('assets/commencal-meta-sx.glb')
+    this._metaSxGlbPromise = GLBLoader.load('assets/commencal-meta-sx.glb?v=20270102b')
       .then((res) => {
         this._metaSxGlbScene = res.scene;
         this._metaSxGlbReady = true;
@@ -1471,9 +1471,11 @@ const Bike3DBuilder = {
     const forkDir = { x: 0.44721, y: -0.89443 }; // Exact collinear 63.43 deg headtube + Fox 38 axis!
     const fAxle = { x: 0.64953, y: 0.37471 };
     const rAxle = { x: -0.65667, y: 0.35333 };
-    const mainPivot = { x: -0.19889, y: 0.41778 };
-    const rockerPivot = { x: -0.17889, y: 0.53333 };
-    const rockerRear = { x: -0.27444, y: 0.57111 };
+    // Authentic Commencal META SX V5 VCS (Virtual Contact System) landmarks!
+    const upFrame = { x: -0.192, y: 0.530 };
+    const upRear0 = { x: -0.270, y: 0.578 };
+    const loFrame = { x: -0.196, y: 0.402 };
+    const loRear0 = { x: -0.264, y: 0.404 };
     const shockRear = { x: -0.23444, y: 0.60444 };
     const shockFront = { x: -0.00556, y: 0.75111 };
     const htTop = { x: 0.29444, y: 1.01333 };
@@ -1502,7 +1504,7 @@ const Bike3DBuilder = {
     const glbForkLowers = cloned.getObjectByName('FrontForkLowers');
     const glbFrontWheelNode = cloned.getObjectByName('FrontWheel');
     const glbChainstays = cloned.getObjectByName('Chainstays');
-    const glbSeatstays = cloned.getObjectByName('Seatstays');
+    const glbLowerLink = cloned.getObjectByName('LowerLink') || cloned.getObjectByName('Seatstays');
     const glbRearWheelNode = cloned.getObjectByName('RearWheel');
     const glbRockerLink = cloned.getObjectByName('RockerLink');
     const glbShockBody = cloned.getObjectByName('ShockBody');
@@ -1566,9 +1568,9 @@ const Bike3DBuilder = {
     rig.frameGroup.visible = false;
     rig.frontPivot.visible = false;
 
-    const L_cs = Math.hypot(rAxle.x - mainPivot.x, rAxle.y - mainPivot.y);
-    const L_rocker = Math.hypot(rockerRear.x - rockerPivot.x, rockerRear.y - rockerPivot.y);
-    const L_ss = Math.hypot(rockerRear.x - rAxle.x, rockerRear.y - rAxle.y);
+    const L_up = Math.hypot(upRear0.x - upFrame.x, upRear0.y - upFrame.y);
+    const L_lo = Math.hypot(loRear0.x - loFrame.x, loRear0.y - loFrame.y);
+    const L_rt = Math.hypot(upRear0.x - loRear0.x, upRear0.y - loRear0.y);
 
     const dropper = this._setupGlbDropper(cloned.getObjectByName('FrontTriangle'), {
       colX: -0.323, colY: 0.880, ux: -0.330, uy: 0.944, saddleMinH: 0.138, maxDrop: 0.145, xMaxCut: -0.20
@@ -1584,7 +1586,7 @@ const Bike3DBuilder = {
       glbForkLowers,
       forkLowersRest: glbForkLowers ? glbForkLowers.position.clone() : new THREE.Vector3(),
       glbChainstays,
-      glbSeatstays,
+      glbLowerLink,
       glbRockerLink,
       glbShockBody,
       glbShockShaft,
@@ -1603,22 +1605,25 @@ const Bike3DBuilder = {
       offY,
       forkDir,
       maxForkTravel: 0.224,
-      mainPivot,
+      upFrame,
+      upRear0,
+      loFrame,
+      loRear0,
       rAxle,
-      rockerPivot,
-      rockerRear,
       shockFront,
       shockRear,
-      L_cs,
-      L_rocker,
-      L_ss,
-      restCsAng: Math.atan2(rAxle.y - mainPivot.y, rAxle.x - mainPivot.x),
-      restRockerAng: Math.atan2(rockerRear.y - rockerPivot.y, rockerRear.x - rockerPivot.x),
-      restSsAng: Math.atan2(rockerRear.y - rAxle.y, rockerRear.x - rAxle.x),
+      L_up,
+      L_lo,
+      L_rt,
+      restLoAng: Math.atan2(loRear0.y - loFrame.y, loRear0.x - loFrame.x),
+      restUpAng: Math.atan2(upRear0.y - upFrame.y, upRear0.x - upFrame.x),
+      restRtAng: Math.atan2(upRear0.y - loRear0.y, upRear0.x - loRear0.x),
+      axRelX: rAxle.x - loRear0.x,
+      axRelY: rAxle.y - loRear0.y,
       restShBodyAng: Math.atan2(shockRear.y - shockFront.y, shockRear.x - shockFront.x),
       restShShaftAng: Math.atan2(shockFront.y - shockRear.y, shockFront.x - shockRear.x),
-      shRelX: shockRear.x - rockerPivot.x,
-      shRelY: shockRear.y - rockerPivot.y,
+      shRelX: shockRear.x - upFrame.x,
+      shRelY: shockRear.y - upFrame.y,
       htTopWX: htTop.x * sFrame + offX,
       htTopWY: htTop.y * sFrame + offY,
       htBotWX: htBot.x * sFrame + offX,
@@ -7163,21 +7168,25 @@ const Bike3DBuilder = {
       this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, rwX, rwY, b);
       {
         const toW = (p) => ({ x: p.x * g.sFrame + g.offX, y: p.y * g.sFrame + g.offY });
-        const mpW = toW(g.mainPivot), rpW = toW(g.rockerPivot), rrW = toW(rrLive), sfW = rig._lastShA, srW = rig._lastShB;
+        const lfW = toW(g.loFrame), lrW = toW(vcs.loR), ufW = toW(g.upFrame), urW = toW(vcs.upR);
+        const sfW = rig._lastShA, srW = rig._lastShB;
         const bolts = [
-          { x: mpW.x, y: mpW.y, w: 0.104, r: 0.017, role: 'cs' },
-          { x: rpW.x, y: rpW.y, w: 0.098, r: 0.016, role: 'rocker' },
-          { x: rrW.x, y: rrW.y, w: 0.096, r: 0.016, role: 'ss' },
+          { x: lfW.x, y: lfW.y, w: 0.088, r: 0.0155, role: 'lower' },
+          { x: lrW.x, y: lrW.y, w: 0.112, r: 0.0175, role: 'cs' },
+          { x: ufW.x, y: ufW.y, w: 0.086, r: 0.0165, role: 'rocker' },
+          { x: urW.x, y: urW.y, w: 0.114, r: 0.0195, role: 'ss' },
           { x: sfW.x, y: sfW.y, w: 0.068, r: 0.013, role: 'shock' },
           { x: srW.x, y: srW.y, w: 0.068, r: 0.013, role: 'shock' },
-          { x: rwX, y: rwY, w: 0.158, r: 0.014, role: 'cs' }
+          { x: rwX, y: rwY, w: 0.184, r: 0.015, role: 'cs' }
         ];
         const links = [
-          { ax: mpW.x, ay: mpW.y, bx: rwX, by: rwY, role: 'cs' },
-          { ax: rwX, ay: rwY, bx: rrW.x, by: rrW.y, role: 'ss' },
-          { ax: rpW.x, ay: rpW.y, bx: rrW.x, by: rrW.y, role: 'rocker' },
-          { ax: rpW.x, ay: rpW.y, bx: srW.x, by: srW.y, role: 'rocker' },
-          { ax: rrW.x, ay: rrW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: lfW.x, ay: lfW.y, bx: lrW.x, by: lrW.y, role: 'lower' },
+          { ax: lrW.x, ay: lrW.y, bx: rwX, by: rwY, role: 'cs' },
+          { ax: lrW.x, ay: lrW.y, bx: urW.x, by: urW.y, role: 'ss' },
+          { ax: urW.x, ay: urW.y, bx: rwX, by: rwY, role: 'ss' },
+          { ax: ufW.x, ay: ufW.y, bx: urW.x, by: urW.y, role: 'rocker' },
+          { ax: ufW.x, ay: ufW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: urW.x, ay: urW.y, bx: srW.x, by: srW.y, role: 'rocker' },
           { ax: sfW.x, ay: sfW.y, bx: srW.x, by: srW.y, role: 'shock' }
         ];
         if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
@@ -7239,28 +7248,49 @@ const Bike3DBuilder = {
         }
       }
 
-      // EXACT CLOSED-LOOP 4-BAR VCS SOLVER (STRICTLY MONOTONIC 0-100% FLOAT X2 COMPRESSION!)
-      const rGX = (rWX - g.offX) / g.sFrame;
+      // EXACT CLOSED-LOOP VCS (VIRTUAL CONTACT SYSTEM) 4-BAR DUAL-SHORT-LINK SOLVER!
+      // Lower black CNC short link (loFrame->loRear) + Upper black CNC rocker (upFrame->upRear + shock clevis)
+      // carry the one-piece rigid welded rear triangle (loRear->upRear upright + kinked chainstay + seatstay -> rAxle)!
       const rGY = (rWY - g.offY) / g.sFrame;
-      const csAngLive = Math.atan2(rGY - g.mainPivot.y, rGX - g.mainPivot.x);
-      const csClamped = this._clamp4BarAxle(g.mainPivot, g.L_cs, g.rockerPivot, g.L_rocker, g.L_ss, csAngLive);
-      const axG = csClamped.axG;
-      const csAngSafe = csClamped.csAng;
-      const rrLive = this._solveCircle2D(g.rockerPivot, g.L_rocker, axG, g.L_ss, -1);
-      const dRocker = Math.atan2(rrLive.y - g.rockerPivot.y, rrLive.x - g.rockerPivot.x) - g.restRockerAng;
-
-      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngSafe - g.restCsAng;
-      if (g.glbSeatstays) {
-        g.glbSeatstays.position.set(axG.x, axG.y, 0);
-        g.glbSeatstays.rotation.z = Math.atan2(rrLive.y - axG.y, rrLive.x - axG.x) - g.restSsAng;
-      }
-      if (g.glbRockerLink) g.glbRockerLink.rotation.z = dRocker;
-
-      const cR = Math.cos(dRocker), sR = Math.sin(dRocker);
-      const shRearLive = {
-        x: g.rockerPivot.x + g.shRelX * cR - g.shRelY * sR,
-        y: g.rockerPivot.y + g.shRelX * sR + g.shRelY * cR
+      const evalVcs = (dLo) => {
+        const ang = g.restLoAng + dLo;
+        const loR = { x: g.loFrame.x + Math.cos(ang) * g.L_lo, y: g.loFrame.y + Math.sin(ang) * g.L_lo };
+        const upR = this._solveCircle2D(g.upFrame, g.L_up, loR, g.L_rt, -1);
+        let dUp = Math.atan2(upR.y - g.upFrame.y, upR.x - g.upFrame.x) - g.restUpAng;
+        if (dUp > Math.PI) dUp -= Math.PI * 2;
+        if (dUp < -Math.PI) dUp += Math.PI * 2;
+        let dRt = Math.atan2(upR.y - loR.y, upR.x - loR.x) - g.restRtAng;
+        if (dRt > Math.PI) dRt -= Math.PI * 2;
+        if (dRt < -Math.PI) dRt += Math.PI * 2;
+        const cRt = Math.cos(dRt), sRt = Math.sin(dRt);
+        const ax = { x: loR.x + g.axRelX * cRt - g.axRelY * sRt, y: loR.y + g.axRelX * sRt + g.axRelY * cRt };
+        const cU = Math.cos(dUp), sU = Math.sin(dUp);
+        const shR = { x: g.upFrame.x + g.shRelX * cU - g.shRelY * sU, y: g.upFrame.y + g.shRelX * sU + g.shRelY * cU };
+        return { loR, upR, dUp, dRt, ax, shR };
       };
+      let loAng = 0.10, hiAng = -0.87;
+      if (rGY <= evalVcs(loAng).ax.y) {
+        hiAng = loAng;
+      } else if (rGY >= evalVcs(hiAng).ax.y) {
+        loAng = hiAng;
+      } else {
+        for (let iter = 0; iter < 9; iter++) {
+          const mid = (loAng + hiAng) * 0.5;
+          if (evalVcs(mid).ax.y < rGY) loAng = mid;
+          else hiAng = mid;
+        }
+      }
+      const dLoLive = (loAng + hiAng) * 0.5;
+      const vcs = evalVcs(dLoLive);
+      const axG = vcs.ax;
+      const shRearLive = vcs.shR;
+
+      if (g.glbLowerLink) g.glbLowerLink.rotation.z = dLoLive;
+      if (g.glbRockerLink) g.glbRockerLink.rotation.z = vcs.dUp;
+      if (g.glbChainstays) {
+        g.glbChainstays.position.set(vcs.loR.x, vcs.loR.y, 0);
+        g.glbChainstays.rotation.z = vcs.dRt;
+      }
       if (g.isCustomShock && g.swapShock) {
         if (g.glbShockBody) g.glbShockBody.visible = false;
         if (g.glbShockShaft) g.glbShockShaft.visible = false;
@@ -7294,21 +7324,25 @@ const Bike3DBuilder = {
       this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, rwX, rwY, b);
       {
         const toW = (p) => ({ x: p.x * g.sFrame + g.offX, y: p.y * g.sFrame + g.offY });
-        const mpW = toW(g.mainPivot), rpW = toW(g.rockerPivot), rrW = toW(rrLive), sfW = rig._lastShA, srW = rig._lastShB;
+        const lfW = toW(g.loFrame), lrW = toW(vcs.loR), ufW = toW(g.upFrame), urW = toW(vcs.upR);
+        const sfW = rig._lastShA, srW = rig._lastShB;
         const bolts = [
-          { x: mpW.x, y: mpW.y, w: 0.104, r: 0.017, role: 'cs' },
-          { x: rpW.x, y: rpW.y, w: 0.098, r: 0.016, role: 'rocker' },
-          { x: rrW.x, y: rrW.y, w: 0.096, r: 0.016, role: 'ss' },
+          { x: lfW.x, y: lfW.y, w: 0.088, r: 0.0155, role: 'lower' },
+          { x: lrW.x, y: lrW.y, w: 0.112, r: 0.0175, role: 'cs' },
+          { x: ufW.x, y: ufW.y, w: 0.086, r: 0.0165, role: 'rocker' },
+          { x: urW.x, y: urW.y, w: 0.114, r: 0.0195, role: 'ss' },
           { x: sfW.x, y: sfW.y, w: 0.068, r: 0.013, role: 'shock' },
           { x: srW.x, y: srW.y, w: 0.068, r: 0.013, role: 'shock' },
-          { x: rwX, y: rwY, w: 0.158, r: 0.014, role: 'cs' }
+          { x: rwX, y: rwY, w: 0.184, r: 0.015, role: 'cs' }
         ];
         const links = [
-          { ax: mpW.x, ay: mpW.y, bx: rwX, by: rwY, role: 'cs' },
-          { ax: rwX, ay: rwY, bx: rrW.x, by: rrW.y, role: 'ss' },
-          { ax: rpW.x, ay: rpW.y, bx: rrW.x, by: rrW.y, role: 'rocker' },
-          { ax: rpW.x, ay: rpW.y, bx: srW.x, by: srW.y, role: 'rocker' },
-          { ax: rrW.x, ay: rrW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: lfW.x, ay: lfW.y, bx: lrW.x, by: lrW.y, role: 'lower' },
+          { ax: lrW.x, ay: lrW.y, bx: rwX, by: rwY, role: 'cs' },
+          { ax: lrW.x, ay: lrW.y, bx: urW.x, by: urW.y, role: 'ss' },
+          { ax: urW.x, ay: urW.y, bx: rwX, by: rwY, role: 'ss' },
+          { ax: ufW.x, ay: ufW.y, bx: urW.x, by: urW.y, role: 'rocker' },
+          { ax: ufW.x, ay: ufW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: urW.x, ay: urW.y, bx: srW.x, by: srW.y, role: 'rocker' },
           { ax: sfW.x, ay: sfW.y, bx: srW.x, by: srW.y, role: 'shock' }
         ];
         if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });
