@@ -6,7 +6,8 @@ function hasDropperPost(model) {
     model === 'capra' || model === 'capra_legacy' ||
     model === 'coop33' || model === 'coop33_legacy' ||
     model === 'metasx' || model === 'metasx_legacy' ||
-    model === 'tyee' || model === 'tyee_legacy'
+    model === 'tyee' || model === 'tyee_legacy' ||
+    model === 'habit3' || model === 'nomad'
   );
 }
 
@@ -19,12 +20,14 @@ function createBike(startX = 120) {
   );
   const model = tuning.bikeModel;
   const spec = BIKE_SPECS[model] || BIKE_SPECS.v10;
-  const isMonster = model === 'monster';
+  const isMonster = model === 'monster' || model === 'monster_legacy';
   const isCapra = model === 'capra' || model === 'capra_legacy';
   const isTrickshot = model === 'trickshot' || model === 'trickshot_legacy';
   const isCoop = model === 'coop' || model === 'coop_legacy';
   const isCityOne = model === 'cityone' || model === 'cityone_legacy';
   const isCoop33 = model === 'coop33' || model === 'coop33_legacy';
+  const isHabit3 = model === 'habit3';
+  const isNomad = model === 'nomad';
   const isMetaSx = model === 'metasx' || model === 'metasx_legacy';
   const isTyee = model === 'tyee' || model === 'tyee_legacy';
   const forkSpec = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(model) : null;
@@ -32,10 +35,10 @@ function createBike(startX = 120) {
 
   const extraForkLift = (forkSpec && forkSpec.frontRest > 118) ? 14 : (forkSpec && forkSpec.frontRest > 106) ? 6 : 0;
   const cx = safeX;
-  const cy = groundY - (isMonster ? 88 : isTrickshot ? 66 : isCityOne ? 68 : isCoop ? 70 : isCoop33 ? 72 : (isMetaSx || isTyee) ? 74 : 74) - extraForkLift;
+  const cy = groundY - (isMonster ? 88 : isTrickshot ? 66 : isCityOne ? 68 : isCoop ? 70 : (isCoop33 || isHabit3) ? 72 : (isMetaSx || isTyee || isNomad) ? 74 : 74) - extraForkLift;
 
-  // Front fork strut angle (DH: 63° slack, Capra/META SX/Tyee Enduro: 64.5°, Co-op Trail: 66°, Co-op XC: 68°, Trickshot DJ: 69°, CityOne E-Bike: 69.5°)
-  const fDx = isCityOne ? 6.0 : isTrickshot ? 6.2 : isCoop ? 6.5 : isCoop33 ? 7.0 : (isCapra || isMetaSx || isTyee) ? 7.4 : 8.4;
+  // Front fork strut angle (DH: 63° slack, Nomad: 63.5°, Capra/META SX/Tyee Enduro: 64.5°, Habit 3/Co-op Trail: 65.5–66°, Co-op XC: 68°, Trickshot DJ: 69°, CityOne E-Bike: 69.5°)
+  const fDx = isCityOne ? 6.0 : isTrickshot ? 6.2 : isCoop ? 6.5 : (isCoop33 || isHabit3) ? 7.2 : isNomad ? 8.0 : (isCapra || isMetaSx || isTyee) ? 7.4 : 8.4;
   const fDirLen = Math.hypot(fDx, 16);
   const frontDirX = fDx / fDirLen;
   const frontDirY = 16 / fDirLen;
@@ -105,6 +108,20 @@ function createBike(startX = 120) {
     rearMountX = -64; rearMountY = 21; rearRest = 10; rearTravel = 4; rearMm = 0;
     frontRadius = 35.5; rearRadius = 35.5;
     fSpring = 4650; rSpring = 1850; fComp = 125; rComp = 320; fReb = 148; rReb = 540;
+  } else if (isHabit3) {
+    // Cannondale Habit 3 (2025): 14.8 kg full 29er trail bike (140/130mm Horst-link)
+    bikeMass = 14.8;
+    frontMountX = 32; frontMountY = -45; frontRest = 90; frontTravel = 17.2; frontMm = 140;
+    rearMountX = -68; rearMountY = -14; rearRest = 50; rearTravel = 14; rearMm = 130;
+    frontRadius = 40; rearRadius = 40;
+    fSpring = 2820; rSpring = 3420; fComp = 90; rComp = 94; fReb = 140; rReb = 144;
+  } else if (isNomad) {
+    // Santa Cruz Nomad MX: 15.9 kg 29"/27.5" mullet enduro with TRUE lower-link 170mm VPP!
+    bikeMass = 15.9;
+    frontMountX = 32; frontMountY = -48; frontRest = 96; frontTravel = 22.4; frontMm = 170;
+    rearMountX = -70; rearMountY = -16; rearRest = 55.5; rearTravel = 18.0; rearMm = 170;
+    frontRadius = 40; rearRadius = 35.5;
+    fSpring = 2420; rSpring = 2820; fComp = 84; rComp = 88; fReb = 134; rReb = 138;
   } else if (isCoop33) {
     // Co-op DRT 3.3 (2024): 15.0 kg full 29er trail bike
     bikeMass = 15.0;
@@ -267,7 +284,7 @@ function localToWorld(b, lx, ly) {
   };
 }
 
-function lockWheelToRail(b, w) {
+function lockWheelToRail(b, w, postContact = false) {
   const c = Math.cos(b.ca);
   const s = Math.sin(b.ca);
   const mx = b.cx + w.mountX * c - w.mountY * s;
@@ -289,10 +306,17 @@ function lockWheelToRail(b, w) {
   const vtBefore = gN
     ? (((b.cvx * b.mass + w.vx * w.mass) * gN.tx + (b.cvy * b.mass + w.vy * w.mass) * gN.ty) / (b.mass + w.mass))
     : 0;
-  w.x -= px * perpErr * (invW / invSum);
-  w.y -= py * perpErr * (invW / invSum);
-  b.cx += px * perpErr * (invC / invSum);
-  b.cy += py * perpErr * (invC / invSum);
+  // Post-contact ground-lock: NEVER shove a grounded wheel downward into the dirt during tilted manuals/stoppies!
+  const pushesWheelIntoGround = postContact && w.grounded && gN && (((-px * perpErr) * gN.nx + (-py * perpErr) * gN.ny) < 0);
+  if (pushesWheelIntoGround) {
+    b.cx += px * perpErr;
+    b.cy += py * perpErr;
+  } else {
+    w.x -= px * perpErr * (invW / invSum);
+    w.y -= py * perpErr * (invW / invSum);
+    b.cx += px * perpErr * (invC / invSum);
+    b.cy += py * perpErr * (invC / invSum);
+  }
 
   // Kill relative perpendicular velocity
   const rmx = mx - b.cx;
@@ -363,10 +387,15 @@ function lockWheelToRail(b, w) {
     }
   } else if (along > w.maxLen) {
     const pull = along - w.maxLen;
-    w.x -= ax * pull * (invW / invSum);
-    w.y -= ay * pull * (invW / invSum);
-    b.cx += ax * pull * (invC / invSum);
-    b.cy += ay * pull * (invC / invSum);
+    if (postContact && w.grounded) {
+      b.cx += ax * pull;
+      b.cy += ay * pull;
+    } else {
+      w.x -= ax * pull * (invW / invSum);
+      w.y -= ay * pull * (invW / invSum);
+      b.cx += ax * pull * (invC / invSum);
+      b.cy += ay * pull * (invC / invSum);
+    }
     const vAlong = (w.vx - mvx) * ax + (w.vy - mvy) * ay;
     if (vAlong > 0) {
       w.vx -= ax * vAlong * (invW / invSum);
@@ -838,7 +867,7 @@ function isSingleCrownBike(model) {
   if (typeof getBikeForkSpec === 'function') {
     return getBikeForkSpec(model).crown === 'Single-Crown';
   }
-  return model === 'trickshot' || model === 'trickshot_legacy' || model === 'capra' || model === 'capra_legacy' || model === 'coop' || model === 'coop_legacy' || model === 'coop33' || model === 'coop33_legacy' || model === 'metasx' || model === 'metasx_legacy' || model === 'tyee' || model === 'tyee_legacy';
+  return model === 'trickshot' || model === 'trickshot_legacy' || model === 'capra' || model === 'capra_legacy' || model === 'coop' || model === 'coop_legacy' || model === 'coop33' || model === 'coop33_legacy' || model === 'metasx' || model === 'metasx_legacy' || model === 'tyee' || model === 'tyee_legacy' || model === 'habit3' || model === 'nomad';
 }
 
 function isTrickAllowed(type, model) {
@@ -1066,16 +1095,25 @@ function stepPhysics(b, dt) {
     const noseUpRad = Math.max(0, -relPitch);
     const noseDownRad = Math.max(0, relPitch);
 
-    const airPitch = 11.8 * (b.airPitchMul || 1.0);
+    // Trickshot-style crisp, authoritative air maneuverability scaled cleanly by bike class!
+    // Lighter bikes (Trickshot/XC/Trail) snap & rotate faster; Enduro is balanced; DH/Monster rotate heavier & slower.
+    const airMul = b.airPitchMul || 1.0;
+    const airPitch = 14.4 * airMul;
+    const maxAirSpin = 6.2 * (0.48 + 0.52 * airMul);
     if (airborne) {
-      if (pitchUpInput) b.cva -= airPitch * subDt;
-      if (pitchDownInput) b.cva += airPitch * subDt;
+      if (pitchUpInput && !pitchDownInput) {
+        const counterBoost = b.cva > 0.25 ? 1.48 : 1.0;
+        b.cva = Math.max(-maxAirSpin, b.cva - airPitch * counterBoost * subDt);
+      } else if (pitchDownInput && !pitchUpInput) {
+        const counterBoost = b.cva < -0.25 ? 1.48 : 1.0;
+        b.cva = Math.min(maxAirSpin, b.cva + airPitch * counterBoost * subDt);
+      }
     } else {
       // Active counter-modulation when already on one wheel (e.g., tapping D during a manual or A during a nose wheelie)
       if (b.rear.grounded && !b.front.grounded && pitchDownInput && !pitchUpInput) {
-        b.cva += 24.0 * (b.airPitchMul || 1.0) * subDt;
+        b.cva += 24.0 * airMul * subDt;
       } else if (b.front.grounded && !b.rear.grounded && pitchUpInput && !pitchDownInput) {
-        b.cva -= 24.0 * (b.airPitchMul || 1.0) * subDt;
+        b.cva -= 24.0 * airMul * subDt;
       }
     }
 
@@ -1107,9 +1145,10 @@ function stepPhysics(b, dt) {
       }
     }
 
-    // Standard air & ground angular drag
+    // Crisp Trickshot-style air angular damping: free rotation while holding pitch, clean lock-in when hands-off!
     const dragPerFrame = airborne ? 0.9994 : 0.9988;
-    const angDrag = airborne ? 0.985 : (oneWheelGrounded ? 0.982 : 0.93);
+    const airAngDrag = playerTilting ? 0.990 : (0.952 - Math.min(0.024, Math.max(0, (airMul - 0.8) * 0.032)));
+    const angDrag = airborne ? airAngDrag : (oneWheelGrounded ? 0.982 : 0.93);
     b.cvx *= Math.pow(dragPerFrame, subDt * 60);
     b.cva *= Math.pow(angDrag, subDt * 60);
 
@@ -1162,9 +1201,9 @@ function stepPhysics(b, dt) {
       solveWheelTerrain(b, b.rear, true, subDt);
     }
 
-    // Re-lock rails after ground contact push
-    lockWheelToRail(b, b.front);
-    lockWheelToRail(b, b.rear);
+    // Re-lock rails after ground contact push (postContact=true prevents shoving grounded wheels into dirt during manuals!)
+    lockWheelToRail(b, b.front, true);
+    lockWheelToRail(b, b.rear, true);
 
     // Anti-fling velocity & spin clamps
     const maxSpd = 1650;

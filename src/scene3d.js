@@ -1970,7 +1970,8 @@ const Scene3DAdapter = {
     if (b && this.bikeRig && camMode !== 'side') {
       const g = this.bikeRig.glbV10 || this.bikeRig.glbCommencal || this.bikeRig.glbCoop33 ||
         this.bikeRig.glbTyee || this.bikeRig.glbCapra || this.bikeRig.glbMetaSx ||
-        this.bikeRig.glbCoop || this.bikeRig.glbTrickshot || this.bikeRig.glbCityOne;
+        this.bikeRig.glbCoop || this.bikeRig.glbTrickshot || this.bikeRig.glbCityOne ||
+        this.bikeRig.glbMonster || this.bikeRig.glbHabit3 || this.bikeRig.glbNomad;
       const bbX = g ? g.bbWX : -0.18;
       const bbY = g ? g.bbWY : -0.26;
       const htTopX = g ? g.htTopWX : (b.front.mountX * this.S);

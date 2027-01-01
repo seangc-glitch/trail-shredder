@@ -437,7 +437,7 @@ function drawDHWheel(w, isFront, model) {
     ctx.fillStyle = '#94a3b8';
     ctx.fillRect(-0.4, 5.6, 0.8, 1.1);
     ctx.restore();
-  } else if (model === 'monster') {
+  } else if (model === 'monster' || model === 'monster_legacy') {
     // Deep gloss-black freeride rim with acid-lime badge patches & Presta valve stem
     ctx.save();
     ctx.translate(0, -rimR + 0.5);
@@ -456,7 +456,7 @@ function drawDHWheel(w, isFront, model) {
     ctx.fillStyle = '#a3e635';
     ctx.fillRect(-0.4, -6.8, 0.8, 1.1);
     ctx.restore();
-  } else if (model === 'coop' || model === 'coop_legacy' || model === 'coop33' || model === 'coop33_legacy') {
+  } else if (model === 'coop' || model === 'coop_legacy' || model === 'coop33' || model === 'coop33_legacy' || model === 'habit3') {
     // Black alloy rim with Presta valve stem
     ctx.save();
     ctx.translate(0, rimR);
@@ -595,9 +595,9 @@ function drawDHWheel(w, isFront, model) {
   // Tire sidewall branding
   ctx.font = '900 6.4px Inter, sans-serif';
   ctx.textAlign = 'center';
-  if (model === 'v10') {
+  if (model === 'v10' || model === 'nomad') {
     ctx.fillStyle = '#e2e8f0';
-    ctx.fillText('ASSEGAI', 0, -r * 0.79);
+    ctx.fillText(model === 'nomad' ? (isFront ? 'HIGH ROLLER' : 'MINION DHR II') : 'ASSEGAI', 0, -r * 0.79);
     ctx.fillStyle = '#facc15';
     ctx.fillText('MAXXIS', 0, r * 0.85);
   } else if (model === 'commencal' || model === 'commencal_legacy') {
@@ -616,9 +616,9 @@ function drawDHWheel(w, isFront, model) {
     // Curved Kenda Kadre XC/trail sidewall branding
     drawArcText('KADRE', r * 0.83, 0, 0.10, '#f1f5f9', '800 3.2px Inter, sans-serif', false);
     drawArcText('KENDATIRE.COM', r * 0.83, 0, 0.082, '#e2e8f0', '800 2.9px Inter, sans-serif', true);
-  } else if (model === 'coop33' || model === 'coop33_legacy') {
-    // Curved Maxxis Rekon EXO TR trail sidewall branding
-    drawArcText('REKON', r * 0.84, 0, 0.10, '#f1f5f9', '900 3.3px Inter, sans-serif', false);
+  } else if (model === 'coop33' || model === 'coop33_legacy' || model === 'habit3') {
+    // Curved Maxxis trail sidewall branding
+    drawArcText(model === 'habit3' && isFront ? 'DISSECTOR' : 'REKON', r * 0.84, 0, 0.10, '#f1f5f9', '900 3.3px Inter, sans-serif', false);
     drawArcText('EXO TR', r * 0.84, 0.62, 0.075, '#f87171', '800 2.4px Inter, sans-serif', false);
     drawArcText('MAXXIS', r * 0.84, 0, 0.105, '#f8fafc', '900 3.6px Inter, sans-serif', true);
   } else if (model === 'metasx' || model === 'metasx_legacy') {
@@ -2493,8 +2493,9 @@ function drawMonsterFrame(b) {
   b._wbShockA = { x: shockFront.x, y: shockFront.y };
   b._wbShockB = { x: shockRear.x, y: shockRear.y };
   if (!b._wbHideShock) {
-  const _customSh = (typeof bikeCustomizations !== 'undefined' && bikeCustomizations.monster && bikeCustomizations.monster.shock) ? getBikeShockSpec('monster') : null;
-  if (_customSh && _customSh.id !== 'monster_coil') {
+  const _mKey = (tuning.bikeModel === 'monster_legacy') ? 'monster_legacy' : 'monster';
+  const _customSh = (typeof bikeCustomizations !== 'undefined' && bikeCustomizations[_mKey] && bikeCustomizations[_mKey].shock) ? getBikeShockSpec(_mKey) : null;
+  if (_customSh && _customSh.id !== 'monster_380' && _customSh.id !== 'monster_coil') {
     drawCustomRearShock(shockFront, shockRear, _customSh, 42.0, b.rear.maxCompPct || b.rear.compressionPct, true);
   } else {
   const sdx = shockFront.x - shockRear.x;
@@ -5327,7 +5328,7 @@ function getRiderPose(b) {
     bbLX = -11; bbLY = 24; saddleY = -48; baseHipX = -36; baseHipY = -56.5;
   } else if (model === 'trickshot' || model === 'trickshot_legacy') {
     bbLX = -10; bbLY = 22; saddleY = -30; baseHipX = -28; baseHipY = -47;
-  } else if (model === 'monster') {
+  } else if (model === 'monster' || model === 'monster_legacy') {
     bbLX = -12; bbLY = 16; saddleY = -45.5; baseHipX = -35; baseHipY = -59;
   } else if (model === 'coop' || model === 'coop_legacy') {
     bbLX = -10; bbLY = 23; saddleY = -47; baseHipX = -32; baseHipY = -55;
@@ -5553,6 +5554,130 @@ function drawRagdoll() {
   drawProDHHelmet(head, headAng, accent);
 }
 
+function drawHabit3Frame2D(b) {
+  // 2025 CANNONDALE HABIT 3 (2D): Brushed Raw Silver Alloy, Black Horst-Link 4-Bar + Deluxe Air Shock!
+  const rx = b.rear.x, ry = b.rear.y;
+  const bb = localToWorld(b, -12, 24);
+  const htTop = localToWorld(b, 32, -45);
+  const htBot = localToWorld(b, 38.5, -31.5);
+  const stTop = localToWorld(b, -23, -19);
+  const mainP = localToWorld(b, -12, 14);
+  const rockP = localToWorld(b, -15, -3);
+  const shF = localToWorld(b, 14, -22);
+  const rearL = worldToLocal(b, rx, ry);
+  const rockRL = solveCircleIntersect({ x: -15, y: -3 }, 11, rearL, 54, -1);
+  const rockR = localToWorld(b, rockRL.x, rockRL.y);
+  const rAng = Math.atan2(rockRL.y + 3, rockRL.x + 15);
+  const shRL = { x: -15 + Math.cos(rAng - 0.52) * 11.5, y: -3 + Math.sin(rAng - 0.52) * 11.5 };
+  const shR = localToWorld(b, shRL.x, shRL.y);
+
+  // Chainstay & Seatstay (Raw Silver)
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 6.5;
+  ctx.beginPath(); ctx.moveTo(mainP.x, mainP.y); ctx.lineTo(rx, ry); ctx.stroke();
+  ctx.lineWidth = 5.0;
+  ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rockR.x, rockR.y); ctx.stroke();
+  // Black Rocker Link
+  ctx.strokeStyle = '#141820'; ctx.lineWidth = 5.5;
+  ctx.beginPath(); ctx.moveTo(rockP.x, rockP.y); ctx.lineTo(rockR.x, rockR.y); ctx.lineTo(shR.x, shR.y); ctx.closePath(); ctx.fillStyle = '#141820'; ctx.fill(); ctx.stroke();
+  // RockShox Deluxe Select+ Air Shock
+  b._wbShockA = { x: shF.x, y: shF.y }; b._wbShockB = { x: shR.x, y: shR.y };
+  if (!b._wbHideShock) {
+    const shSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec('habit3') : SHOCK_CATALOG.rs_deluxe;
+    drawCustomRearShock(shF, shR, shSpec, 28, b.rear.maxCompPct || b.rear.compressionPct, false);
+  }
+  // Brushed Raw Silver Front Triangle
+  ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 8.5;
+  ctx.beginPath(); ctx.moveTo(htBot.x, htBot.y); ctx.lineTo(bb.x, bb.y); ctx.stroke();
+  ctx.lineWidth = 6.8;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 7.2;
+  ctx.beginPath(); ctx.moveTo(bb.x, bb.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 9.2;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(htBot.x, htBot.y); ctx.stroke();
+  // Black lower downtube guard
+  ctx.strokeStyle = '#111827'; ctx.lineWidth = 3.2;
+  ctx.beginPath(); ctx.moveTo((htBot.x + bb.x) * 0.5, (htBot.y + bb.y) * 0.5 + 4); ctx.lineTo(bb.x, bb.y + 4); ctx.stroke();
+  // Black "cannondale" top-tube wordmark
+  ctx.save();
+  ctx.translate((htTop.x * 0.65 + stTop.x * 0.35), (htTop.y * 0.65 + stTop.y * 0.35));
+  ctx.rotate(Math.atan2(htTop.y - stTop.y, htTop.x - stTop.x));
+  ctx.fillStyle = '#0f172a'; ctx.font = '800 5.5px Inter, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('cannondale', 0, 1.8);
+  ctx.restore();
+  // Dropper Post & Saddle
+  const drop = (b.rider && b.rider.dropperDrop) ? b.rider.dropperDrop : 0;
+  const postTop = localToWorld(b, -23 - (1 - drop * 0.72) * 7.5, -19 - (1 - drop * 0.72) * 24);
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4.2;
+  ctx.beginPath(); ctx.moveTo(stTop.x, stTop.y); ctx.lineTo(postTop.x, postTop.y); ctx.stroke();
+  const sL = localToWorld(b, -23 - (1 - drop * 0.72) * 7.5 - 11, -19 - (1 - drop * 0.72) * 24 - 2);
+  const sR = localToWorld(b, -23 - (1 - drop * 0.72) * 7.5 + 11, -19 - (1 - drop * 0.72) * 24 - 1);
+  ctx.strokeStyle = '#18181b'; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.moveTo(sL.x, sL.y); ctx.lineTo(sR.x, sR.y); ctx.stroke();
+  if (!b._srHideCranks) drawCrankSet(b, bb, { ringR: 8.5, ringStroke: '#1e293b', pinColor: '#cbd5e1', boltR: 3.0, crankColor: '#111827' });
+}
+
+function drawNomadFrame2D(b) {
+  // SANTA CRUZ NOMAD MX (2D): Gloss Sky-Blue Carbon, Hot-Pink SANTA CRUZ + TRUE Lower-Link VPP!
+  const rx = b.rear.x, ry = b.rear.y;
+  const bb = localToWorld(b, -12, 24);
+  const htTop = localToWorld(b, 32, -48);
+  const htBot = localToWorld(b, 39, -34);
+  const stTop = localToWorld(b, -23, -20);
+  const upFL = { x: -15, y: -4 }, loFL = { x: -15, y: 17 };
+  const rearL = worldToLocal(b, rx, ry);
+  const loSL = solveCircleIntersect(loFL, 9.0, rearL, 53.0, 1);
+  const upSL = solveCircleIntersect(upFL, 10.5, loSL, 19.0, -1);
+  const loAng = Math.atan2(loSL.y - loFL.y, loSL.x - loFL.x);
+  const shBL = { x: loFL.x + Math.cos(loAng + 1.95) * 8.2, y: loFL.y + Math.sin(loAng + 1.95) * 8.2 };
+  const shTL = { x: 8, y: 11 };
+
+  const upF = localToWorld(b, upFL.x, upFL.y), loF = localToWorld(b, loFL.x, loFL.y);
+  const upS = localToWorld(b, upSL.x, upSL.y), loS = localToWorld(b, loSL.x, loSL.y);
+  const shT = localToWorld(b, shTL.x, shTL.y), shB = localToWorld(b, shBL.x, shBL.y);
+
+  // Horizontal Low-Mounted RockShox Super Deluxe Air Shock
+  b._wbShockA = { x: shT.x, y: shT.y }; b._wbShockB = { x: shB.x, y: shB.y };
+  if (!b._wbHideShock) {
+    const shSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec('nomad') : SHOCK_CATALOG.rs_superdeluxe;
+    drawCustomRearShock(shT, shB, shSpec, 24, b.rear.maxCompPct || b.rear.compressionPct, false);
+  }
+  // Upper & Lower VPP Links (Matte Black)
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#111827'; ctx.lineWidth = 4.6;
+  ctx.beginPath(); ctx.moveTo(upF.x, upF.y); ctx.lineTo(upS.x, upS.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(loF.x, loF.y); ctx.lineTo(loS.x, loS.y); ctx.lineTo(shB.x, shB.y); ctx.closePath(); ctx.fillStyle = '#111827'; ctx.fill(); ctx.stroke();
+  // Rigid Sky-Blue Carbon Rear Triangle
+  ctx.strokeStyle = '#38ccf0'; ctx.lineWidth = 6.8;
+  ctx.beginPath(); ctx.moveTo(loS.x, loS.y); ctx.lineTo(rx, ry); ctx.lineTo(upS.x, upS.y); ctx.lineTo(loS.x, loS.y); ctx.stroke();
+  // Gloss Sky-Blue Carbon Front Triangle
+  ctx.strokeStyle = '#38ccf0'; ctx.lineWidth = 9.2;
+  ctx.beginPath(); ctx.moveTo(htBot.x, htBot.y); ctx.lineTo(bb.x, bb.y); ctx.stroke();
+  ctx.lineWidth = 7.0;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 7.6;
+  ctx.beginPath(); ctx.moveTo(bb.x, bb.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 9.5;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(htBot.x, htBot.y); ctx.stroke();
+  // Hot-Pink "SANTA CRUZ" downtube logo!
+  ctx.save();
+  ctx.translate((htBot.x + bb.x) * 0.5, (htBot.y + bb.y) * 0.5);
+  ctx.rotate(Math.atan2(htBot.y - bb.y, htBot.x - bb.x));
+  ctx.fillStyle = '#e81a80'; ctx.font = 'italic 900 6.5px Inter, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('SANTA CRUZ', 0, 2.2);
+  ctx.restore();
+  // Dropper Post & Saddle
+  const drop = (b.rider && b.rider.dropperDrop) ? b.rider.dropperDrop : 0;
+  const postTop = localToWorld(b, -23 - (1 - drop * 0.72) * 8, -20 - (1 - drop * 0.72) * 26);
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4.2;
+  ctx.beginPath(); ctx.moveTo(stTop.x, stTop.y); ctx.lineTo(postTop.x, postTop.y); ctx.stroke();
+  const sL = localToWorld(b, -23 - (1 - drop * 0.72) * 8 - 11, -20 - (1 - drop * 0.72) * 26 - 2);
+  const sR = localToWorld(b, -23 - (1 - drop * 0.72) * 8 + 11, -20 - (1 - drop * 0.72) * 26 - 1);
+  ctx.strokeStyle = '#18181b'; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.moveTo(sL.x, sL.y); ctx.lineTo(sR.x, sR.y); ctx.stroke();
+  if (!b._srHideCranks) drawCrankSet(b, bb, { ringR: 8.8, ringStroke: '#1e293b', pinColor: '#cbd5e1', boltR: 3.0, crankColor: '#111827' });
+}
+
 function drawBike(b) {
   const model = tuning.bikeModel;
 
@@ -5622,7 +5747,9 @@ function drawBike(b) {
     else if (model === 'tyee' || model === 'tyee_legacy') drawTyeeFrame(b);
     else if (model === 'capra' || model === 'capra_legacy') drawCapraFrame(b);
     else if (model === 'trickshot' || model === 'trickshot_legacy') drawTrickshotFrame(b);
-    else if (model === 'monster') drawMonsterFrame(b);
+    else if (model === 'monster' || model === 'monster_legacy') drawMonsterFrame(b);
+    else if (model === 'habit3') drawHabit3Frame2D(b);
+    else if (model === 'nomad') drawNomadFrame2D(b);
     else if (model === 'coop33' || model === 'coop33_legacy') drawCoop33Frame(b);
     else if (model === 'coop' || model === 'coop_legacy') drawCoopFrame(b);
     else if (model === 'cityone' || model === 'cityone_legacy') drawCityOneFrame(b);
@@ -5647,7 +5774,7 @@ function drawBike(b) {
     const whipAng = (0.5 - 0.5 * Math.cos(b.trick.t * Math.PI)) * Math.PI * 2;
     const whipCos = Math.cos(whipAng);
     const scaleX = (whipCos >= 0 ? 1 : -1) * Math.max(0.10, Math.abs(whipCos));
-    const htPivot = (model === 'capra' || model === 'capra_legacy' || model === 'coop33' || model === 'coop33_legacy' || model === 'metasx' || model === 'metasx_legacy' || model === 'tyee' || model === 'tyee_legacy') ? localToWorld(b, 35, -39)
+    const htPivot = (model === 'capra' || model === 'capra_legacy' || model === 'coop33' || model === 'coop33_legacy' || model === 'habit3' || model === 'nomad' || model === 'metasx' || model === 'metasx_legacy' || model === 'tyee' || model === 'tyee_legacy') ? localToWorld(b, 35, -39)
       : (model === 'coop' || model === 'coop_legacy') ? localToWorld(b, 32, -38)
       : localToWorld(b, 33, -34);
     ctx.save();
@@ -5664,7 +5791,9 @@ function drawBike(b) {
     else if (model === 'coop' || model === 'coop_legacy') drawCoopFrame(b);
     else if (model === 'cityone' || model === 'cityone_legacy') drawCityOneFrame(b);
     else if (model === 'commencal' || model === 'commencal_legacy') drawCommencalFrame(b);
-    else if (model === 'monster') drawMonsterFrame(b);
+    else if (model === 'monster' || model === 'monster_legacy') drawMonsterFrame(b);
+    else if (model === 'habit3') drawHabit3Frame2D(b);
+    else if (model === 'nomad') drawNomadFrame2D(b);
     else if (model === 'v10') drawV10Frame(b);
     else drawTrickshotFrame(b);
     ctx.restore();
@@ -5695,7 +5824,9 @@ function drawBike(b) {
     else if (model === 'tyee' || model === 'tyee_legacy') drawTyeeFrame(b);
     else if (model === 'capra' || model === 'capra_legacy') drawCapraFrame(b);
     else if (model === 'trickshot' || model === 'trickshot_legacy') drawTrickshotFrame(b);
-    else if (model === 'monster') drawMonsterFrame(b);
+    else if (model === 'monster' || model === 'monster_legacy') drawMonsterFrame(b);
+    else if (model === 'habit3') drawHabit3Frame2D(b);
+    else if (model === 'nomad') drawNomadFrame2D(b);
     else if (model === 'coop33' || model === 'coop33_legacy') drawCoop33Frame(b);
     else if (model === 'coop' || model === 'coop_legacy') drawCoopFrame(b);
     else if (model === 'cityone' || model === 'cityone_legacy') drawCityOneFrame(b);
@@ -5789,7 +5920,7 @@ function renderBikePreview(previewCanvas, modelKey, previewOpts = null) {
     const maxBikeX = pb.front.x + pb.front.radius + 4;
     const bikeSpanX = Math.max(1, maxBikeX - minBikeX);
     const bikeSpanY = Math.max(1, maxTireBot - minBikeY);
-    const baseScale = modelKey === 'monster' ? 0.96 : (modelKey === 'trickshot' || modelKey === 'trickshot_legacy') ? 1.18 : 1.05;
+    const baseScale = (modelKey === 'monster' || modelKey === 'monster_legacy') ? 0.96 : (modelKey === 'trickshot' || modelKey === 'trickshot_legacy') ? 1.18 : 1.05;
     const fitScaleX = (logW * 0.84) / bikeSpanX;
     const fitScaleY = (floorY - 14) / bikeSpanY;
     const scale = Math.min(baseScale, fitScaleX, fitScaleY);
@@ -5818,7 +5949,9 @@ function renderBikePreview(previewCanvas, modelKey, previewOpts = null) {
     else if (modelKey === 'tyee' || modelKey === 'tyee_legacy') drawTyeeFrame(pb);
     else if (modelKey === 'capra' || modelKey === 'capra_legacy') drawCapraFrame(pb);
     else if (modelKey === 'trickshot' || modelKey === 'trickshot_legacy') drawTrickshotFrame(pb);
-    else if (modelKey === 'monster') drawMonsterFrame(pb);
+    else if (modelKey === 'monster' || modelKey === 'monster_legacy') drawMonsterFrame(pb);
+    else if (modelKey === 'habit3') drawHabit3Frame2D(pb);
+    else if (modelKey === 'nomad') drawNomadFrame2D(pb);
     else if (modelKey === 'coop33' || modelKey === 'coop33_legacy') drawCoop33Frame(pb);
     else if (modelKey === 'coop' || modelKey === 'coop_legacy') drawCoopFrame(pb);
     else if (modelKey === 'cityone' || modelKey === 'cityone_legacy') drawCityOneFrame(pb);
@@ -5934,7 +6067,9 @@ function renderBikeWorkbenchFrame(targetCtx, modelKey, logW, logH, opts = {}) {
     else if (modelKey === 'tyee' || modelKey === 'tyee_legacy') drawTyeeFrame(pb);
     else if (modelKey === 'capra' || modelKey === 'capra_legacy') drawCapraFrame(pb);
     else if (modelKey === 'trickshot' || modelKey === 'trickshot_legacy') drawTrickshotFrame(pb);
-    else if (modelKey === 'monster') drawMonsterFrame(pb);
+    else if (modelKey === 'monster' || modelKey === 'monster_legacy') drawMonsterFrame(pb);
+    else if (modelKey === 'habit3') drawHabit3Frame2D(pb);
+    else if (modelKey === 'nomad') drawNomadFrame2D(pb);
     else if (modelKey === 'coop33' || modelKey === 'coop33_legacy') drawCoop33Frame(pb);
     else if (modelKey === 'coop' || modelKey === 'coop_legacy') drawCoopFrame(pb);
     else if (modelKey === 'cityone' || modelKey === 'cityone_legacy') drawCityOneFrame(pb);
