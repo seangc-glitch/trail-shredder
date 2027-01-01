@@ -660,7 +660,9 @@ const Bike3DBuilder = {
 
     const defaultForkId = (BIKE_SPECS.commencal && BIKE_SPECS.commencal.defaultFork) || 'fox40';
     const defaultShockId = (BIKE_SPECS.commencal && BIKE_SPECS.commencal.defaultShock) || 'fox_floatx2';
-    const isCustomFork = !!(rig.forkSpec && rig.forkSpec.id !== defaultForkId);
+    const wantV10Fox40 = this._isV10Fox40Fork(rig.forkSpec);
+    if (wantV10Fox40 && !this._v10GlbScene) this._ensureV10Glb();
+    const isCustomFork = !!(rig.forkSpec && (rig.forkSpec.id !== defaultForkId || (wantV10Fox40 && this._v10GlbScene)));
     const isCustomShock = !!(rig.shockSpec && rig.shockSpec.id !== defaultShockId);
     const htTop = { x: 0.30435, y: 0.99674 };
     const htBot = { x: 0.36957, y: 0.87391 };
@@ -2502,7 +2504,7 @@ const Bike3DBuilder = {
 
     const sFrame = 1.04;
     const offX = 0.025;
-    const offY = -0.785;
+    const offY = -0.815;
     const forkDir = { x: 0.54464, y: -0.83867 }; // Legendary 57.0 deg Grim Donut head angle!
     const fAxle = { x: 0.77070, y: 0.38076 };
     const rAxle = { x: -0.64000, y: 0.37500 };
@@ -2587,7 +2589,9 @@ const Bike3DBuilder = {
 
     const defaultForkId = (BIKE_SPECS.grimdonut && BIKE_SPECS.grimdonut.defaultFork) || 'fox40_silver_pink';
     const defaultShockId = (BIKE_SPECS.grimdonut && BIKE_SPECS.grimdonut.defaultShock) || 'fox_floatx2';
-    const isCustomFork = !!(rig.forkSpec && rig.forkSpec.id !== defaultForkId);
+    const wantV10Fox40 = this._isV10Fox40Fork(rig.forkSpec);
+    if (wantV10Fox40 && !this._v10GlbScene) this._ensureV10Glb();
+    const isCustomFork = !!(rig.forkSpec && (rig.forkSpec.id !== defaultForkId || (wantV10Fox40 && this._v10GlbScene)));
     const isCustomShock = !!(rig.shockSpec && rig.shockSpec.id !== defaultShockId);
 
     let swapFork = null;
@@ -3914,8 +3918,289 @@ const Bike3DBuilder = {
     return tex;
   },
 
+  _isV10Fox40Fork(forkSpec) {
+    return !!(forkSpec && (forkSpec.id === 'fox40' || forkSpec.id === 'fox40_silver_pink' || forkSpec.id === 'fox40_orange'));
+  },
+
+  _makeRecoloredFox40LowerMat(srcMat, forkSpec) {
+    if (!srcMat || !forkSpec || forkSpec.id === 'fox40') return srcMat;
+    const key = `v10_fox40_mat|${forkSpec.id}`;
+    if (this._texCache.has(key)) return this._texCache.get(key);
+
+    const cloned = srcMat.clone();
+    const img = srcMat.map && srcMat.map.image;
+    if (img && img.width > 0 && img.height > 0) {
+      try {
+        const w = img.width, h = img.height;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0, w, h);
+        const im = g.getImageData(0, 0, w, h);
+        const d = im.data;
+        const isSilverPink = forkSpec.id === 'fox40_silver_pink';
+        const isOrange = forkSpec.id === 'fox40_orange';
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], gr = d[i + 1], b = d[i + 2];
+          const maxC = Math.max(r, gr, b), minC = Math.min(r, gr, b);
+          const lum = 0.299 * r + 0.587 * gr + 0.114 * b;
+          const isWarmOrange = r > 105 && r > b * 1.40 && (r - b) > 34;
+          const isLightNeutral = lum > 120 && (maxC - minC) < 38;
+          if (isSilverPink) {
+            if (isWarmOrange) {
+              // Orange FOX logo -> iconic Grim Donut hot-pink!
+              d[i] = 242;
+              d[i + 1] = Math.min(130, 44 + Math.round(gr * 0.22));
+              d[i + 2] = 156;
+            } else if (isLightNeutral) {
+              // Light grey/white "40" numeral -> razor-sharp black on metallic silver lowers!
+              d[i] = 22; d[i + 1] = 24; d[i + 2] = 30;
+            } else if (lum < 118) {
+              // Gloss black lower casting -> gleaming metallic silver!
+              const sv = Math.min(242, 206 + Math.round(lum * 0.34));
+              d[i] = sv; d[i + 1] = Math.min(246, sv + 4); d[i + 2] = Math.min(252, sv + 10);
+            }
+          } else if (isOrange) {
+            if (isWarmOrange) {
+              // Orange FOX logo -> crisp gloss black!
+              d[i] = 16; d[i + 1] = 18; d[i + 2] = 22;
+            } else if (isLightNeutral) {
+              // "40" numeral -> bright white!
+              d[i] = 246; d[i + 1] = 248; d[i + 2] = 252;
+            } else if (lum < 118) {
+              // Gloss black lower casting -> Fox Factory Shiny Orange!
+              d[i] = Math.min(255, 232 + Math.round(lum * 0.22));
+              d[i + 1] = Math.min(165, 82 + Math.round(lum * 0.36));
+              d[i + 2] = Math.min(60, 10 + Math.round(lum * 0.18));
+            }
+          }
+        }
+        g.putImageData(im, 0, 0);
+        const tex = new THREE.CanvasTexture(c);
+        tex.flipY = srcMat.map.flipY;
+        tex.anisotropy = 4;
+        if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+        tex.needsUpdate = true;
+        cloned.map = tex;
+        cloned.roughness = isSilverPink ? 0.22 : 0.20;
+        cloned.metalness = isSilverPink ? 0.48 : 0.22;
+        cloned.needsUpdate = true;
+      } catch (_e) {
+        cloned.color.setHex(this._srgbColor(forkSpec.lowerColor || '#cbd5e1'));
+      }
+    } else {
+      cloned.color.setHex(this._srgbColor(forkSpec.lowerColor || '#cbd5e1'));
+    }
+    this._texCache.set(key, cloned);
+    return cloned;
+  },
+
+  _createV10Fox40Parts(forkSpec, frontRadiusM, modelKey, parentGroup, htLenM = 0.148) {
+    this._initShared();
+    const srcScene = this._v10GlbScene;
+    srcScene.updateMatrixWorld(true);
+
+    const v10ForkDir = { x: 0.45580, y: -0.89008 };
+    const v10CrownPt = { x: 0.3654, y: 0.3250 };
+    const v10StAng = Math.atan2(v10ForkDir.y, v10ForkDir.x);
+    const v10Scale = frontRadiusM >= 0.38 ? 1.16 : frontRadiusM >= 0.33 ? 1.08 : 0.98;
+
+    // Canonical fork-local transform: origin = lower crown (v10CrownPt), +X = down fork axis, +Y = forward normal, +Z = width
+    const mToLocal = new THREE.Matrix4()
+      .makeRotationZ(-v10StAng)
+      .multiply(new THREE.Matrix4().makeTranslation(-v10CrownPt.x, -v10CrownPt.y, 0));
+
+    const grp = new THREE.Group();
+    grp.frustumCulled = false;
+
+    const v10UpperRoot = new THREE.Group();
+    v10UpperRoot.scale.setScalar(v10Scale);
+    const v10StanchionTel = new THREE.Group();
+    v10UpperRoot.add(v10StanchionTel);
+
+    const v10LowersRoot = new THREE.Group();
+    v10LowersRoot.scale.setScalar(v10Scale);
+
+    grp.add(v10UpperRoot, v10LowersRoot);
+
+    let v10StanchionMaxS = 0.226;
+    const tmpBox = new THREE.Box3();
+    const tmpCtr = new THREE.Vector3();
+
+    const addCanonical = (srcMesh, targetGrp, matOverride = null) => {
+      const m = srcMesh.clone();
+      if (matOverride) m.material = matOverride;
+      const mat4 = mToLocal.clone().multiply(srcMesh.matrixWorld);
+      mat4.decompose(m.position, m.quaternion, m.scale);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.frustumCulled = false;
+      targetGrp.add(m);
+    };
+
+    srcScene.traverse((obj) => {
+      if (!obj.isMesh) return;
+      const mn = obj.userData.glbMatName || '';
+      const nn = obj.userData.glbNodeName || obj.name || '';
+      tmpBox.setFromObject(obj);
+      tmpBox.getCenter(tmpCtr);
+      const cx = tmpCtr.x, cy = tmpCtr.y;
+
+      // 1. V10 Fox 40 Lowers, Arch, Dropouts & Front Brake Caliper
+      if (nn.startsWith('1Circle.004')) {
+        const lowerMat = this._makeRecoloredFox40LowerMat(obj.material, forkSpec);
+        addCanonical(obj, v10LowersRoot, lowerMat);
+        return;
+      }
+      if ((mn === 'M_Fox40_2' && cy < 0.05) || ((mn === 'M_BrakeCaliper_1' || mn === 'M_BrakeCaliper_2') && cx > 0.2)) {
+        addCanonical(obj, v10LowersRoot, null);
+        return;
+      }
+      // 2. V10 Fox 40 Kashima Stanchions (sliced cleanly at lower crown clamp so lower half telescopes strictly inside seals!)
+      if (nn.startsWith('1Circle.003') && mn === 'M_Fox40_1') {
+        const split = this._splitMeshByPlane2D(obj, v10CrownPt.x, v10CrownPt.y, v10ForkDir.x, v10ForkDir.y);
+        if (split.maxS > 0.10) v10StanchionMaxS = split.maxS;
+        if (split.negGeo) {
+          const geoUp = split.negGeo.clone();
+          geoUp.applyMatrix4(mToLocal);
+          const mUp = new THREE.Mesh(geoUp, obj.material);
+          mUp.castShadow = true; mUp.receiveShadow = true; mUp.frustumCulled = false;
+          v10UpperRoot.add(mUp);
+        }
+        if (split.posGeo) {
+          const geoLo = split.posGeo.clone();
+          geoLo.applyMatrix4(mToLocal);
+          const mLo = new THREE.Mesh(geoLo, obj.material);
+          mLo.castShadow = true; mLo.receiveShadow = true; mLo.frustumCulled = false;
+          v10StanchionTel.add(mLo);
+        }
+        return;
+      }
+      // 3. V10 Fox 40 Dual Crowns, Top Caps & Hardware
+      if (mn === 'M_Fox40_1' || mn === 'M_Fox40_2') {
+        addCanonical(obj, v10UpperRoot, null);
+      }
+    });
+
+    // On recolored silver/orange Fox 40 lowers, add crisp black SKF dust wiper seal collars at the top of the lowers
+    if (forkSpec && forkSpec.id !== 'fox40') {
+      const sealMat = this._makeMat(0x111419, 0.42, 0.25);
+      const sealGeo = new THREE.CylinderGeometry(0.0255, 0.0265, 0.022, 18);
+      sealGeo.rotateZ(Math.PI * 0.5);
+      [-0.068, 0.068].forEach((sz) => {
+        const sMesh = new THREE.Mesh(sealGeo, sealMat);
+        sMesh.position.set(0.205, 0.002, sz);
+        sMesh.frustumCulled = false;
+        v10LowersRoot.add(sMesh);
+      });
+    }
+
+    if (parentGroup) parentGroup.add(grp);
+    return {
+      isV10Fox40: true,
+      group: grp,
+      forkSpec,
+      prof: this._getForkChassisProfile(forkSpec),
+      v10UpperRoot,
+      v10LowersRoot,
+      v10StanchionTel,
+      v10StanchionMaxS,
+      v10Scale,
+      axLocalX: 0.59008,
+      axLocalY: 0.03779,
+      htLenM,
+      isDual: true
+    };
+  },
+
+  _updateV10Fox40Parts(fd, cX, cY, fux, fuy, b, wbOpts = null) {
+    const S = this.S;
+    const hideFork = !!(wbOpts && wbOpts.hideFork);
+    fd.group.visible = !hideFork;
+    const fAng = Math.atan2(fuy, fux);
+    const fwdX = -fuy, fwdY = fux;
+    const slideM = (wbOpts && wbOpts.forkSlide) ? wbOpts.forkSlide * S : 0;
+    const crownLowDist = fd.htLenM || 0.145;
+    const lcX = cX + fux * (crownLowDist + slideM);
+    const lcY = cY + fuy * (crownLowDist + slideM);
+
+    const snapped = !!(b && b.forkSnapped);
+    const fComp = Math.max(0, Math.min(1, (b && b.front && b.front.compressionPct) || 0));
+    const travelM = 0.202 * (fd.v10Scale / 1.185);
+    const dAlong = -fComp * travelM;
+    const dGlb = dAlong / fd.v10Scale;
+
+    fd.v10UpperRoot.position.set(lcX, lcY, 0);
+    fd.v10UpperRoot.rotation.z = fAng;
+    fd.v10LowersRoot.visible = !snapped && !hideFork;
+    fd.v10LowersRoot.position.set(lcX + fux * dAlong, lcY + fuy * dAlong, 0);
+    fd.v10LowersRoot.rotation.z = fAng;
+
+    if (fd.v10StanchionTel) {
+      const targetLen = snapped ? 0.18 : Math.max(0.015, 0.205 + dGlb + 0.012);
+      const telScale = Math.max(0.06, Math.min(1.0, targetLen / (fd.v10StanchionMaxS || 0.226)));
+      fd.v10StanchionTel.scale.set(telScale, 1, 1);
+    }
+
+    const axX = lcX + fux * (fd.axLocalX * fd.v10Scale + dAlong) + fwdX * (fd.axLocalY * fd.v10Scale);
+    const axY = lcY + fuy * (fd.axLocalX * fd.v10Scale + dAlong) + fwdY * (fd.axLocalY * fd.v10Scale);
+    return { axX, axY };
+  },
+
+  _updateSwapForkOnGlb(g, b, wbOpts, forkSlideM, wheelDropM) {
+    const fd = g.swapFork;
+    const snapped = !!(b && b.forkSnapped);
+    const hideFrontWheel = !!(wbOpts && wbOpts.hideFrontWheel);
+    const uxF = g.forkDir ? g.forkDir.x : 0.44;
+    const uyF = g.forkDir ? g.forkDir.y : -0.898;
+    const cX = g.htTopWX, cY = g.htTopWY;
+
+    if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
+    if (g.glbForkLowers) g.glbForkLowers.visible = false;
+    if (g.glbFrontWheel) g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
+
+    if (fd.isV10Fox40) {
+      const res = this._updateV10Fox40Parts(fd, cX, cY, uxF, uyF, b, wbOpts);
+      return snapped ? { fwX: null, fwY: null } : { fwX: res.axX, fwY: res.axY - wheelDropM };
+    }
+
+    // Exact millimeter travel calibration strictly coaxial with the GLB frame headtube!
+    const htLenW = fd.htLenM || Math.hypot((g.htBotWX || cX) - cX, (g.htBotWY || cY) - cY) || 0.135;
+    const wheelR = (b && b.front) ? b.front.radius * this.S : 0.40;
+    const lowerLenM = Math.max(0.355, Math.min(0.495, wheelR + 0.068));
+    const travelMm = (fd.forkSpec && fd.forkSpec.travelMm) || 170;
+    const travelM = (travelMm / 1000) * (g.sFrame || 1.05);
+    const fComp = Math.max(0, Math.min(1, (b && b.front && b.front.compressionPct) || 0));
+    const exposedM = (1 - fComp) * travelM + 0.024;
+    const totalDist = htLenW + exposedM + lowerLenM;
+    const axX = cX + uxF * totalDist;
+    const axY = cY + uyF * totalDist;
+
+    this._updateDetailedForkParts(fd, cX, cY, axX, axY, b, wbOpts, lowerLenM);
+    return snapped ? { fwX: null, fwY: null } : { fwX: axX + uxF * forkSlideM, fwY: axY + uyF * forkSlideM - wheelDropM };
+  },
+
+  _clamp4BarAxle(mainPivot, L_cs, rockerPivot, L_rocker, L_ss, csAngLive) {
+    const ax = { x: mainPivot.x + Math.cos(csAngLive) * L_cs, y: mainPivot.y + Math.sin(csAngLive) * L_cs };
+    const d = Math.hypot(ax.x - rockerPivot.x, ax.y - rockerPivot.y);
+    const dMax = L_rocker + L_ss - 0.006;
+    const dMin = Math.abs(L_ss - L_rocker) + 0.006;
+    if (d <= dMax && d >= dMin) return { axG: ax, csAng: csAngLive };
+    const targetD = d > dMax ? dMax : dMin;
+    const pA = this._solveCircle2D(mainPivot, L_cs, rockerPivot, targetD, 1);
+    const pB = this._solveCircle2D(mainPivot, L_cs, rockerPivot, targetD, -1);
+    const best = Math.hypot(pA.x - ax.x, pA.y - ax.y) <= Math.hypot(pB.x - ax.x, pB.y - ax.y) ? pA : pB;
+    return { axG: best, csAng: Math.atan2(best.y - mainPivot.y, best.x - mainPivot.x) };
+  },
+
   _createDetailedForkParts(forkSpec, frontRadiusM, modelKey, parentGroup, htLenM = 0.148) {
     this._initShared();
+    if (this._isV10Fox40Fork(forkSpec)) {
+      if (this._v10GlbScene) {
+        return this._createV10Fox40Parts(forkSpec, frontRadiusM, modelKey, parentGroup, htLenM);
+      }
+      this._ensureV10Glb();
+    }
     const prof = this._getForkChassisProfile(forkSpec);
     const f = prof.f;
     const isV10Stock = modelKey === 'v10' && f.id === 'fox40';
@@ -4027,8 +4312,13 @@ const Bike3DBuilder = {
     return fd;
   },
 
-  _updateDetailedForkParts(fd, cX, cY, wX, wY, b, wbOpts = null) {
+  _updateDetailedForkParts(fd, cX, cY, wX, wY, b, wbOpts = null, lowerLenOverride = null) {
     if (!fd) return;
+    if (fd.isV10Fox40) {
+      const fdx0 = wX - cX, fdy0 = wY - cY, fLen0 = Math.hypot(fdx0, fdy0) || 0.5;
+      this._updateV10Fox40Parts(fd, cX, cY, fdx0 / fLen0, fdy0 / fLen0, b, wbOpts);
+      return;
+    }
     const S = this.S;
     const hideFork = !!(wbOpts && wbOpts.hideFork);
     fd.group.visible = !hideFork;
@@ -4044,10 +4334,11 @@ const Bike3DBuilder = {
     const swX = wX + fux * slideM, swY = wY + fuy * slideM;
 
     const crownLowDist = fd.htLenM || (fd.isDual ? 0.150 : 0.145);
-    const lowerLen = fd.prof.lowerLenM || 0.50;
+    const wheelR = (b && b.front) ? b.front.radius * S : 0.40;
+    const lowerLen = lowerLenOverride || Math.max(0.355, Math.min(0.495, wheelR + 0.068));
     const sealDist = fd.isInverted
       ? Math.max(crownLowDist + 0.18, Math.min(fLen - 0.14, fLen * 0.62))
-      : Math.max(crownLowDist + 0.042, fLen - lowerLen);
+      : Math.max(crownLowDist + 0.022, fLen - lowerLen);
     const sX = scX + fux * sealDist, sY = scY + fuy * sealDist;
 
     const snapped = !!(b && b.forkSnapped);
@@ -4179,6 +4470,9 @@ const Bike3DBuilder = {
     const pbRes = this._makeTube(shBodyMat);
     const dialMat = this._makeMat(isCoil ? this._srgbColor(s.springColor || '#f97316') : 0x2563eb, 0.22, 0.68);
     const pbDial = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.018, 12), dialMat);
+    const hasPiggyback = s.piggyback !== false;
+    pbRes.visible = hasPiggyback;
+    pbDial.visible = hasPiggyback;
     grp.add(shCan, shShaft, oRing, pbRes, pbDial);
     let coilMesh = null;
     if (isCoil) {
@@ -5399,29 +5693,32 @@ const Bike3DBuilder = {
       rig.glbMetaSx || rig.glbCoop || rig.glbTrickshot || rig.glbCityOne ||
       rig.glbMonster || rig.glbHabit3 || rig.glbNomad || rig.glbGrimDonut;
 
-    // ZERO MANUAL / STOPPIE GROUND CLIPPING across ALL GLB bikes!
-    // When pitched nose-up on a manual (or nose-down on a stoppie), any local-X offset between
-    // the visual GLB wheel axle and the physics wheel axle rotates into vertical world-Y error.
-    // Lift rig.root by that exact vertical delta so the grounded visual 3D tire kisses the dirt cleanly!
-    if (g && !wbOpts && b.rear && b.front && (b.rear.grounded || b.front.grounded) && !b.forkSnapped) {
-      const S = this.S;
-      const rearL = worldToLocal(b, b.rear.x, b.rear.y);
-      const frontL = worldToLocal(b, b.front.x, b.front.y);
-      const rotZ = -b.ca;
-      const cZ = Math.cos(rotZ), sZ = Math.sin(rotZ);
-      let liftY = 0;
-      if (b.rear.grounded && g.glbRearWheel) {
-        const rPhysY = (rearL.x * S) * sZ + (-rearL.y * S) * cZ;
-        const rVisY = g.glbRearWheel.position.x * sZ + g.glbRearWheel.position.y * cZ;
-        if (rPhysY - rVisY > liftY) liftY = rPhysY - rVisY;
+    // ZERO MANUAL / STOPPIE GROUND CLIPPING across ALL GLB bikes (smooth tilt-gated so flat impacts NEVER jitter!)
+    if (g && !wbOpts && b.rear && b.front && !b.forkSnapped) {
+      let targetLift = 0;
+      const tiltBlend = Math.max(0, Math.min(1, (Math.abs(b.ca) - 0.10) / 0.16));
+      if (tiltBlend > 0.001 && (b.rear.grounded || b.front.grounded)) {
+        const S = this.S;
+        const rearL = worldToLocal(b, b.rear.x, b.rear.y);
+        const frontL = worldToLocal(b, b.front.x, b.front.y);
+        const rotZ = -b.ca;
+        const cZ = Math.cos(rotZ), sZ = Math.sin(rotZ);
+        let liftY = 0;
+        if (b.rear.grounded && g.glbRearWheel) {
+          const rPhysY = (rearL.x * S) * sZ + (-rearL.y * S) * cZ;
+          const rVisY = g.glbRearWheel.position.x * sZ + g.glbRearWheel.position.y * cZ;
+          if (rPhysY - rVisY > liftY) liftY = rPhysY - rVisY;
+        }
+        if (b.front.grounded && g.glbFrontWheel) {
+          const fPhysY = (frontL.x * S) * sZ + (-frontL.y * S) * cZ;
+          const fVisY = g.glbFrontWheel.position.x * sZ + g.glbFrontWheel.position.y * cZ;
+          if (fPhysY - fVisY > liftY) liftY = fPhysY - fVisY;
+        }
+        targetLift = Math.min(0.24, liftY) * tiltBlend;
       }
-      if (b.front.grounded && g.glbFrontWheel) {
-        const fPhysY = (frontL.x * S) * sZ + (-frontL.y * S) * cZ;
-        const fVisY = g.glbFrontWheel.position.x * sZ + g.glbFrontWheel.position.y * cZ;
-        if (fPhysY - fVisY > liftY) liftY = fPhysY - fVisY;
-      }
-      if (liftY > 0.0005) {
-        rig.root.position.y += Math.min(0.24, liftY);
+      rig._smoothLiftY = (rig._smoothLiftY || 0) + (targetLift - (rig._smoothLiftY || 0)) * 0.35;
+      if (rig._smoothLiftY > 0.0005) {
+        rig.root.position.y += rig._smoothLiftY;
       }
     }
 
@@ -5565,6 +5862,17 @@ const Bike3DBuilder = {
     const hideShock = !!(wbOpts && wbOpts.hideShock);
     const hideCranks = !!(wbOpts && wbOpts.hideCranks);
     const _anyGlb = rig.glbV10 || rig.glbCommencal || rig.glbCoop33 || rig.glbTyee || rig.glbCapra || rig.glbMetaSx || rig.glbCoop || rig.glbTrickshot || rig.glbCityOne || rig.glbMonster || rig.glbHabit3 || rig.glbNomad || rig.glbGrimDonut;
+    if (_anyGlb && this._v10GlbScene && this._isV10Fox40Fork(rig.forkSpec) && !(_anyGlb === rig.glbV10 && rig.forkSpec.id === 'fox40') && !(_anyGlb.isCustomFork && _anyGlb.swapFork && _anyGlb.swapFork.isV10Fox40)) {
+      if (_anyGlb.swapFork && _anyGlb.swapFork.group && _anyGlb.swapFork.group.parent) {
+        _anyGlb.swapFork.group.parent.remove(_anyGlb.swapFork.group);
+      }
+      const htLenW = Math.hypot((_anyGlb.htBotWX || 0) - (_anyGlb.htTopWX || 0), (_anyGlb.htBotWY || 0) - (_anyGlb.htTopWY || 0)) || 0.145;
+      const wheelR = (b && b.front) ? b.front.radius * S : 0.40;
+      _anyGlb.swapFork = this._createV10Fox40Parts(rig.forkSpec, wheelR, rig.modelKey, _anyGlb.glbRoot, htLenW);
+      _anyGlb.isCustomFork = true;
+      if (_anyGlb.glbStockForkUpper) _anyGlb.glbStockForkUpper.visible = false;
+      if (_anyGlb.glbForkLowers) _anyGlb.glbForkLowers.visible = false;
+    }
     if (_anyGlb) {
       if (_anyGlb.glbCrank) _anyGlb.glbCrank.visible = !hideCranks;
       if (!_anyGlb._chainMeshes && _anyGlb.glbRoot) {
@@ -5612,14 +5920,8 @@ const Bike3DBuilder = {
 
       // Front fork (custom 3D fork OR stock GLB RockShox 35)
       if (g.isCustomFork && g.swapFork) {
-        if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
-        if (g.glbForkLowers) g.glbForkLowers.visible = false;
-        this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
-        g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
-        if (!snapped) {
-          fwX = wX + fux * forkSlideM;
-          fwY = wY + fuy * forkSlideM - wheelDropM;
-        }
+        const sw = this._updateSwapForkOnGlb(g, b, wbOpts, forkSlideM, wheelDropM);
+        fwX = sw.fwX; fwY = sw.fwY;
       } else {
         if (g.glbStockForkUpper) {
           g.glbStockForkUpper.visible = !hideFork;
@@ -5648,16 +5950,15 @@ const Bike3DBuilder = {
       const rGX = (rWX - g.offX) / g.sFrame;
       const rGY = (rWY - g.offY) / g.sFrame;
       const csAngLive = Math.atan2(rGY - g.mainPivot.y, rGX - g.mainPivot.x);
-      // Constrain rear axle cleanly onto the chainstay arc around mainPivot
-      const axG = {
-        x: g.mainPivot.x + Math.cos(csAngLive) * g.L_cs,
-        y: g.mainPivot.y + Math.sin(csAngLive) * g.L_cs
-      };
+      // Constrain rear axle cleanly onto the chainstay arc around mainPivot (with safe 4-bar extension bounds!)
+      const csClamped = this._clamp4BarAxle(g.mainPivot, g.L_cs, g.rockerPivot, g.L_rocker, g.L_ss, csAngLive);
+      const axG = csClamped.axG;
+      const csAngSafe = csClamped.csAng;
       // Exact circle-circle intersection for rocker-seatstay pivot!
       const rrLive = this._solveCircle2D(g.rockerPivot, g.L_rocker, axG, g.L_ss, 1);
       const dRocker = Math.atan2(rrLive.y - g.rockerPivot.y, rrLive.x - g.rockerPivot.x) - g.restRockerAng;
 
-      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngLive - g.restCsAng;
+      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngSafe - g.restCsAng;
       if (g.glbSeatstays) {
         g.glbSeatstays.position.set(axG.x, axG.y, 0);
         g.glbSeatstays.rotation.z = Math.atan2(rrLive.y - axG.y, rrLive.x - axG.x) - g.restSsAng;
@@ -5732,14 +6033,8 @@ const Bike3DBuilder = {
       }
 
       if (g.isCustomFork && g.swapFork) {
-        if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
-        if (g.glbForkLowers) g.glbForkLowers.visible = false;
-        this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
-        g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
-        if (!snapped) {
-          fwX = wX + fux * forkSlideM;
-          fwY = wY + fuy * forkSlideM - wheelDropM;
-        }
+        const sw = this._updateSwapForkOnGlb(g, b, wbOpts, forkSlideM, wheelDropM);
+        fwX = sw.fwX; fwY = sw.fwY;
       } else {
         if (g.glbStockForkUpper) {
           g.glbStockForkUpper.visible = !hideFork;
@@ -5869,14 +6164,8 @@ const Bike3DBuilder = {
       }
 
       if (g.isCustomFork && g.swapFork) {
-        if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
-        if (g.glbForkLowers) g.glbForkLowers.visible = false;
-        this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
-        g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
-        if (!snapped) {
-          fwX = wX + fux * forkSlideM;
-          fwY = wY + fuy * forkSlideM - wheelDropM;
-        }
+        const sw = this._updateSwapForkOnGlb(g, b, wbOpts, forkSlideM, wheelDropM);
+        fwX = sw.fwX; fwY = sw.fwY;
       } else {
         if (g.glbStockForkUpper) {
           g.glbStockForkUpper.visible = !hideFork;
@@ -5903,14 +6192,13 @@ const Bike3DBuilder = {
       const rGX = (rWX - g.offX) / g.sFrame;
       const rGY = (rWY - g.offY) / g.sFrame;
       const csAngLive = Math.atan2(rGY - g.mainPivot.y, rGX - g.mainPivot.x);
-      const axG = {
-        x: g.mainPivot.x + Math.cos(csAngLive) * g.L_cs,
-        y: g.mainPivot.y + Math.sin(csAngLive) * g.L_cs
-      };
+      const csClamped = this._clamp4BarAxle(g.mainPivot, g.L_cs, g.rockerPivot, g.L_rocker, g.L_ss, csAngLive);
+      const axG = csClamped.axG;
+      const csAngSafe = csClamped.csAng;
       const rrLive = this._solveCircle2D(g.rockerPivot, g.L_rocker, axG, g.L_ss, -1);
       const dRocker = Math.atan2(rrLive.y - g.rockerPivot.y, rrLive.x - g.rockerPivot.x) - g.restRockerAng;
 
-      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngLive - g.restCsAng;
+      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngSafe - g.restCsAng;
       if (g.glbSeatstays) {
         g.glbSeatstays.position.set(axG.x, axG.y, 0);
         g.glbSeatstays.rotation.z = Math.atan2(rrLive.y - axG.y, rrLive.x - axG.x) - g.restSsAng;
@@ -6000,14 +6288,8 @@ const Bike3DBuilder = {
       }
 
       if (g.isCustomFork && g.swapFork) {
-        if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
-        if (g.glbForkLowers) g.glbForkLowers.visible = false;
-        this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
-        g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
-        if (!snapped) {
-          fwX = wX + fux * forkSlideM;
-          fwY = wY + fuy * forkSlideM - wheelDropM;
-        }
+        const sw = this._updateSwapForkOnGlb(g, b, wbOpts, forkSlideM, wheelDropM);
+        fwX = sw.fwX; fwY = sw.fwY;
       } else {
         if (g.glbStockForkUpper) {
           g.glbStockForkUpper.visible = !hideFork;
@@ -6034,14 +6316,13 @@ const Bike3DBuilder = {
       const rGX = (rWX - g.offX) / g.sFrame;
       const rGY = (rWY - g.offY) / g.sFrame;
       const csAngLive = Math.atan2(rGY - g.mainPivot.y, rGX - g.mainPivot.x);
-      const axG = {
-        x: g.mainPivot.x + Math.cos(csAngLive) * g.L_cs,
-        y: g.mainPivot.y + Math.sin(csAngLive) * g.L_cs
-      };
+      const csClamped = this._clamp4BarAxle(g.mainPivot, g.L_cs, g.rockerPivot, g.L_rocker, g.L_ss, csAngLive);
+      const axG = csClamped.axG;
+      const csAngSafe = csClamped.csAng;
       const rrLive = this._solveCircle2D(g.rockerPivot, g.L_rocker, axG, g.L_ss, -1);
       const dRocker = Math.atan2(rrLive.y - g.rockerPivot.y, rrLive.x - g.rockerPivot.x) - g.restRockerAng;
 
-      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngLive - g.restCsAng;
+      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngSafe - g.restCsAng;
       if (g.glbSeatstays) {
         g.glbSeatstays.position.set(axG.x, axG.y, 0);
         g.glbSeatstays.rotation.z = Math.atan2(rrLive.y - axG.y, rrLive.x - axG.x) - g.restSsAng;
@@ -6115,14 +6396,8 @@ const Bike3DBuilder = {
       }
 
       if (g.isCustomFork && g.swapFork) {
-        if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
-        if (g.glbForkLowers) g.glbForkLowers.visible = false;
-        this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
-        g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
-        if (!snapped) {
-          fwX = wX + fux * forkSlideM;
-          fwY = wY + fuy * forkSlideM - wheelDropM;
-        }
+        const sw = this._updateSwapForkOnGlb(g, b, wbOpts, forkSlideM, wheelDropM);
+        fwX = sw.fwX; fwY = sw.fwY;
       } else {
         if (g.glbStockForkUpper) {
           g.glbStockForkUpper.visible = !hideFork;
@@ -6179,14 +6454,8 @@ const Bike3DBuilder = {
 
       let fwX = null, fwY = null;
       if (g.isCustomFork && g.swapFork) {
-        if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
-        if (g.glbForkLowers) g.glbForkLowers.visible = false;
-        this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
-        g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
-        if (!snapped) {
-          fwX = wX + fux * forkSlideM;
-          fwY = wY + fuy * forkSlideM - wheelDropM;
-        }
+        const sw = this._updateSwapForkOnGlb(g, b, wbOpts, forkSlideM, wheelDropM);
+        fwX = sw.fwX; fwY = sw.fwY;
       } else {
         if (g.glbStockForkUpper) {
           g.glbStockForkUpper.visible = !hideFork;
@@ -6223,7 +6492,7 @@ const Bike3DBuilder = {
         if (g.glbShockScale) g.glbShockScale.visible = false;
         g.swapShock.group.visible = !hideShock;
         if (!hideShock) {
-          const shTopY = g.shTopWY - rComp * 0.08;
+          const shTopY = g.shTopWY + (rWY - g.restRY) * 0.42;
           this._updateCustomShockParts(g.swapShock, g.shTopWX, shTopY, g.shBotWX, g.shBotWY, 0.30, b, !g.swapShock.isCoil);
         }
       } else {
@@ -6268,11 +6537,8 @@ const Bike3DBuilder = {
         g.glbCockpit.position.set((-uxF * barLiftM) / g.sFrame, (-uyF * barLiftM) / g.sFrame, 0);
       }
       if (g.isCustomFork && g.swapFork) {
-        if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
-        if (g.glbForkLowers) g.glbForkLowers.visible = false;
-        this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
-        g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
-        if (!snapped) { fwX = wX + fux * forkSlideM; fwY = wY + fuy * forkSlideM - wheelDropM; }
+        const sw = this._updateSwapForkOnGlb(g, b, wbOpts, forkSlideM, wheelDropM);
+        fwX = sw.fwX; fwY = sw.fwY;
       } else {
         if (g.glbStockForkUpper) {
           g.glbStockForkUpper.visible = !hideFork;
@@ -6298,14 +6564,13 @@ const Bike3DBuilder = {
       const rGX = (rWX - g.offX) / g.sFrame;
       const rGY = (rWY - g.offY) / g.sFrame;
       const csAngLive = Math.atan2(rGY - g.mainPivot.y, rGX - g.mainPivot.x);
-      const axG = {
-        x: g.mainPivot.x + Math.cos(csAngLive) * g.L_cs,
-        y: g.mainPivot.y + Math.sin(csAngLive) * g.L_cs
-      };
+      const csClamped = this._clamp4BarAxle(g.mainPivot, g.L_cs, g.rockerPivot, g.L_rocker, g.L_ss, csAngLive);
+      const axG = csClamped.axG;
+      const csAngSafe = csClamped.csAng;
       const rrLive = this._solveCircle2D(g.rockerPivot, g.L_rocker, axG, g.L_ss, -1);
       const dRocker = Math.atan2(rrLive.y - g.rockerPivot.y, rrLive.x - g.rockerPivot.x) - g.restRockerAng;
 
-      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngLive - g.restCsAng;
+      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngSafe - g.restCsAng;
       if (g.glbSeatstays) {
         g.glbSeatstays.position.set(axG.x, axG.y, 0);
         g.glbSeatstays.rotation.z = Math.atan2(rrLive.y - axG.y, rrLive.x - axG.x) - g.restSsAng;
@@ -6381,11 +6646,8 @@ const Bike3DBuilder = {
         g.glbCockpit.position.set((-uxF * barLiftM) / g.sFrame, (-uyF * barLiftM) / g.sFrame, 0);
       }
       if (g.isCustomFork && g.swapFork) {
-        if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
-        if (g.glbForkLowers) g.glbForkLowers.visible = false;
-        this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
-        g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
-        if (!snapped) { fwX = wX + fux * forkSlideM; fwY = wY + fuy * forkSlideM - wheelDropM; }
+        const sw = this._updateSwapForkOnGlb(g, b, wbOpts, forkSlideM, wheelDropM);
+        fwX = sw.fwX; fwY = sw.fwY;
       } else {
         if (g.glbStockForkUpper) {
           g.glbStockForkUpper.visible = !hideFork;
@@ -6411,14 +6673,13 @@ const Bike3DBuilder = {
       const rGX = (rWX - g.offX) / g.sFrame;
       const rGY = (rWY - g.offY) / g.sFrame;
       const csAngLive = Math.atan2(rGY - g.mainPivot.y, rGX - g.mainPivot.x);
-      const axG = {
-        x: g.mainPivot.x + Math.cos(csAngLive) * g.L_cs,
-        y: g.mainPivot.y + Math.sin(csAngLive) * g.L_cs
-      };
+      const csClamped = this._clamp4BarAxle(g.mainPivot, g.L_cs, g.rockerPivot, g.L_rocker, g.L_ss, csAngLive);
+      const axG = csClamped.axG;
+      const csAngSafe = csClamped.csAng;
       const rrLive = this._solveCircle2D(g.rockerPivot, g.L_rocker, axG, g.L_ss, -1);
       const dRocker = Math.atan2(rrLive.y - g.rockerPivot.y, rrLive.x - g.rockerPivot.x) - g.restRockerAng;
 
-      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngLive - g.restCsAng;
+      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngSafe - g.restCsAng;
       if (g.glbSeatstays) {
         g.glbSeatstays.position.set(axG.x, axG.y, 0);
         g.glbSeatstays.rotation.z = Math.atan2(rrLive.y - axG.y, rrLive.x - axG.x) - g.restSsAng;
@@ -6487,11 +6748,8 @@ const Bike3DBuilder = {
         g.glbCockpit.position.set((-uxF * barLiftM) / g.sFrame, (-uyF * barLiftM) / g.sFrame, 0);
       }
       if (g.isCustomFork && g.swapFork) {
-        if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
-        if (g.glbForkLowers) g.glbForkLowers.visible = false;
-        this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
-        g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
-        if (!snapped) { fwX = wX + fux * forkSlideM; fwY = wY + fuy * forkSlideM - wheelDropM; }
+        const sw = this._updateSwapForkOnGlb(g, b, wbOpts, forkSlideM, wheelDropM);
+        fwX = sw.fwX; fwY = sw.fwY;
       } else {
         if (g.glbStockForkUpper) {
           g.glbStockForkUpper.visible = !hideFork;
@@ -6530,11 +6788,18 @@ const Bike3DBuilder = {
         const axY = loS.y + (g.rAxle0.x - g.loSwing0.x) * sS + (g.rAxle0.y - g.loSwing0.y) * cS;
         return { loS, upS, dSwTry, axX, axY };
       };
-      let loAng = 0.0, hiAng = -1.15;
-      if (targetY <= g.rAxle0.y) {
-        hiAng = 0.0;
+      let loAng = 0.48, hiAng = -1.15;
+      while (loAng > 0.0) {
+        const cL = Math.cos(loAng), sL = Math.sin(loAng);
+        const lx = g.loFrame.x + (g.loSwing0.x - g.loFrame.x) * cL - (g.loSwing0.y - g.loFrame.y) * sL;
+        const ly = g.loFrame.y + (g.loSwing0.x - g.loFrame.x) * sL + (g.loSwing0.y - g.loFrame.y) * cL;
+        if (Math.hypot(lx - g.upFrame.x, ly - g.upFrame.y) < g.vppLenUp + g.vppLenCoupler - 0.004) break;
+        loAng -= 0.06;
+      }
+      if (targetY <= evalVpp(loAng).axY) {
+        hiAng = loAng;
       } else {
-        for (let iter = 0; iter < 8; iter++) {
+        for (let iter = 0; iter < 9; iter++) {
           const mid = (loAng + hiAng) * 0.5;
           if (evalVpp(mid).axY < targetY) loAng = mid;
           else hiAng = mid;
@@ -6618,11 +6883,8 @@ const Bike3DBuilder = {
         g.glbCockpit.position.set((-uxF * barLiftM) / g.sFrame, (-uyF * barLiftM) / g.sFrame, 0);
       }
       if (g.isCustomFork && g.swapFork) {
-        if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
-        if (g.glbForkLowers) g.glbForkLowers.visible = false;
-        this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
-        g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
-        if (!snapped) { fwX = wX + fux * forkSlideM; fwY = wY + fuy * forkSlideM - wheelDropM; }
+        const sw = this._updateSwapForkOnGlb(g, b, wbOpts, forkSlideM, wheelDropM);
+        fwX = sw.fwX; fwY = sw.fwY;
       } else {
         if (g.glbStockForkUpper) {
           g.glbStockForkUpper.visible = !hideFork;
@@ -6649,14 +6911,13 @@ const Bike3DBuilder = {
       const rGX = (rWX - g.offX) / g.sFrame;
       const rGY = (rWY - g.offY) / g.sFrame;
       const csAngLive = Math.atan2(rGY - g.mainPivot.y, rGX - g.mainPivot.x);
-      const axG = {
-        x: g.mainPivot.x + Math.cos(csAngLive) * g.L_cs,
-        y: g.mainPivot.y + Math.sin(csAngLive) * g.L_cs
-      };
+      const csClamped = this._clamp4BarAxle(g.mainPivot, g.L_cs, g.rockerPivot, g.L_rocker, g.L_ss, csAngLive);
+      const axG = csClamped.axG;
+      const csAngSafe = csClamped.csAng;
       const rrLive = this._solveCircle2D(g.rockerPivot, g.L_rocker, axG, g.L_ss, -1);
       const dRocker = Math.atan2(rrLive.y - g.rockerPivot.y, rrLive.x - g.rockerPivot.x) - g.restRockerAng;
 
-      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngLive - g.restCsAng;
+      if (g.glbChainstays) g.glbChainstays.rotation.z = csAngSafe - g.restCsAng;
       if (g.glbSeatstays) {
         g.glbSeatstays.position.set(axG.x, axG.y, 0);
         g.glbSeatstays.rotation.z = Math.atan2(rrLive.y - axG.y, rrLive.x - axG.x) - g.restSsAng;
@@ -6726,12 +6987,9 @@ const Bike3DBuilder = {
       }
 
       if (g.isCustomFork && g.swapFork) {
-        if (g.glbStockForkUpper) g.glbStockForkUpper.visible = false;
-        if (g.glbForkLowers) g.glbForkLowers.visible = false;
-        this._updateDetailedForkParts(g.swapFork, cX, cY, wX, wY, b, wbOpts);
-        g.glbFrontWheel.visible = !snapped && !hideFrontWheel;
-        if (!snapped) {
-          g.glbFrontWheel.position.set(wX + fux * forkSlideM, wY + fuy * forkSlideM - wheelDropM, 0);
+        const sw = this._updateSwapForkOnGlb(g, b, wbOpts, forkSlideM, wheelDropM);
+        if (!snapped && sw.fwX !== null) {
+          g.glbFrontWheel.position.set(sw.fwX, sw.fwY, 0);
           g.glbFrontWheel.rotation.z = -b.front.spin;
         }
       } else {
@@ -6779,11 +7037,18 @@ const Bike3DBuilder = {
         const axY = loS.y + (g.rAxle0.x - g.loSwing0.x) * sS + (g.rAxle0.y - g.loSwing0.y) * cS;
         return { loS, upS, dSwTry, axX, axY };
       };
-      let loAng = 0.0, hiAng = -1.04;
-      if (targetY <= g.rAxle0.y) {
-        hiAng = 0.0;
+      let loAng = 0.48, hiAng = -1.04;
+      while (loAng > 0.0) {
+        const cL = Math.cos(loAng), sL = Math.sin(loAng);
+        const lx = g.loFrame.x + (g.loSwing0.x - g.loFrame.x) * cL - (g.loSwing0.y - g.loFrame.y) * sL;
+        const ly = g.loFrame.y + (g.loSwing0.x - g.loFrame.x) * sL + (g.loSwing0.y - g.loFrame.y) * cL;
+        if (Math.hypot(lx - g.upFrame.x, ly - g.upFrame.y) < g.vppLenUp + g.vppLenCoupler - 0.004) break;
+        loAng -= 0.06;
+      }
+      if (targetY <= evalVpp(loAng).axY) {
+        hiAng = loAng;
       } else {
-        for (let iter = 0; iter < 7; iter++) {
+        for (let iter = 0; iter < 9; iter++) {
           const mid = (loAng + hiAng) * 0.5;
           if (evalVpp(mid).axY < targetY) loAng = mid;
           else hiAng = mid;
@@ -7256,7 +7521,8 @@ const Bike3DPreview = {
         || (modelKey === 'habit3' && Bike3DBuilder._habit3GlbReady)
         || (modelKey === 'nomad' && Bike3DBuilder._nomadGlbReady)
         || (modelKey === 'grimdonut' && Bike3DBuilder._grimDonutGlbReady);
-      const rigKey = `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|glb:${glbReadyFlag ? 1 : 0}`;
+      const v10FoxFlag = Bike3DBuilder._isV10Fox40Fork(forkSpec) ? (Bike3DBuilder._v10GlbReady ? 1 : 0) : 0;
+      const rigKey = `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|glb:${glbReadyFlag ? 1 : 0}|f40:${v10FoxFlag}`;
 
       if (!this._activeRig || this._activeKey !== rigKey) {
         if (this._activeRig) this._pivot.remove(this._activeRig.root);
@@ -7393,7 +7659,8 @@ const Bike3DPreview = {
         || (modelKey === 'habit3' && Bike3DBuilder._habit3GlbReady)
         || (modelKey === 'nomad' && Bike3DBuilder._nomadGlbReady)
         || (modelKey === 'grimdonut' && Bike3DBuilder._grimDonutGlbReady);
-      const rigKey = `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|glb:${glbReadyFlag ? 1 : 0}`;
+      const v10FoxFlag = Bike3DBuilder._isV10Fox40Fork(forkSpec) ? (Bike3DBuilder._v10GlbReady ? 1 : 0) : 0;
+      const rigKey = `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|glb:${glbReadyFlag ? 1 : 0}|f40:${v10FoxFlag}`;
 
       if (!this._activeRig || this._activeKey !== rigKey) {
         if (this._activeRig) this._pivot.remove(this._activeRig.root);
@@ -7920,7 +8187,8 @@ const Bike3DPreview = {
         || (modelKey === 'habit3' && Bike3DBuilder._habit3GlbReady)
         || (modelKey === 'nomad' && Bike3DBuilder._nomadGlbReady)
         || (modelKey === 'grimdonut' && Bike3DBuilder._grimDonutGlbReady);
-      const rigKey = `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|glb:${glbReadyFlag ? 1 : 0}`;
+      const v10FoxFlag = Bike3DBuilder._isV10Fox40Fork(forkSpec) ? (Bike3DBuilder._v10GlbReady ? 1 : 0) : 0;
+      const rigKey = `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|glb:${glbReadyFlag ? 1 : 0}|f40:${v10FoxFlag}`;
 
       if (!this._activeRig || this._activeKey !== rigKey) {
         if (this._activeRig) this._pivot.remove(this._activeRig.root);

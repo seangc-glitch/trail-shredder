@@ -214,9 +214,10 @@ function renderGarage() {
   const cap = document.getElementById('garage-current-bike');
   const titleTxt = spec.name.toLowerCase().startsWith(spec.brand.toLowerCase()) ? spec.name : `${spec.brand} ${spec.name}`;
   const liveFork = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(modelKey) : null;
+  const liveShock = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec(modelKey) : null;
   const rearPart = spec.suspension === 'Hardtail'
     ? 'Hardtail'
-    : ((spec.travelText || '').split('/')[1] || '').trim();
+    : (liveShock && liveShock.travelMm ? `${liveShock.travelMm}mm` : ((spec.travelText || '').split('/')[1] || '').trim());
   const liveTravelTxt = liveFork
     ? `${liveFork.travelMm}mm${rearPart ? ` / ${rearPart}` : ''}`
     : (spec.travelText || spec.sub);
