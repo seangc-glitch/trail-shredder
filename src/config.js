@@ -86,13 +86,23 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.10.0';
+const GAME_VERSION = 'v3.11.0';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.11.0',
+    title: 'Studio-Grade Specialized S-Works Demo 11 Remodel (Hollow Linkage Bay & 32T HighGear Idler)',
+    tag: 'Latest',
+    items: [
+      'Remodeled the Specialized S-Works Demo 11 with high-detail DH components: sculpted 29"/27.5" S-Works Cannibal knobby tires, deep DT Swiss EX 471 rims with CNC spoke nipples & slotted rotors, Öhlins DH38 m.2 dual-crown fork lowers/crowns/stanchions, detailed cockpit & hydraulic levers, SRAM-style DH crankarms & pinned flat pedals, 3D 7-speed cassette, and sculpted race saddle.',
+      'Rebuilt the Marbled Crimson carbon FrontTriangle with a true HOLLOW twin-wall linkage bay (open top shock tunnel & underside pocket) and tucked the moving Chainstay push-nose, PushLink, and lower CNC bellcrank completely inside the frame so internal links stay hidden from side view while moving 100% coaxially with the X-Ray lines.',
+      'Removed the static placeholder HighGear bar and added a real exposed 32T narrow-wide toothed CNC HighGear chain idler sprocket, compact matte-black HighGear housing with silver Torx bolts, 12T lower chain guide tensioner pulley, multi-part SRAM XX DH rear derailleur with twin toothed pulleys, and individual-link roller chain routing.'
+    ]
+  },
+  {
     version: 'v3.10.0',
     title: 'Added Full 3D Specialized S-Works Demo 11 (6-Bar High-Pivot DH) & Status 2 Alignment Fix',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Added the full 3D Specialized S-Works Demo 11 mullet DH machine in glossy Marbled Crimson Red carbon with Öhlins DH38 m.2 dual-crown fork, Öhlins TTX22M.2 yellow coil shock & gold piggyback reservoir, matte-black HighGear mid-mounted drive enclosure, SRAM XX DH crankset, 32T HighGear idler sprocket, 7-speed 3D toothed DH cassette, DT Swiss EX 471 rims, S-Works Cannibal tires, and white S-WORKS / SPECIALIZED graphics.',
       'Built an exact closed-loop 6-bar High-Pivot Pull-Link Bellcrank solver animating the high-pivot chainstay + forward push-nose arm, horizontal CNC truss upper rocker, forged PushLink coupler strut, lower CNC shock bellcrank, Horst-link seatstay dropout, and coaxial yellow coil shock — complete with 10 dual-sided CNC linkage bolts and full color-coded 6-bar Linkage X-Ray ("X") lines.',
