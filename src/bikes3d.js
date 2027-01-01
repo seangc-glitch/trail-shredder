@@ -1971,7 +1971,7 @@ const Bike3DBuilder = {
   _ensureMonsterGlb() {
     if (this._monsterGlbPromise) return this._monsterGlbPromise;
     if (typeof GLBLoader === 'undefined') return null;
-    this._monsterGlbPromise = GLBLoader.load('assets/monster-400.glb')
+    this._monsterGlbPromise = GLBLoader.load('assets/monster-400.glb?v=2')
       .then((res) => {
         this._monsterGlbScene = res.scene;
         this._monsterGlbReady = true;
@@ -1994,18 +1994,18 @@ const Bike3DBuilder = {
 
     const sFrame = 1.00;
     const offX = 0.095;
-    const offY = -0.940;
-    const forkDir = { x: 0.46175, y: -0.88701 };
-    const fAxle = { x: 0.80862, y: 0.46143 };
-    const rAxle = { x: -0.74500, y: 0.40000 };
-    const htTop = { x: 0.28500, y: 1.38500 };
-    const htBot = { x: 0.35195, y: 1.25638 };
-    const bbCtr = { x: -0.14500, y: 0.50500 };
-    const mainPivot = { x: -0.165, y: 0.610 };
-    const rockerPivot = { x: -0.185, y: 0.790 };
-    const rockerRear = { x: -0.315, y: 0.840 };
-    const shockRear = { x: -0.135, y: 0.940 };
-    const shockFront = { x: 0.245, y: 0.835 };
+    const offY = -0.870;
+    const forkDir = { x: 0.51504, y: -0.85717 };
+    const fAxle = { x: 0.79248, y: 0.37695 };
+    const rAxle = { x: -0.71500, y: 0.35500 };
+    const htTop = { x: 0.29500, y: 1.13500 };
+    const htBot = { x: 0.36299, y: 1.02185 };
+    const bbCtr = { x: -0.15500, y: 0.36500 };
+    const mainPivot = { x: -0.165, y: 0.460 };
+    const rockerPivot = { x: -0.195, y: 0.625 };
+    const rockerRear = { x: -0.315, y: 0.660 };
+    const shockRear = { x: -0.160, y: 0.745 };
+    const shockFront = { x: 0.122, y: 0.680 };
 
     const L_cs = Math.hypot(rAxle.x - mainPivot.x, rAxle.y - mainPivot.y);
     const L_ss = Math.hypot(rockerRear.x - rAxle.x, rockerRear.y - rAxle.y);
@@ -2017,8 +2017,8 @@ const Bike3DBuilder = {
     const restShShaftAng = Math.atan2(shockFront.y - shockRear.y, shockFront.x - shockRear.x);
     const shRelX = shockRear.x - rockerPivot.x;
     const shRelY = shockRear.y - rockerPivot.y;
-    const shUpperOff = 0.052;
-    const shYokeLen = 0.058;
+    const shUpperOff = 0.044;
+    const shYokeLen = 0.048;
     const restShLen = Math.hypot(shockRear.x - shockFront.x, shockRear.y - shockFront.y);
     const restCoilLen = restShLen - shUpperOff - shYokeLen;
 
@@ -2074,7 +2074,7 @@ const Bike3DBuilder = {
 
     const glbFrontWheel = new THREE.Group();
     const glbFrontWheelInner = new THREE.Group();
-    glbFrontWheelInner.scale.setScalar(0.40 / 0.40);
+    glbFrontWheelInner.scale.setScalar(0.40 / 0.375);
     if (glbFrontWheelNode) {
       if (glbFrontWheelNode.parent) glbFrontWheelNode.parent.remove(glbFrontWheelNode);
       glbFrontWheelNode.position.set(0, 0, 0);
@@ -2084,7 +2084,7 @@ const Bike3DBuilder = {
 
     const glbRearWheel = new THREE.Group();
     const glbRearWheelInner = new THREE.Group();
-    glbRearWheelInner.scale.setScalar(0.355 / 0.365);
+    glbRearWheelInner.scale.setScalar(0.355 / 0.355);
     if (glbRearWheelNode) {
       if (glbRearWheelNode.parent) glbRearWheelNode.parent.remove(glbRearWheelNode);
       glbRearWheelNode.position.set(0, 0, 0);
@@ -2122,7 +2122,7 @@ const Bike3DBuilder = {
       forkLowersRest: glbForkLowers ? glbForkLowers.position.clone() : new THREE.Vector3(),
       glbChainstays, glbSeatstays, glbRockerLink, glbShockBody, glbShockCoilAxis, glbShockShaft,
       glbCrank, glbDrivetrain, bbCtr, restChainAng, glbFrontWheel, glbRearWheel, swapFork, swapShock, isCustomFork, isCustomShock,
-      sFrame, offX, offY, forkDir, maxForkTravel: 0.415,
+      sFrame, offX, offY, forkDir, maxForkTravel: 0.350,
       mainPivot, rockerPivot, rockerRear, shockFront, shockRear,
       L_cs, L_ss, L_rocker, restCsAng, restSsAng, restRockerAng,
       restShBodyAng, restShShaftAng, shRelX, shRelY, shUpperOff, shYokeLen, restCoilLen,
@@ -2132,9 +2132,9 @@ const Bike3DBuilder = {
       shTopWX: shockFront.x * sFrame + offX, shTopWY: shockFront.y * sFrame + offY,
       shBotWX: shockRear.x * sFrame + offX, shBotWY: shockRear.y * sFrame + offY,
       bbWX: bbCtr.x * sFrame + offX, bbWY: bbCtr.y * sFrame + offY,
-      barWX: 0.312 * sFrame + offX, barWY: 1.460 * sFrame + offY,
+      barWX: 0.320 * sFrame + offX, barWY: 1.210 * sFrame + offY,
       crankR: 0.170 * sFrame,
-      saddleWX: -0.295 * sFrame + offX, saddleWY: 1.180 * sFrame + offY,
+      saddleWX: -0.288 * sFrame + offX, saddleWY: 0.935 * sFrame + offY,
       riderShiftX: -0.025, riderShiftY: -0.095
     };
   },
@@ -2297,7 +2297,7 @@ const Bike3DBuilder = {
   _ensureNomadGlb() {
     if (this._nomadGlbPromise) return this._nomadGlbPromise;
     if (typeof GLBLoader === 'undefined') return null;
-    this._nomadGlbPromise = GLBLoader.load('assets/santa-cruz-nomad.glb')
+    this._nomadGlbPromise = GLBLoader.load('assets/santa-cruz-nomad.glb?v=2')
       .then((res) => {
         this._nomadGlbScene = res.scene;
         this._nomadGlbReady = true;
@@ -2329,12 +2329,12 @@ const Bike3DBuilder = {
     const bbCtr = { x: -0.17200, y: 0.34000 };
 
     // TRUE COUNTER-ROTATING 4-BAR LOWER-LINK VPP PIVOTS!
-    const upFrame = { x: -0.172, y: 0.592 };
-    const upSwing0 = { x: -0.132, y: 0.502 };
-    const loFrame = { x: -0.178, y: 0.398 };
+    const upFrame = { x: -0.176, y: 0.625 };
+    const upSwing0 = { x: -0.138, y: 0.518 };
+    const loFrame = { x: -0.178, y: 0.402 };
     const loSwing0 = { x: -0.244, y: 0.354 };
-    const shTop = { x: 0.045, y: 0.452 };
-    const shBot0 = { x: -0.168, y: 0.464 };
+    const shTop = { x: 0.056, y: 0.478 };
+    const shBot0 = { x: -0.166, y: 0.468 };
 
     const vppLenUp = Math.hypot(upSwing0.x - upFrame.x, upSwing0.y - upFrame.y);
     const vppLenCoupler = Math.hypot(upSwing0.x - loSwing0.x, upSwing0.y - loSwing0.y);
@@ -2355,7 +2355,7 @@ const Bike3DBuilder = {
     });
 
     const glbFrontTri = cloned.getObjectByName('FrontTriangle');
-    const dropper = this._setupGlbDropper(glbFrontTri, { colX: -0.262, colY: 0.840, ux: -0.2822, uy: 0.9594, xMaxCut: -0.05, saddleMinH: 0.165, maxDrop: 0.145 });
+    const dropper = this._setupGlbDropper(glbFrontTri, { colX: -0.264, colY: 0.840, ux: -0.2822, uy: 0.9594, xMaxCut: -0.05, saddleMinH: 0.165, maxDrop: 0.145 });
 
     const glbSteering = cloned.getObjectByName('SteeringAssembly');
     const glbStockForkUpper = cloned.getObjectByName('StockForkUpper');
@@ -6332,7 +6332,7 @@ const Bike3DBuilder = {
         const axY = loS.y + (g.rAxle0.x - g.loSwing0.x) * sS + (g.rAxle0.y - g.loSwing0.y) * cS;
         return { loS, upS, dSwTry, axX, axY };
       };
-      let loAng = 0.0, hiAng = -0.95;
+      let loAng = 0.0, hiAng = -1.15;
       if (targetY <= g.rAxle0.y) {
         hiAng = 0.0;
       } else {

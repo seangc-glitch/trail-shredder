@@ -116,12 +116,12 @@ function createBike(startX = 120) {
     frontRadius = 40; rearRadius = 40;
     fSpring = 2820; rSpring = 3420; fComp = 90; rComp = 94; fReb = 140; rReb = 144;
   } else if (isNomad) {
-    // Santa Cruz Nomad MX: 15.9 kg 29"/27.5" mullet enduro with TRUE lower-link 170mm VPP!
+    // Santa Cruz Nomad MX: 15.9 kg 29"/27.5" mullet enduro with plush, deep lower-link 170mm VPP!
     bikeMass = 15.9;
     frontMountX = 32; frontMountY = -48; frontRest = 96; frontTravel = 22.4; frontMm = 170;
-    rearMountX = -70; rearMountY = -16; rearRest = 55.5; rearTravel = 18.0; rearMm = 170;
+    rearMountX = -70; rearMountY = -16; rearRest = 58.0; rearTravel = 20.5; rearMm = 170;
     frontRadius = 40; rearRadius = 35.5;
-    fSpring = 2420; rSpring = 2820; fComp = 84; rComp = 88; fReb = 134; rReb = 138;
+    fSpring = 2420; rSpring = 2620; fComp = 84; rComp = 84; fReb = 134; rReb = 134;
   } else if (isCoop33) {
     // Co-op DRT 3.3 (2024): 15.0 kg full 29er trail bike
     bikeMass = 15.0;
