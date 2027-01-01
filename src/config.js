@@ -86,13 +86,36 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.3.0';
+const GAME_VERSION = 'v3.5.0';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.5.0',
+    title: 'V10 Fox 40 Upgrade, True Swap-Fork & Rear-Shock Travel Physics, Straight Grim Donut Downtube',
+    tag: 'Latest',
+    items: [
+      'Upgraded every Fox 40 bike (Commencal Supreme DH V5, Grim Donut V2) and all Garage Fox 40 options (Black/Gold, Silver/Pink, Factory Orange) to share the high-detail Santa Cruz V10 Fox 40 3D mesh with custom recolored lowers and graphics.',
+      'Fixed Garage swap-fork travel calibration so every swapped fork (80mm–400mm, including Fox 38 170mm) displays true millimeter stanchion length and full stroke aligned coaxially with every frame headtube.',
+      'Expanded the Rear Shock catalog to 19 shocks across every travel range (100–120mm XC, 130–150mm Trail, 160–180mm Enduro, 200–210mm DH, 250–380mm Freeride) with Garage travel-range filters and dynamic rear-triangle extension that raises or lowers the swingarm based on shock travel.',
+      'Straightened the Pinkbike Grim Donut V2 downtube (3D GLB + 2D) with flush-mounted bottle cage and fixed impact jitter by leveling front/rear axle geometry, boosting 57° fork damping stability, and smoothing tilted manual ground-contact lift.'
+    ]
+  },
+  {
+    version: 'v3.4.0',
+    title: 'Randomized Trails, Spaced A-Line, Realistic OTB & 3D Crash Tumbling, Upgraded Forest & Trail Textures',
+    tag: 'Update',
+    items: [
+      'Added deterministic seeded feature randomization across all regular trails (Green, Blue, Black, Devil\'s Spine Canyons, Whistler A-Line, and DH Bike Park) so every section and reset delivers a fresh, non-repeating feature order.',
+      'Expanded and spaced out Whistler A-Line (156m sections) with generous flat run-ins, landing recovery zones, and longer gaps between tabletops and kickers.',
+      'Added realistic Over-The-Bars (OTB) physics: landing steeply nose-first now catches the front wheel, kicks the rear end upward, and launches the rider over the bars instead of self-balancing back down.',
+      'Upgraded 3D crash physics so wrecked bikes actively tumble end-over-end, roll, yaw sideways, skid, bounce off handlebars/saddle, and tip cleanly onto their side in the dirt.',
+      'Fixed missing pine bough UVs, added 512px layered conifer needle/bark bump textures, introduced Western Red Cedar and broadleaf maple/alder tree variety, and built 1024x512 multi-zone PNW & Red-Rock Canyon terrain atlases with dual tire-track ruts, roots, pebbles, and pine needles.'
+    ]
+  },
+  {
     version: 'v3.3.0',
     title: 'Pinkbike Grim Donut V2, Santa Cruz Nomad MX VPP, Cannondale Habit 3 & Monster 400 Overhaul',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Added full 3D Pinkbike Grim Donut V2: iconic 57° super-slack gloss-black frame with hot-pink Grim Donut top-tube script, 200mm Fox 40 Silver/Pink Kashima dual-crown fork, working 4-bar vertical Kashima Float X2 air shock, under-top-tube mini pump, bottle cage, dropper post, and hot-pink spoked 29er Assegai wheels.',
       'Added full 3D Santa Cruz Nomad MX (29"/27.5" mullet): angular sky-blue carbon front triangle with hot-pink SANTA CRUZ downtube branding, true counter-rotating lower-link VPP 4-bar linkage, horizontal RockShox Super Deluxe piggyback shock, and 170mm black ZEB fork.',
@@ -493,15 +516,23 @@ const FORK_CATALOG = {
   fox40: {
     id: 'fox40', brand: 'Fox', name: '40 Factory', short: 'Fox 40',
     crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 23.0,
-    fSpring: 2160, fComp: 76, fReb: 126, durability: 1.35, lowerLen: 54,
+    fSpring: 2160, fComp: 78, fReb: 128, durability: 1.35, lowerLen: 54,
     stanchion: 'kashima', lowerColor: '#111827', lowerHighlight: '#475569',
     decalStyle: 'fox40_gold', decalLeft: '4', decalRight: '0', decalMain: 'FOX', decalColor: '#c9a24b', decalAccent: '#94a3b8',
     fender: true, dialColor: '#2563eb', dialHi: '#38bdf8'
   },
+  fox40_orange: {
+    id: 'fox40_orange', brand: 'Fox', name: '40 Factory (Orange)', short: 'Fox 40 Org',
+    crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 23.0,
+    fSpring: 2160, fComp: 78, fReb: 128, durability: 1.35, lowerLen: 54,
+    stanchion: 'kashima', lowerColor: '#ea580c', lowerHighlight: '#fb923c',
+    decalStyle: 'fox40_gold', decalLeft: '4', decalRight: '0', decalMain: 'FOX', decalColor: '#090b0f', decalAccent: '#f8fafc',
+    fender: false, dialColor: '#2563eb', dialHi: '#38bdf8'
+  },
   fox40_silver_pink: {
     id: 'fox40_silver_pink', brand: 'Fox', name: '40 Factory (Silver/Pink)', short: 'Fox 40 Pink',
     crown: 'Dual-Crown', travelMm: 200, frontRest: 108, frontTravel: 23.0,
-    fSpring: 2140, fComp: 75, fReb: 126, durability: 1.36, lowerLen: 54,
+    fSpring: 2120, fComp: 84, fReb: 136, durability: 1.36, lowerLen: 54,
     stanchion: 'kashima', lowerColor: '#cbd5e1', lowerHighlight: '#f8fafc',
     decalStyle: 'fox40_gold', decalLeft: '4', decalRight: '0', decalMain: 'FOX', decalColor: '#ec4899', decalAccent: '#090b0f',
     fender: false, dialColor: '#2563eb', dialHi: '#38bdf8'
@@ -549,40 +580,128 @@ const FORK_CATALOG = {
 };
 
 const SHOCK_CATALOG = {
+  // --- 100–120mm (XC / Short-Travel) ---
+  fox_float_sl: {
+    id: 'fox_float_sl', brand: 'Fox', name: 'Float SL Factory (100mm)', short: 'Float SL 100',
+    label: 'FLOAT SL 100', travelMm: 100, style: 'air_kashima', piggyback: false,
+    springColor: '#d4a024', bodyColor: '#111419',
+    rSpringMul: 1.06, rCompMul: 1.04, rRebMul: 1.02
+  },
+  rs_sidluxe: {
+    id: 'rs_sidluxe', brand: 'RockShox', name: 'SIDLuxe Ultimate (110mm)', short: 'SIDLuxe 110',
+    label: 'SIDLUXE 110', travelMm: 110, style: 'air_black', piggyback: false,
+    springColor: '#2563eb', bodyColor: '#111419',
+    rSpringMul: 1.05, rCompMul: 1.04, rRebMul: 1.02
+  },
+  fox_float_dps: {
+    id: 'fox_float_dps', brand: 'Fox', name: 'Float DPS Factory (120mm)', short: 'Float DPS 120',
+    label: 'FLOAT DPS 120', travelMm: 120, style: 'air_kashima', piggyback: false,
+    springColor: '#d4a024', bodyColor: '#111419',
+    rSpringMul: 1.03, rCompMul: 1.02, rRebMul: 1.01
+  },
+
+  // --- 130–150mm (Trail) ---
+  rs_deluxe: {
+    id: 'rs_deluxe', brand: 'RockShox', name: 'Deluxe Select+ Air (130mm)', short: 'Deluxe 130',
+    label: 'DELUXE 130', travelMm: 130, style: 'air_black', piggyback: false,
+    springColor: '#18181b', bodyColor: '#111419',
+    rSpringMul: 1.04, rCompMul: 0.98, rRebMul: 1.0
+  },
+  fox_float_x: {
+    id: 'fox_float_x', brand: 'Fox', name: 'Float X Factory (140mm)', short: 'Float X 140',
+    label: 'FLOAT X 140', travelMm: 140, style: 'air_kashima', piggyback: true,
+    springColor: '#d4a024', bodyColor: '#111419',
+    rSpringMul: 1.01, rCompMul: 1.02, rRebMul: 1.01
+  },
+  dvo_topaz: {
+    id: 'dvo_topaz', brand: 'DVO', name: 'Topaz T3 Air (150mm)', short: 'Topaz 150',
+    label: 'TOPAZ 150', travelMm: 150, style: 'air_black', piggyback: true,
+    springColor: '#16a34a', bodyColor: '#111419',
+    rSpringMul: 1.00, rCompMul: 1.03, rRebMul: 1.02
+  },
+  marz_bomber_air: {
+    id: 'marz_bomber_air', brand: 'Marzocchi', name: 'Bomber Air (150mm)', short: 'Bomber Air 150',
+    label: 'BOMBER 150', travelMm: 150, style: 'air_black', piggyback: true,
+    springColor: '#dc2626', bodyColor: '#111419',
+    rSpringMul: 1.00, rCompMul: 1.01, rRebMul: 1.00
+  },
+
+  // --- 160–180mm (All-Mountain / Enduro) ---
+  rs_superdeluxe_160: {
+    id: 'rs_superdeluxe_160', brand: 'RockShox', name: 'Super Deluxe Ult (160mm)', short: 'Super Dlx 160',
+    label: 'SUPER DLX 160', travelMm: 160, style: 'air_black', piggyback: true,
+    springColor: '#18181b', bodyColor: '#111419',
+    rSpringMul: 1.01, rCompMul: 1.04, rRebMul: 1.02
+  },
+  fox_floatx2_165: {
+    id: 'fox_floatx2_165', brand: 'Fox', name: 'Float X2 Factory (165mm)', short: 'Float X2 165',
+    label: 'FLOAT X2 165', travelMm: 165, style: 'air_kashima', piggyback: true,
+    springColor: '#d4a024', bodyColor: '#111419',
+    rSpringMul: 1.00, rCompMul: 1.02, rRebMul: 1.01
+  },
+  rs_superdeluxe: {
+    id: 'rs_superdeluxe', brand: 'RockShox', name: 'Super Deluxe Ult (170mm)', short: 'Super Dlx 170',
+    label: 'SUPER DLX 170', travelMm: 170, style: 'air_black', piggyback: true,
+    springColor: '#18181b', bodyColor: '#111419',
+    rSpringMul: 1.0, rCompMul: 1.04, rRebMul: 1.02
+  },
+  fox_dhx2_170: {
+    id: 'fox_dhx2_170', brand: 'Fox', name: 'DHX2 Factory Coil (170mm)', short: 'DHX2 170',
+    label: 'DHX2 170', travelMm: 170, style: 'coil', piggyback: true,
+    springColor: '#ea580c', bodyColor: '#111419',
+    rSpringMul: 0.97, rCompMul: 1.02, rRebMul: 1.01
+  },
+  ohlins_ttx_170: {
+    id: 'ohlins_ttx_170', brand: 'Öhlins', name: 'TTX22M.2 Enduro (170mm)', short: 'TTX22 170',
+    label: 'TTX22 170', travelMm: 170, style: 'coil', piggyback: true,
+    springColor: '#facc15', bodyColor: '#111419',
+    rSpringMul: 1.02, rCompMul: 1.05, rRebMul: 1.02
+  },
+  rs_vivid_180: {
+    id: 'rs_vivid_180', brand: 'RockShox', name: 'Vivid Coil Ult (180mm)', short: 'Vivid 180',
+    label: 'VIVID 180', travelMm: 180, style: 'coil', piggyback: true,
+    springColor: '#ef4444', bodyColor: '#111419',
+    rSpringMul: 0.98, rCompMul: 1.04, rRebMul: 1.01
+  },
+
+  // --- 200–215mm (Downhill) ---
   fox_dhx2: {
-    id: 'fox_dhx2', brand: 'Fox', name: 'DHX2 Factory Coil', short: 'DHX2 Coil',
-    label: 'DHX2 COIL', style: 'coil', springColor: '#ea580c', bodyColor: '#111419',
+    id: 'fox_dhx2', brand: 'Fox', name: 'DHX2 Factory DH (200mm)', short: 'DHX2 200',
+    label: 'DHX2 200', travelMm: 200, style: 'coil', piggyback: true,
+    springColor: '#ea580c', bodyColor: '#111419',
     rSpringMul: 0.96, rCompMul: 1.0, rRebMul: 1.0
   },
   fox_floatx2: {
-    id: 'fox_floatx2', brand: 'Fox', name: 'Float X2 Factory Air', short: 'Float X2',
-    label: 'FLOAT X2', style: 'air_kashima', springColor: '#d4a024', bodyColor: '#111419',
+    id: 'fox_floatx2', brand: 'Fox', name: 'Float X2 Factory DH (200mm)', short: 'Float X2 200',
+    label: 'FLOAT X2 200', travelMm: 200, style: 'air_kashima', piggyback: true,
+    springColor: '#d4a024', bodyColor: '#111419',
     rSpringMul: 1.0, rCompMul: 1.02, rRebMul: 1.0
+  },
+  ohlins_ttx: {
+    id: 'ohlins_ttx', brand: 'Öhlins', name: 'TTX22M.2 DH Coil (200mm)', short: 'TTX22 200',
+    label: 'TTX22 200', travelMm: 200, style: 'coil', piggyback: true,
+    springColor: '#facc15', bodyColor: '#111419',
+    rSpringMul: 1.02, rCompMul: 1.06, rRebMul: 1.02
+  },
+  rs_vivid: {
+    id: 'rs_vivid', brand: 'RockShox', name: 'Vivid Coil DH (210mm)', short: 'Vivid 210',
+    label: 'VIVID 210', travelMm: 210, style: 'coil', piggyback: true,
+    springColor: '#ef4444', bodyColor: '#111419',
+    rSpringMul: 0.98, rCompMul: 1.04, rRebMul: 1.0
+  },
+
+  // --- 250–380mm (Mega Freeride) ---
+  bomber_cr_250: {
+    id: 'bomber_cr_250', brand: 'Marzocchi', name: 'Bomber CR Freeride (250mm)', short: 'Bomber CR 250',
+    label: 'BOMBER 250', travelMm: 250, style: 'coil', piggyback: true,
+    springColor: '#dc2626', bodyColor: '#111419',
+    rSpringMul: 0.92, rCompMul: 1.08, rRebMul: 1.04
   },
   monster_380: {
     id: 'monster_380', brand: 'Monster', name: '380mm Freeride Coil', short: 'Monster 380',
-    label: '380MM COIL', style: 'coil', springColor: '#a3e635', bodyColor: '#11161f',
+    label: '380MM COIL', travelMm: 380, style: 'coil', piggyback: true,
+    springColor: '#a3e635', bodyColor: '#11161f',
     rSpringMul: 0.85, rCompMul: 1.15, rRebMul: 1.05
-  },
-  ohlins_ttx: {
-    id: 'ohlins_ttx', brand: 'Öhlins', name: 'TTX22M.2 Coil', short: 'TTX22 Coil',
-    label: 'TTX22 COIL', style: 'coil', springColor: '#facc15', bodyColor: '#111419',
-    rSpringMul: 1.02, rCompMul: 1.06, rRebMul: 1.02
-  },
-  rs_deluxe: {
-    id: 'rs_deluxe', brand: 'RockShox', name: 'Deluxe Select+ Air', short: 'Deluxe Air',
-    label: 'DELUXE AIR', style: 'air_black', springColor: '#18181b', bodyColor: '#111419',
-    rSpringMul: 1.04, rCompMul: 0.98, rRebMul: 1.0
-  },
-  rs_superdeluxe: {
-    id: 'rs_superdeluxe', brand: 'RockShox', name: 'Super Deluxe Ultimate', short: 'Super Dlx',
-    label: 'SUPER DLX', style: 'air_black', springColor: '#18181b', bodyColor: '#111419',
-    rSpringMul: 1.0, rCompMul: 1.04, rRebMul: 1.02
-  },
-  rs_vivid: {
-    id: 'rs_vivid', brand: 'RockShox', name: 'Vivid Coil Ultimate', short: 'Vivid Coil',
-    label: 'VIVID COIL', style: 'coil', springColor: '#ef4444', bodyColor: '#111419',
-    rSpringMul: 0.98, rCompMul: 1.04, rRebMul: 1.0
   }
 };
 
@@ -710,7 +829,7 @@ const BIKE_SPECS = {
     suspension: 'Full-Sus',
     crown: 'Single-Crown',
     defaultFork: 'fox38_black',
-    defaultShock: 'fox_floatx2',
+    defaultShock: 'fox_floatx2_165',
     sub: 'Enduro • 170/165 VCS 3D',
     badge: 'META SX • 170/165',
     frontLabel: 'FOX 38',
@@ -740,7 +859,7 @@ const BIKE_SPECS = {
     suspension: 'Full-Sus',
     crown: 'Single-Crown',
     defaultFork: 'fox38_black',
-    defaultShock: 'fox_floatx2',
+    defaultShock: 'fox_floatx2_165',
     sub: 'Legacy Enduro • 170/165 VCS',
     badge: 'META SX LEGACY • 170',
     frontLabel: 'FOX 38',
@@ -951,7 +1070,7 @@ const BIKE_SPECS = {
     badge: 'GRIM DONUT • 57° HA',
     frontLabel: 'FOX 40 PINK',
     rearLabel: 'FLOAT X2',
-    inertia: 55000,
+    inertia: 60000,
     airPitchMul: 0.92,
     hopMul: 0.98,
     pedalMul: 1.06,
@@ -1034,7 +1153,7 @@ const BIKE_SPECS = {
     suspension: 'Full-Sus',
     crown: 'Single-Crown',
     defaultFork: 'rs_zeb',
-    defaultShock: 'rs_superdeluxe',
+    defaultShock: 'rs_superdeluxe_160',
     sub: 'Enduro • 170/160 PRO10 3D',
     badge: 'TYEE • 170/160',
     frontLabel: 'ZEB ULT',
@@ -1210,7 +1329,7 @@ const BIKE_SPECS = {
     suspension: 'Full-Sus',
     crown: 'Single-Crown',
     defaultFork: 'fox38_orange',
-    defaultShock: 'fox_dhx2',
+    defaultShock: 'fox_dhx2_170',
     sub: 'Enduro • 170mm V4L 3D',
     badge: 'CAPRA • 170mm',
     frontLabel: 'FOX 38',
@@ -1240,7 +1359,7 @@ const BIKE_SPECS = {
     suspension: 'Full-Sus',
     crown: 'Single-Crown',
     defaultFork: 'fox38_orange',
-    defaultShock: 'fox_dhx2',
+    defaultShock: 'fox_dhx2_170',
     sub: 'Legacy Enduro • 170mm V4L',
     badge: 'CAPRA LEGACY • 170mm',
     frontLabel: 'FOX 38',

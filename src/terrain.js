@@ -4,6 +4,7 @@
 function getSectionLen() {
   if (tuning.difficulty === 'dhpark') return 24000;
   if (tuning.difficulty === 'black_extreme') return 15600;
+  if (tuning.difficulty === 'aline') return 15600;
   if (tuning.difficulty === 'test_chatter') return 3600;
   if (tuning.difficulty === 'test_whoops') return 3400;
   if (tuning.difficulty === 'test_stairs') return 2100;
@@ -31,6 +32,84 @@ function getSectionFeatures(secIdx) {
   }
   _sectionFeatureCache.set(cacheKey, _feats);
   return _feats;
+}
+
+function _hashTrailSeed(diffStr, rSeed, secIdx) {
+  let h = 2166136261 >>> 0;
+  const s = `${diffStr}|${rSeed}|${secIdx}`;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h ^= Math.imul((secIdx + 1) | 0, 2654435761);
+  return h >>> 0;
+}
+
+function _trailPrng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function _shuffleBlocks(pool, rng, avoidStartKind = null) {
+  const arr = pool.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  // Avoid consecutive identical kinds
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i].kind === arr[i - 1].kind) {
+      let swapIdx = -1;
+      for (let k = i + 1; k < arr.length; k++) {
+        if (arr[k].kind !== arr[i - 1].kind) { swapIdx = k; break; }
+      }
+      if (swapIdx === -1) {
+        for (let k = 0; k < i - 1; k++) {
+          if (arr[k].kind !== arr[i - 1].kind && (k === 0 || arr[k - 1].kind !== arr[i].kind) && arr[k + 1].kind !== arr[i].kind) {
+            swapIdx = k; break;
+          }
+        }
+      }
+      if (swapIdx !== -1) {
+        const tmp = arr[i]; arr[i] = arr[swapIdx]; arr[swapIdx] = tmp;
+      }
+    }
+  }
+  if (avoidStartKind && arr.length > 1 && arr[0].kind === avoidStartKind) {
+    for (let k = 1; k < arr.length; k++) {
+      if (arr[k].kind !== avoidStartKind) {
+        const tmp = arr[0]; arr[0] = arr[k]; arr[k] = tmp;
+        break;
+      }
+    }
+  }
+  return arr;
+}
+
+function _placeBlockList(base, secLen, startCursor, blocks, rng, features, opts = {}) {
+  const padMin = opts.padMin != null ? opts.padMin : 400;
+  const padMax = opts.padMax != null ? opts.padMax : 680;
+  const endPad = opts.endPad != null ? opts.endPad : 420;
+  const limitX = base + secLen - endPad;
+  let cursor = base + startCursor;
+
+  for (let i = 0; i < blocks.length; i++) {
+    const blk = blocks[i];
+    const span = blk.totalLen;
+    if (cursor + span > limitX) continue;
+    const scale = blk.noScale ? 1.0 : (0.91 + rng() * 0.18);
+    blk.place(cursor, scale, rng, features);
+    const pad = padMin + rng() * (padMax - padMin) + (blk.extraAfter || 0);
+    cursor += span + pad;
+  }
 }
 
 function _computeSectionFeatures(secIdx) {
@@ -127,339 +206,317 @@ function _computeSectionFeatures(secIdx) {
   }
 
   if (tuning.difficulty === 'aline') {
-    // WHISTLER A-LINE: Upscaled massive jump park with common braking-bump chatter & flat run-ins
-    features.push({
-      type: 'chatter',
-      x0: base + 450,
-      x1: base + 1050,
-      amp: cfg.chatterAmp
-    });
-    features.push({
-      type: 'dirtTable',
-      x0: base + 1450,
-      x1: base + 2800,
-      height: 220
-    });
-    features.push({
-      type: 'chatter',
-      x0: base + 2860,
-      x1: base + 3400,
-      amp: cfg.chatterAmp
-    });
-    features.push({
-      type: 'dirtTable',
-      x0: base + 3750,
-      x1: base + 5250,
-      height: 255
-    });
-    features.push({
-      type: 'chatter',
-      x0: base + 5300,
-      x1: base + 5880,
-      amp: cfg.chatterAmp
-    });
-    features.push({
-      type: 'dirtTable',
-      x0: base + 6250,
-      x1: base + 7850,
-      height: 280
-    });
-    features.push({
-      type: 'kicker',
-      x0: base + 8250,
-      x1: base + 8680,
-      height: cfg.kickerH
-    });
-    features.push({
-      type: 'gap',
-      x0: base + 8680,
-      x1: base + 8680 + cfg.gapWidth,
-      landX1: base + 8680 + cfg.gapWidth + 680,
-      depth: cfg.gapDepth
-    });
-    features.push({
-      type: 'chatter',
-      x0: base + 9580,
-      x1: base + 10150,
-      amp: cfg.chatterAmp
-    });
+    // WHISTLER A-LINE: Expanded, generously spaced jump park with randomized feature ordering!
+    const rng = _trailPrng(_hashTrailSeed('aline', runSeed, secIdx));
+    const secLen = getSectionLen();
+    const pool = [
+      {
+        kind: 'chatter',
+        totalLen: 520,
+        place: (x0, sc, _r, out) => out.push({ type: 'chatter', x0, x1: x0 + 520, amp: cfg.chatterAmp * (0.78 + sc * 0.12) })
+      },
+      {
+        kind: 'dirtTable',
+        totalLen: 1320,
+        extraAfter: 160,
+        place: (x0, sc, _r, out) => out.push({ type: 'dirtTable', x0, x1: x0 + 1320, height: Math.round(188 * sc) })
+      },
+      {
+        kind: 'dirtTable',
+        totalLen: 1550,
+        extraAfter: 200,
+        place: (x0, sc, _r, out) => out.push({ type: 'dirtTable', x0, x1: x0 + 1550, height: Math.round(228 * sc) })
+      },
+      {
+        kind: 'dirtTable',
+        totalLen: 1760,
+        extraAfter: 240,
+        place: (x0, sc, _r, out) => out.push({ type: 'dirtTable', x0, x1: x0 + 1760, height: Math.round(256 * sc) })
+      },
+      {
+        kind: 'kickerGap',
+        totalLen: 720 + cfg.gapWidth + 680,
+        extraAfter: 220,
+        place: (x0, sc, _r, out) => {
+          const kx1 = x0 + 720;
+          const gw = Math.round(cfg.gapWidth * (0.94 + (sc - 0.91) * 0.6));
+          out.push({ type: 'kicker', x0, x1: kx1, height: Math.round(cfg.kickerH * sc) });
+          out.push({ type: 'gap', x0: kx1, x1: kx1 + gw, landX1: kx1 + gw + 680, depth: cfg.gapDepth });
+        }
+      },
+      {
+        kind: 'rollers',
+        totalLen: 1180,
+        extraAfter: 140,
+        place: (x0, sc, _r, out) => out.push({ type: 'rollers', x0, x1: x0 + 1180, count: 4, height: Math.round(24 * sc) })
+      },
+      {
+        kind: 'chatter',
+        totalLen: 480,
+        place: (x0, sc, _r, out) => out.push({ type: 'chatter', x0, x1: x0 + 480, amp: cfg.chatterAmp * (0.72 + sc * 0.12) })
+      }
+    ];
+    const ordered = _shuffleBlocks(pool, rng, secIdx > 0 ? 'dirtTable' : null);
+    _placeBlockList(base, secLen, secIdx === 0 ? 840 : 760, ordered, rng, features, { padMin: 820, padMax: 1220, endPad: 520 });
     return features;
   }
 
   if (tuning.difficulty === 'dhpark') {
-    // DH PARK: Full-scale bike park with upscaled features, frequent chatter, flat recovery areas & untouched loop
-    const loopHash = Math.sin((secIdx + 1) * 127.1 + runSeed * 311.7) * 43758.5453;
-    const loopChance = loopHash - Math.floor(loopHash);
+    // DH PARK: Full-scale bike park with randomized feature order & 1 signature tree coaster in a random slot
+    const rng = _trailPrng(_hashTrailSeed('dhpark', runSeed, secIdx));
+    const secLen = getSectionLen();
+    const loopChance = rng();
+    const isRampExit = rng() < 0.5;
 
-    features.push({
-      type: 'chatter',
-      x0: base + 600,
-      x1: base + 1300,
-      amp: cfg.chatterAmp
-    });
-    features.push({
-      type: 'dirtTable',
-      x0: base + 1750,
-      x1: base + 3000,
-      height: 175
-    });
-    features.push({
-      type: 'rollers',
-      x0: base + 3450,
-      x1: base + 4950,
-      count: 4,
-      height: 68
-    });
-    // ONE GRAND SIGNATURE TREE COASTER (56m long!) per 240m section, alternating ramp/drop exits
-    const isRampExit = (secIdx % 2 === 0);
-    features.push({
-      type: 'coaster',
-      x0: base + 5600,
-      x1: base + 11200,
-      waves: 2.0,
-      elev: 155,
-      amp: 112,
-      throughTrees: true,
-      exitType: isRampExit ? 'ramp' : 'drop',
-      rampH: 68,
-      signLabel: isRampExit ? 'CANOPY COASTER • RAMP!' : 'CANOPY COASTER • DROP!'
-    });
-    features.push({
-      type: 'chatter',
-      x0: base + 12100,
-      x1: base + 12900,
-      amp: cfg.chatterAmp
-    });
-    features.push({
-      type: 'bridge',
-      x0: base + 13250,
-      x1: base + 14150,
-      dip: 92
-    });
-    features.push({
-      type: 'rocks',
-      x0: base + 14800,
-      x1: base + 16200,
-      amp: cfg.rockAmp
-    });
-    features.push({
-      type: 'chatter',
-      x0: base + 16300,
-      x1: base + 16950,
-      amp: cfg.chatterAmp
-    });
-    features.push({
-      type: 'kicker',
-      x0: base + 17350,
-      x1: base + 17780,
-      height: cfg.kickerH
-    });
-    features.push({
-      type: 'gap',
-      x0: base + 17780,
-      x1: base + 17780 + cfg.gapWidth,
-      landX1: base + 17780 + cfg.gapWidth + 680,
-      depth: cfg.gapDepth
-    });
-    if (loopChance < 0.28) {
-      // Straight chatter approach & gradual wooden run-in into the original-scale loop-de-loop
-      features.push({
-        type: 'chatter',
-        x0: base + 19800,
-        x1: base + 20600,
-        amp: 0.65
-      });
-      const lcx = base + 21700;
-      features.push({
-        type: 'loop',
-        id: `loop_${secIdx}_${runSeed}`,
-        x0: lcx - 720,
-        x1: lcx + 380,
-        cx: lcx,
-        r: 215
-      });
-    } else {
-      features.push({
-        type: 'chatter',
-        x0: base + 19800,
-        x1: base + 20700,
-        amp: cfg.chatterAmp
-      });
-      features.push({
-        type: 'tabletop',
-        x0: base + 21150,
-        x1: base + 22250,
-        height: 105
-      });
-      features.push({
-        type: 'chatter',
-        x0: base + 22350,
-        x1: base + 23200,
-        amp: cfg.chatterAmp
-      });
-    }
+    const coasterBlock = {
+      kind: 'coaster',
+      totalLen: 5600,
+      noScale: true,
+      extraAfter: 280,
+      place: (x0, _sc, _r, out) => out.push({
+        type: 'coaster',
+        x0,
+        x1: x0 + 5600,
+        waves: 2.0,
+        elev: 155,
+        amp: 112,
+        throughTrees: true,
+        exitType: isRampExit ? 'ramp' : 'drop',
+        rampH: 68,
+        signLabel: isRampExit ? 'CANOPY COASTER • RAMP!' : 'CANOPY COASTER • DROP!'
+      })
+    };
+
+    const pool = [
+      {
+        kind: 'chatter',
+        totalLen: 720,
+        place: (x0, sc, _r, out) => out.push({ type: 'chatter', x0, x1: x0 + 720, amp: cfg.chatterAmp * sc })
+      },
+      {
+        kind: 'dirtTable',
+        totalLen: 1280,
+        place: (x0, sc, _r, out) => out.push({ type: 'dirtTable', x0, x1: x0 + 1280, height: Math.round(168 * sc) })
+      },
+      {
+        kind: 'rollers',
+        totalLen: 1480,
+        place: (x0, sc, _r, out) => out.push({ type: 'rollers', x0, x1: x0 + 1480, count: 4, height: Math.round(62 * sc) })
+      },
+      {
+        kind: 'bridge',
+        totalLen: 920,
+        place: (x0, sc, _r, out) => out.push({ type: 'bridge', x0, x1: x0 + 920, dip: Math.round(88 * sc) })
+      },
+      {
+        kind: 'rocks',
+        totalLen: 1320,
+        place: (x0, sc, _r, out) => out.push({ type: 'rocks', x0, x1: x0 + 1320, amp: cfg.rockAmp * sc })
+      },
+      {
+        kind: 'kickerGap',
+        totalLen: 440 + cfg.gapWidth + 680,
+        extraAfter: 180,
+        place: (x0, sc, _r, out) => {
+          const kx1 = x0 + 440;
+          out.push({ type: 'kicker', x0, x1: kx1, height: Math.round(cfg.kickerH * sc) });
+          out.push({ type: 'gap', x0: kx1, x1: kx1 + cfg.gapWidth, landX1: kx1 + cfg.gapWidth + 680, depth: cfg.gapDepth });
+        }
+      },
+      {
+        kind: 'chatter',
+        totalLen: 680,
+        place: (x0, sc, _r, out) => out.push({ type: 'chatter', x0, x1: x0 + 680, amp: cfg.chatterAmp * sc })
+      },
+      {
+        kind: 'drop',
+        totalLen: 440,
+        extraAfter: 320,
+        place: (x0, sc, _r, out) => out.push({ type: 'drop', x0, x1: x0 + 440, depth: Math.round(185 * sc) })
+      },
+      loopChance < 0.28
+        ? {
+            kind: 'loop',
+            totalLen: 1120,
+            noScale: true,
+            extraAfter: 240,
+            place: (x0, _sc, _r, out) => {
+              const lcx = x0 + 720;
+              out.push({ type: 'loop', id: `loop_${secIdx}_${runSeed}`, x0: lcx - 720, x1: lcx + 380, cx: lcx, r: 215 });
+            }
+          }
+        : {
+            kind: 'tabletop',
+            totalLen: 1100,
+            place: (x0, sc, _r, out) => out.push({ type: 'tabletop', x0, x1: x0 + 1100, height: Math.round(104 * sc) })
+          }
+    ];
+
+    const ordered = _shuffleBlocks(pool, rng);
+    const coasterSlot = 1 + Math.floor(rng() * Math.max(1, ordered.length - 2));
+    ordered.splice(coasterSlot, 0, coasterBlock);
+    _placeBlockList(base, secLen, secIdx === 0 ? 640 : 560, ordered, rng, features, { padMin: 460, padMax: 780, endPad: 500 });
     return features;
   }
 
   if (tuning.difficulty === 'green') {
-    // Truly smooth, flowy Green trail with upscaled wooden features & light chatter
-    features.push({
-      type: 'chatter',
-      x0: base + 1350,
-      x1: base + 2750,
-      amp: cfg.chatterAmp
-    });
-    features.push({
-      type: 'bridge',
-      x0: base + 3650,
-      x1: base + 4500,
-      dip: 68
-    });
-    features.push({
-      type: 'tabletop',
-      x0: base + 5450,
-      x1: base + 6550,
-      height: cfg.kickerH
-    });
-    features.push({
-      type: 'chatter',
-      x0: base + 7650,
-      x1: base + 9050,
-      amp: cfg.chatterAmp * 0.9
-    });
+    // Smooth, flowy Green trail with randomized wooden features, rollers & light chatter
+    const rng = _trailPrng(_hashTrailSeed('green', runSeed, secIdx));
+    const secLen = getSectionLen();
+    const pool = [
+      {
+        kind: 'chatter',
+        totalLen: 1080,
+        place: (x0, sc, _r, out) => out.push({ type: 'chatter', x0, x1: x0 + 1080, amp: cfg.chatterAmp * sc })
+      },
+      {
+        kind: 'bridge',
+        totalLen: 880,
+        place: (x0, sc, _r, out) => out.push({ type: 'bridge', x0, x1: x0 + 880, dip: Math.round(66 * sc) })
+      },
+      {
+        kind: 'tabletop',
+        totalLen: 1040,
+        place: (x0, sc, _r, out) => out.push({ type: 'tabletop', x0, x1: x0 + 1040, height: Math.round(cfg.kickerH * sc) })
+      },
+      {
+        kind: 'dirtTable',
+        totalLen: 960,
+        place: (x0, sc, _r, out) => out.push({ type: 'dirtTable', x0, x1: x0 + 960, height: Math.round(60 * sc) })
+      },
+      {
+        kind: 'rollers',
+        totalLen: 1120,
+        place: (x0, sc, _r, out) => out.push({ type: 'rollers', x0, x1: x0 + 1120, count: 5, height: Math.round(18 * sc) })
+      },
+      {
+        kind: 'chatter',
+        totalLen: 860,
+        place: (x0, sc, _r, out) => out.push({ type: 'chatter', x0, x1: x0 + 860, amp: cfg.chatterAmp * 0.85 * sc })
+      }
+    ];
+    const ordered = _shuffleBlocks(pool, rng);
+    _placeBlockList(base, secLen, secIdx === 0 ? 840 : 600, ordered, rng, features, { padMin: 480, padMax: 780, endPad: 440 });
     return features;
   }
 
   if (tuning.difficulty === 'black_extreme') {
-    // ◆◆ DEVIL'S SPINE (Red-Rock Canyons): Steep desert DH with real cliff drops, rocky rollers & canyon gap
-    features.push({
-      type: 'chatter',
-      x0: base + 420,
-      x1: base + 1220,
-      amp: 0.62
-    });
-    features.push({
-      type: 'chute',
-      x0: base + 1400,
-      x1: base + 3100,
-      depth: 115
-    });
-    features.push({
-      type: 'drop',
-      x0: base + 3350,
-      x1: base + 3880,
-      depth: 230
-    });
-    // Rideable rocky rollers: smooth rolling waves + low embedded sandstone slabs
-    features.push({
-      type: 'rollers',
-      x0: base + 5300,
-      x1: base + 7500,
-      count: 4,
-      height: 26
-    });
-    features.push({
-      type: 'rocks',
-      x0: base + 5300,
-      x1: base + 7500,
-      amp: 1.05
-    });
-    features.push({
-      type: 'chatter',
-      x0: base + 7750,
-      x1: base + 8450,
-      amp: 0.58
-    });
-    features.push({
-      type: 'kicker',
-      x0: base + 8650,
-      x1: base + 9140,
-      height: cfg.kickerH
-    });
-    features.push({
-      type: 'gap',
-      x0: base + 9140,
-      x1: base + 9140 + cfg.gapWidth,
-      landX1: base + 9140 + cfg.gapWidth + 820,
-      depth: cfg.gapDepth
-    });
-    features.push({
-      type: 'rocks',
-      x0: base + 10600,
-      x1: base + 12050,
-      amp: cfg.rockAmp
-    });
-    features.push({
-      type: 'drop',
-      x0: base + 12450,
-      x1: base + 12980,
-      depth: 265
-    });
-    features.push({
-      type: 'chatter',
-      x0: base + 14250,
-      x1: base + 15100,
-      amp: 0.55
-    });
+    // ◆◆ DEVIL'S SPINE (Red-Rock Canyons): Randomized steep canyon DH with cliff drops, rocky rollers & gaps
+    const rng = _trailPrng(_hashTrailSeed('black_extreme', runSeed, secIdx));
+    const secLen = getSectionLen();
+    const pool = [
+      {
+        kind: 'chatter',
+        totalLen: 680,
+        place: (x0, sc, _r, out) => out.push({ type: 'chatter', x0, x1: x0 + 680, amp: 0.56 * sc })
+      },
+      {
+        kind: 'chute',
+        totalLen: 1700,
+        extraAfter: 160,
+        place: (x0, sc, _r, out) => out.push({ type: 'chute', x0, x1: x0 + 1700, depth: Math.round(115 * sc) })
+      },
+      {
+        kind: 'drop',
+        totalLen: 540,
+        extraAfter: 380,
+        place: (x0, sc, _r, out) => out.push({ type: 'drop', x0, x1: x0 + 540, depth: Math.round(215 * sc) })
+      },
+      {
+        kind: 'rockyRollers',
+        totalLen: 1950,
+        extraAfter: 120,
+        place: (x0, sc, _r, out) => {
+          out.push({ type: 'rollers', x0, x1: x0 + 1950, count: 4, height: Math.round(26 * sc) });
+          out.push({ type: 'rocks', x0, x1: x0 + 1950, amp: 1.02 * sc });
+        }
+      },
+      {
+        kind: 'kickerGap',
+        totalLen: 520 + cfg.gapWidth + 820,
+        extraAfter: 180,
+        place: (x0, sc, _r, out) => {
+          const kx1 = x0 + 520;
+          out.push({ type: 'kicker', x0, x1: kx1, height: Math.round(cfg.kickerH * sc) });
+          out.push({ type: 'gap', x0: kx1, x1: kx1 + cfg.gapWidth, landX1: kx1 + cfg.gapWidth + 820, depth: cfg.gapDepth });
+        }
+      },
+      {
+        kind: 'rocks',
+        totalLen: 1260,
+        place: (x0, sc, _r, out) => out.push({ type: 'rocks', x0, x1: x0 + 1260, amp: cfg.rockAmp * sc })
+      },
+      {
+        kind: 'drop',
+        totalLen: 540,
+        extraAfter: 420,
+        place: (x0, sc, _r, out) => out.push({ type: 'drop', x0, x1: x0 + 540, depth: Math.round(255 * sc) })
+      },
+      {
+        kind: 'dirtTable',
+        totalLen: 1260,
+        place: (x0, sc, _r, out) => out.push({ type: 'dirtTable', x0, x1: x0 + 1260, height: Math.round(138 * sc) })
+      }
+    ];
+    const ordered = _shuffleBlocks(pool, rng);
+    _placeBlockList(base, secLen, secIdx === 0 ? 720 : 620, ordered, rng, features, { padMin: 560, padMax: 840, endPad: 500 });
     return features;
   }
 
-  // BLUE & BLACK trails: upscaled features, very common trail chatter & flat recovery sections
-  features.push({
-    type: 'chatter',
-    x0: base + 550,
-    x1: base + 1850,
-    amp: cfg.chatterAmp
-  });
-  features.push({
-    type: 'bridge',
-    x0: base + 2350,
-    x1: base + 3200,
-    dip: 85
-  });
-  features.push({
-    type: 'chatter',
-    x0: base + 3260,
-    x1: base + 4120,
-    amp: cfg.chatterAmp
-  });
-  features.push({
-    type: 'kicker',
-    x0: base + 4700,
-    x1: base + 5120,
-    height: cfg.kickerH
-  });
-  features.push({
-    type: 'gap',
-    x0: base + 5120,
-    x1: base + 5120 + cfg.gapWidth,
-    landX1: base + 5120 + cfg.gapWidth + 640,
-    depth: cfg.gapDepth
-  });
-  features.push({
-    type: 'rocks',
-    x0: base + 6250,
-    x1: base + 7400,
-    amp: cfg.rockAmp
-  });
-  features.push({
-    type: 'chatter',
-    x0: base + 7460,
-    x1: base + 8260,
-    amp: cfg.chatterAmp
-  });
-  features.push({
-    type: 'drop',
-    x0: base + 8700,
-    x1: base + 9120,
-    depth: cfg.dropDepth
-  });
-  features.push({
-    type: 'chatter',
-    x0: base + 9500,
-    x1: base + 10150,
-    amp: cfg.chatterAmp
-  });
+  // BLUE & BLACK trails: randomized feature ordering with clean run-ins & recovery zones
+  const isBlack = tuning.difficulty === 'black';
+  const rng = _trailPrng(_hashTrailSeed(tuning.difficulty, runSeed, secIdx));
+  const secLen = getSectionLen();
+  const pool = [
+    {
+      kind: 'chatter',
+      totalLen: 860,
+      place: (x0, sc, _r, out) => out.push({ type: 'chatter', x0, x1: x0 + 860, amp: cfg.chatterAmp * sc })
+    },
+    {
+      kind: 'bridge',
+      totalLen: 860,
+      place: (x0, sc, _r, out) => out.push({ type: 'bridge', x0, x1: x0 + 860, dip: Math.round((isBlack ? 94 : 80) * sc) })
+    },
+    {
+      kind: 'kickerGap',
+      totalLen: 430 + cfg.gapWidth + 640,
+      extraAfter: 140,
+      place: (x0, sc, _r, out) => {
+        const kx1 = x0 + 430;
+        out.push({ type: 'kicker', x0, x1: kx1, height: Math.round(cfg.kickerH * sc) });
+        out.push({ type: 'gap', x0: kx1, x1: kx1 + cfg.gapWidth, landX1: kx1 + cfg.gapWidth + 640, depth: cfg.gapDepth });
+      }
+    },
+    {
+      kind: 'rocks',
+      totalLen: isBlack ? 1180 : 980,
+      place: (x0, sc, _r, out) => out.push({ type: 'rocks', x0, x1: x0 + (isBlack ? 1180 : 980), amp: cfg.rockAmp * sc })
+    },
+    {
+      kind: 'drop',
+      totalLen: 420,
+      extraAfter: 240,
+      place: (x0, sc, _r, out) => out.push({ type: 'drop', x0, x1: x0 + 420, depth: Math.round(cfg.dropDepth * sc) })
+    },
+    {
+      kind: 'dirtTable',
+      totalLen: isBlack ? 1120 : 980,
+      place: (x0, sc, _r, out) => out.push({ type: 'dirtTable', x0, x1: x0 + (isBlack ? 1120 : 980), height: Math.round((isBlack ? 132 : 96) * sc) })
+    },
+    {
+      kind: 'rollers',
+      totalLen: 980,
+      place: (x0, sc, _r, out) => out.push({ type: 'rollers', x0, x1: x0 + 980, count: 4, height: Math.round((isBlack ? 30 : 22) * sc) })
+    },
+    {
+      kind: 'chatter',
+      totalLen: 660,
+      place: (x0, sc, _r, out) => out.push({ type: 'chatter', x0, x1: x0 + 660, amp: cfg.chatterAmp * 0.9 * sc })
+    }
+  ];
+  const ordered = _shuffleBlocks(pool, rng);
+  _placeBlockList(base, secLen, secIdx === 0 ? 840 : 540, ordered, rng, features, { padMin: 400, padMax: 680, endPad: 420 });
 
   return features;
 }

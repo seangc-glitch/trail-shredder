@@ -1582,6 +1582,7 @@ function triggerCrash(reason = 'Over The Bars', forkSnap = false, customToast = 
   crashModalShown = false;
 
   if (bike) {
+    if (typeof initCrashBikeTumble === 'function') initCrashBikeTumble(bike, forkSnap);
     ragdoll = createRagdoll(bike, forkSnap);
   }
   SoundEngine.silence();

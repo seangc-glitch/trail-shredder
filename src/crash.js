@@ -201,6 +201,27 @@ function stepRagdoll(dt) {
   }
 }
 
+function initCrashBikeTumble(b, forkSnap = false) {
+  if (!b) return;
+  const side = Math.random() < 0.5 ? 1 : -1;
+  const spd = Math.hypot(b.cvx || 0, b.cvy || 0);
+  const energy = Math.min(1.85, Math.max(0.48, spd / 400));
+  b.crashSide = side;
+  b.crashRoll = (b.whipAngle || 0) * -0.44;
+  b.crashYaw = (b.whipAngle || 0);
+  b.crashRollVel = side * (2.6 + Math.random() * 3.1) * energy;
+  b.crashYawVel = (Math.random() < 0.5 ? 1 : -1) * (1.8 + Math.random() * 3.2) * energy;
+  b.crashZ = 0;
+  b.crashVz = side * (0.45 + Math.random() * 0.72) * energy;
+  b.crashFallAngle = side * (Math.PI * 0.46 + (Math.random() - 0.5) * 0.08);
+  b.crashLayDrop = Math.abs(Math.sin(b.crashRoll)) * 21;
+  // Ensure lively end-over-end tumble spin on OTB / fork-snap crashes
+  if (Math.abs(b.cva || 0) < 3.4) {
+    const dir = (b.cva >= 0 ? 1 : -1);
+    b.cva = (b.cva || 0) + dir * (forkSnap ? 3.2 : 2.5 + Math.random() * 2.1) * energy;
+  }
+}
+
 function stepCrashedBike(b, dt) {
   if (!b) return;
   const SUBS = 4;
@@ -236,14 +257,16 @@ function stepCrashedBike(b, dt) {
     }
   }
 
-  // Tumble & slide the bike chassis without player input
+  // Tumble & slide the bike chassis in full 3D without player input
   for (let s = 0; s < SUBS; s++) {
     b.cvy += GRAV * subDt;
     b.rear.vy += GRAV * subDt;
     if (!b.forkSnapped) b.front.vy += GRAV * subDt;
 
-    b.cvx *= Math.pow(0.992, subDt * 60);
-    b.cva *= Math.pow(0.94, subDt * 60);
+    b.cvx *= Math.pow(0.990, subDt * 60);
+    // Keep energetic tumbling spin while airborne or rolling fast
+    const anyGround = b.rear.grounded || (!b.forkSnapped && b.front.grounded);
+    b.cva *= Math.pow(anyGround ? 0.958 : 0.985, subDt * 60);
 
     solveSuspensionStrut(b, b.rear, subDt);
     if (!b.forkSnapped) solveSuspensionStrut(b, b.front, subDt);
@@ -266,11 +289,18 @@ function stepCrashedBike(b, dt) {
     solveWheelTerrain(b, b.rear, true, subDt);
     if (!b.forkSnapped) solveWheelTerrain(b, b.front, false, subDt);
 
-    // Properly damped rigid-body impulse solver for handlebars, head-tube, fork stub & saddle
+    // 3D tumble dynamics: roll, yaw, lateral drift & gravity fall-over onto side
+    const side = b.crashSide || 1;
+    const fallTarget = (typeof b.crashFallAngle === 'number') ? b.crashFallAngle : (side * 1.45);
+    let hitGroundThisSub = b.rear.grounded || (!b.forkSnapped && b.front.grounded);
+    let maxImpactThisSub = 0;
+
+    // Properly damped rigid-body impulse solver for handlebars, head-tube, saddle & pedals/BB
     const contactPts = [
-      { lx: b.front.mountX, ly: b.front.mountY - 6 },
-      { lx: -34, ly: -44 },
-      { lx: -12, ly: 23 }
+      { lx: b.front.mountX, ly: b.front.mountY - 10 }, // bar top
+      { lx: b.front.mountX + 12, ly: b.front.mountY - 2 }, // head tube / stem
+      { lx: -34, ly: -46 }, // saddle
+      { lx: -12, ly: 23 }   // BB / crank
     ];
     if (b.forkSnapped) {
       contactPts.push({ lx: b.front.mountX + 12, ly: b.front.mountY + 24 });
@@ -280,8 +310,9 @@ function stepCrashedBike(b, dt) {
       const sy = getTerrainHeight(wp.x);
       const pen = wp.y - sy;
       if (pen > 0) {
+        hitGroundThisSub = true;
         const tn = getTerrainNormal(wp.x, false);
-        const corr = Math.min(pen, 22) * 0.55;
+        const corr = Math.min(pen, 22) * 0.58;
         b.cx += tn.nx * corr;
         b.cy += tn.ny * corr;
 
@@ -292,9 +323,10 @@ function stepCrashedBike(b, dt) {
         const vn = pvx * tn.nx + pvy * tn.ny;
 
         if (vn < 0) {
+          maxImpactThisSub = Math.max(maxImpactThisSub, -vn);
           const rn = rx * tn.ny - ry * tn.nx;
           const invM = (1 / b.mass) + (rn * rn) / b.inertia;
-          const restitution = 0.08;
+          const restitution = 0.24;
           const j = -(1 + restitution) * vn / invM;
 
           b.cvx += (j * tn.nx) / b.mass;
@@ -305,28 +337,71 @@ function stepCrashedBike(b, dt) {
           const vt = pvx * tn.tx + pvy * tn.ty;
           const rt = rx * tn.ty - ry * tn.tx;
           const invMt = (1 / b.mass) + (rt * rt) / b.inertia;
-          const mu = 0.55;
+          const mu = 0.52;
           const jt = Math.max(-mu * j, Math.min(mu * j, -vt / invMt));
 
           b.cvx += (jt * tn.tx) / b.mass;
           b.cvy += (jt * tn.ty) / b.mass;
           b.cva += (rt * jt) / b.inertia;
 
-          if (-vn > 170 && Math.random() < 0.3) {
-            spawnDirtSpray(wp.x, sy, -pvx * 0.18, -40, 2, '#78350f');
+          // Asymmetric 3D roll/yaw tumble kicks on hard ground impacts
+          if (-vn > 95) {
+            const kick = Math.min(4.2, (-vn - 80) / 145);
+            b.crashRollVel = (b.crashRollVel || 0) + (Math.random() - 0.38) * side * kick * 1.45;
+            b.crashYawVel = (b.crashYawVel || 0) + (Math.random() - 0.5) * kick * 2.1;
+          }
+
+          if (-vn > 155 && Math.random() < 0.35) {
+            const dirtCol = (typeof tuning !== 'undefined' && tuning.difficulty === 'black_extreme') ? '#a04b28' : '#78350f';
+            spawnDirtSpray(wp.x, sy, -pvx * 0.18, -45, 2, dirtCol);
           }
         }
       }
     }
 
-    // Hard safety clamps so the crashed frame can never explode or fling
     const cSpd = Math.hypot(b.cvx, b.cvy);
+    // Integrate 3D crash roll, yaw & lateral skid Z
+    b.crashRoll = (b.crashRoll || 0) + (b.crashRollVel || 0) * subDt;
+    b.crashYaw = (b.crashYaw || 0) + (b.crashYawVel || 0) * subDt;
+    b.crashZ = Math.max(-0.85, Math.min(0.85, (b.crashZ || 0) + (b.crashVz || 0) * subDt));
+
+    if (hitGroundThisSub) {
+      // Gravity tip-over torque pulls bike cleanly onto its side once slowing or tilted
+      const rollErr = fallTarget - b.crashRoll;
+      const tipStrength = (cSpd < 340 || Math.abs(b.crashRoll) > 0.25) ? 9.5 : 3.2;
+      b.crashRollVel = (b.crashRollVel || 0) + rollErr * tipStrength * subDt;
+      b.crashRollVel *= Math.pow(Math.abs(rollErr) < 0.22 ? 0.86 : 0.94, subDt * 60);
+      b.crashYawVel = (b.crashYawVel || 0) * Math.pow(0.93, subDt * 60);
+      b.crashVz = (b.crashVz || 0) * Math.pow(0.91, subDt * 60);
+
+      // Soft ground stop so the bike thuds down flat on its side instead of rolling through dirt
+      if (Math.abs(b.crashRoll) > Math.abs(fallTarget)) {
+        b.crashRoll = fallTarget;
+        if (Math.abs(b.crashRollVel) > 0.8) {
+          b.crashRollVel = -b.crashRollVel * 0.22;
+        } else {
+          b.crashRollVel = 0;
+        }
+      }
+      if (maxImpactThisSub > 110 && cSpd > 80) {
+        b.crashRollVel += side * Math.min(2.2, maxImpactThisSub / 280) * 0.4;
+      }
+    } else {
+      b.crashRollVel = (b.crashRollVel || 0) * Math.pow(0.992, subDt * 60);
+      b.crashYawVel = (b.crashYawVel || 0) * Math.pow(0.992, subDt * 60);
+      b.crashVz = (b.crashVz || 0) * Math.pow(0.985, subDt * 60);
+    }
+
+    b.crashRoll = Math.max(-Math.PI * 0.52, Math.min(Math.PI * 0.52, b.crashRoll));
+    b.crashLayDrop = Math.abs(Math.sin(b.crashRoll)) * 21;
+
+    // Hard safety clamps so the crashed frame can never explode or fling
     if (cSpd > 1100) {
       const sc = 1100 / cSpd;
       b.cvx *= sc;
       b.cvy *= sc;
     }
-    b.cva = Math.max(-7.5, Math.min(7.5, b.cva));
+    b.cva = Math.max(-9.0, Math.min(9.0, b.cva));
 
     lockWheelToRail(b, b.rear);
     if (!b.forkSnapped) lockWheelToRail(b, b.front);

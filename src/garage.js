@@ -14,6 +14,7 @@
 
 let garageSuspTab = 'fork'; // 'fork' | 'shock'
 let garageForkTravelFilter = 'all'; // 'all' | 'xc' | 'trail' | 'enduro' | 'dh'
+let garageShockTravelFilter = 'all'; // 'all' | 'xc' | 'trail' | 'enduro' | 'dh' | 'fr'
 let garageSelectedForkId = null;
 let garageSelectedShockId = null;
 
@@ -30,6 +31,16 @@ function _forkMatchesTravel(f, filter) {
   if (filter === 'trail') return mm >= 130 && mm <= 150;
   if (filter === 'enduro') return mm >= 160 && mm <= 180;
   if (filter === 'dh') return mm >= 200;
+  return true;
+}
+
+function _shockMatchesTravel(s, filter) {
+  const mm = s.travelMm || 0;
+  if (filter === 'xc') return mm <= 120;
+  if (filter === 'trail') return mm >= 130 && mm <= 150;
+  if (filter === 'enduro') return mm >= 160 && mm <= 180;
+  if (filter === 'dh') return mm >= 200 && mm <= 220;
+  if (filter === 'fr') return mm >= 240;
   return true;
 }
 
@@ -103,9 +114,27 @@ function renderGarageSuspensionPanel(detailEl) {
       `<div>${spec.brand} ${spec.name} runs a rigid rear triangle. Switch to a Full-Sus bike or open the Fork tab to swap the front fork!</div>` +
       `</div>`;
   } else {
-    const keys = getSortedCatalogKeys(SHOCK_CATALOG);
+    const allKeys = getSortedCatalogKeys(SHOCK_CATALOG);
+    const keys = allKeys.filter((id) => _shockMatchesTravel(SHOCK_CATALOG[id], garageShockTravelFilter));
+    if (keys.length && !keys.includes(garageSelectedShockId)) {
+      garageSelectedShockId = keys[0];
+    }
     const sel = SHOCK_CATALOG[garageSelectedShockId] || activeShock;
     const isEquipped = sel.id === activeShock.id;
+    const shockFilters = [
+      ['all', `All (${allKeys.length})`],
+      ['xc', '100–120'],
+      ['trail', '130–150'],
+      ['enduro', '160–180'],
+      ['dh', '200–210'],
+      ['fr', '250+']
+    ];
+    html += `<div class="fork-travel-filters">`;
+    shockFilters.forEach(([val, lbl]) => {
+      html += `<button type="button" class="travel-chip${garageShockTravelFilter === val ? ' active' : ''}" data-shock-travel-filter="${val}">${lbl}</button>`;
+    });
+    html += `</div>`;
+
     html += `<div class="part-grid">`;
     keys.forEach((id) => {
       const sh = SHOCK_CATALOG[id];
@@ -115,13 +144,13 @@ function renderGarageSuspensionPanel(detailEl) {
         `<button type="button" class="part-card${picked ? ' selected' : ''}${eq ? ' equipped' : ''}" data-pick-shock="${id}">` +
         `<span class="part-brand">${sh.brand}</span>` +
         `<span class="part-name">${sh.name}</span>` +
-        `<span class="part-meta">${sh.style === 'coil' ? 'Coil' : 'Air'}${eq ? ' • ON BIKE' : ''}</span>` +
+        `<span class="part-meta">${sh.travelMm || 200}mm • ${sh.style === 'coil' ? 'Coil' : 'Air'}${eq ? ' • ON BIKE' : ''}</span>` +
         `</button>`;
     });
     html += `</div>`;
     html +=
       `<div class="part-install-bar">` +
-      `<div class="part-selected-info"><strong>${_formatPartTitle(sel)}</strong> — ${sel.style === 'coil' ? 'Coil Damper' : 'Air Damper'}</div>` +
+      `<div class="part-selected-info"><strong>${_formatPartTitle(sel)}</strong> — ${sel.travelMm || 200}mm • ${sel.style === 'coil' ? 'Coil Damper' : 'Air Damper'}</div>` +
       `<div class="part-action-btns">` +
       `<button type="button" id="btn-quick-install-shock" class="install-btn quick"${isEquipped ? ' disabled' : ''}>⚡ Quick Install</button>` +
       `<button type="button" id="btn-manual-install-shock" class="install-btn manual">🔧 Manual Install</button>` +
@@ -140,6 +169,12 @@ function renderGarageSuspensionPanel(detailEl) {
   detailEl.querySelectorAll('[data-travel-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       garageForkTravelFilter = btn.dataset.travelFilter;
+      renderGarage();
+    });
+  });
+  detailEl.querySelectorAll('[data-shock-travel-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      garageShockTravelFilter = btn.dataset.shockTravelFilter;
       renderGarage();
     });
   });

@@ -5717,9 +5717,10 @@ function drawGrimDonutFrame2D(b) {
   ctx.fillStyle = '#181c24'; ctx.strokeStyle = '#272e3a'; ctx.lineWidth = 3.2;
   ctx.beginPath(); ctx.moveTo(rockPiv.x, rockPiv.y); ctx.lineTo(rr.x, rr.y); ctx.lineTo(shTop.x, shTop.y); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-  // Gloss Piano-Black Slender Front Triangle (Curved Downtube + Straight Top Tube + Steep Seat Tube)
+  // Gloss Piano-Black Slender Front Triangle (Dead-Straight Downtube + Straight Top Tube + Steep Seat Tube)
+  const dtKnee = localToWorld(b, -8, 22);
   ctx.strokeStyle = '#0b0d12'; ctx.lineWidth = 7.4;
-  ctx.beginPath(); ctx.moveTo(htBot.x, htBot.y); ctx.quadraticCurveTo((htBot.x + bb.x) * 0.52 + 8, (htBot.y + bb.y) * 0.52 + 12, bb.x, bb.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(htBot.x, htBot.y); ctx.lineTo(dtKnee.x, dtKnee.y); ctx.lineTo(bb.x, bb.y); ctx.stroke();
   ctx.lineWidth = 5.6;
   ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
   ctx.lineWidth = 6.2;

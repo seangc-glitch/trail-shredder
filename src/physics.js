@@ -124,12 +124,12 @@ function createBike(startX = 120) {
     frontRadius = 40; rearRadius = 35.5;
     fSpring = 2420; rSpring = 2620; fComp = 84; rComp = 84; fReb = 134; rReb = 134;
   } else if (isGrimDonut) {
-    // Pinkbike Grim Donut V2: 17.6 kg 57° super-slack full 29er DH sled (200mm / 200mm)!
+    // Pinkbike Grim Donut V2: 17.6 kg 57° super-slack full 29er DH sled (level axle heights + smooth 57° damping!)
     bikeMass = 17.6;
-    frontMountX = 28; frontMountY = -55; frontRest = 108; frontTravel = 23.0; frontMm = 200;
+    frontMountX = 26; frontMountY = -48; frontRest = 108; frontTravel = 23.0; frontMm = 200;
     rearMountX = -72; rearMountY = -18; rearRest = 61.5; rearTravel = 21.0; rearMm = 200;
     frontRadius = 40; rearRadius = 40;
-    fSpring = 2140; rSpring = 2420; fComp = 75; rComp = 80; fReb = 126; rReb = 132;
+    fSpring = 2050; rSpring = 2380; fComp = 92; rComp = 92; fReb = 144; rReb = 144;
   } else if (isCoop33) {
     // Co-op DRT 3.3 (2024): 15.0 kg full 29er trail bike
     bikeMass = 15.0;
@@ -153,17 +153,28 @@ function createBike(startX = 120) {
     fSpring = 2420; rSpring = 2980; fComp = 85; rComp = 90; fReb = 134; rReb = 138;
   }
 
-  // Apply custom installed Garage fork & rear shock overrides (including Monster 400mm!)
+  const stockRearMm = rearMm;
+  // Apply custom installed Garage fork & rear shock overrides (including Monster 400mm & travel-driven rear-triangle extension!)
   if (forkSpec) {
     frontRest = isTrickshot && forkSpec.id === 'bomber_dj' ? 74 : forkSpec.frontRest;
-    frontTravel = isTrickshot && forkSpec.id === 'bomber_dj' ? 13.8 : forkSpec.frontTravel;
     frontMm = forkSpec.travelMm;
+    // Calibrate physics fork travel proportionally to millimeter spec (80mm->9.2px .. 170mm->19.6px .. 200mm->23.0px .. 400mm->42.0px)
+    frontTravel = (isTrickshot && forkSpec.id === 'bomber_dj')
+      ? 13.8
+      : Math.max(9.0, Math.min(42.0, frontMm * 0.115));
     fSpring = forkSpec.fSpring;
-    fComp = forkSpec.fComp;
-    fReb = forkSpec.fReb;
+    fComp = forkSpec.fComp * (isGrimDonut ? 1.15 : 1.0);
+    fReb = forkSpec.fReb * (isGrimDonut ? 1.10 : 1.0);
   }
   if (shockSpec && rearMm > 0) {
-    rSpring = Math.round(rSpring * (shockSpec.rSpringMul || 1.0));
+    const targetMm = shockSpec.travelMm || stockRearMm;
+    const deltaMm = targetMm - stockRearMm;
+    rearMm = targetMm;
+    rearTravel = Math.max(9.5, Math.min(40.0, targetMm * 0.105));
+    // Longer-travel shock extends rear triangle downward; shorter-travel shock tucks it upward!
+    rearRest = Math.max(40.0, Math.min(92.0, rearRest + deltaMm * 0.105));
+    const travelSpringRatio = Math.max(0.45, Math.min(1.85, stockRearMm / Math.max(80, targetMm)));
+    rSpring = Math.round(rSpring * travelSpringRatio * (shockSpec.rSpringMul || 1.0));
     rComp = Math.round(rComp * (shockSpec.rCompMul || 1.0));
     rReb = Math.round(rReb * (shockSpec.rRebMul || 1.0));
   }
@@ -216,6 +227,7 @@ function createBike(startX = 120) {
     whipHoldTime: 0,
     frontTravelMm: frontMm,
     rearTravelMm: rearMm,
+    stockRearMm: stockRearMm,
     forkFlexing: false,
     forkFlexTimer: 0,
     forkFlexDur: 0.085,
@@ -259,6 +271,17 @@ function createBike(startX = 120) {
       completed: [],
       comboPts: 0
     },
+    _frontLandImpact: 0,
+    _frontLandRel: 0,
+    crashRoll: 0,
+    crashYaw: 0,
+    crashRollVel: 0,
+    crashYawVel: 0,
+    crashZ: 0,
+    crashVz: 0,
+    crashSide: 1,
+    crashFallAngle: 1.45,
+    crashLayDrop: 0,
     front: {
       x: cx + frontMountX + frontDirX * (frontRest - frontTravel * initSagF),
       y: cy + frontMountY + frontDirY * (frontRest - frontTravel * initSagF),
@@ -639,6 +662,16 @@ function solveWheelTerrain(b, w, isRear, dt) {
         if (-vn > 230) {
           spawnLandingDust(bestX, bestSurfY, -vn);
         }
+      }
+
+      // Record exact front-wheel touchdown angle & normal impact for realistic OTB physics
+      if (!isRear && wasAir && !isCrashed) {
+        const slopeAng = Math.atan2(n.ty, n.tx);
+        let relAng = (b.ca - slopeAng) % (Math.PI * 2);
+        if (relAng > Math.PI) relAng -= Math.PI * 2;
+        if (relAng < -Math.PI) relAng += Math.PI * 2;
+        b._frontLandImpact = Math.max(b._frontLandImpact || 0, -vn);
+        b._frontLandRel = relAng;
       }
 
       // RockShox 35 Gold RL permanent damper cavitation after enough hard front impacts (persists until Reset!)
@@ -1368,6 +1401,48 @@ function stepPhysics(b, dt) {
         return;
       }
     }
+
+    const landedOnFront = b.front.grounded && !b.rear.grounded;
+    if (landedOnFront && !isCrashed) {
+      const slopeN = getTerrainNormal(b.front.x, !!b.front.onWood);
+      const slopeAngle = Math.atan2(slopeN.ty, slopeN.tx);
+      let frontRel = (b.ca - slopeAngle) % (Math.PI * 2);
+      if (frontRel > Math.PI) frontRel -= Math.PI * 2;
+      if (frontRel < -Math.PI) frontRel += Math.PI * 2;
+      const landImpact = Math.max(lastLandingImpact, b._frontLandImpact || 0, Math.abs(Math.min(0, b.front.vy)));
+      const effRel = (b._frontLandImpact > 0) ? Math.max(frontRel, b._frontLandRel || frontRel) : frontRel;
+
+      // Extreme forward-tilted landing or nose-dig past tipping point -> realistic Over The Bars!
+      const extremeTouchdown =
+        (b._frontLandImpact > 0 && effRel > 0.62 && (landImpact > 185 || airTime > 0.30 || b.cvx > 260)) ||
+        (b._frontLandImpact > 0 && effRel > 0.80);
+      const pastTippingPoint =
+        (frontRel > 0.96 && b.cvx > 130) || frontRel > 1.18;
+
+      if (extremeTouchdown || pastTippingPoint) {
+        b.cvx *= 0.52;
+        b.front.vx *= 0.45;
+        b.cva = Math.max(b.cva + 5.8, 5.2);
+        b.rear.vy -= 260;
+        b.cvy -= 95;
+        b._frontLandImpact = 0;
+        b._frontLandRel = 0;
+        airTime = 0;
+        airFlipAccum = 0;
+        lastLandingImpact = 0;
+        triggerCrash('Over The Bars!');
+        return;
+      }
+
+      // Borderline steep nose-heavy landing: kick rear end UP so player must actively fight to save it!
+      if (b._frontLandImpact > 0 && effRel > 0.38 && landImpact > 155) {
+        const endoTorque = (effRel - 0.36) * Math.min(2.2, landImpact / 220) * 6.5;
+        b.cva += endoTorque;
+        b.cvx *= 0.86;
+      }
+    }
+    b._frontLandImpact = 0;
+    b._frontLandRel = 0;
 
     const flips = Math.round(Math.abs(airFlipAccum) / (Math.PI * 2));
     const trickCount = (b.trick && b.trick.completed) ? b.trick.completed.length : 0;

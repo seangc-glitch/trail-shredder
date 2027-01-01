@@ -5496,10 +5496,16 @@ const Bike3DBuilder = {
       ? (b.trick.whipDir || 1) * Math.sin(Math.max(0, Math.min(1, b.trick.t)) * Math.PI) * 1.18
       : 0;
     const effWhip = Math.max(-1.34, Math.min(1.34, motoWhip + trickWhip));
-    rig.root.position.set(b.cx * S, -b.cy * S, 0);
-    rig.root.rotation.order = 'ZYX';
-    // Apply bike pitch (-b.ca) plus progressive Moto Whip yaw & laid-out table roll!
-    rig.root.rotation.set(-effWhip * 0.44, effWhip, -b.ca);
+    if (typeof isCrashed !== 'undefined' && isCrashed && !wbOpts) {
+      rig.root.position.set(b.cx * S, -(b.cy + (b.crashLayDrop || 0)) * S, b.crashZ || 0);
+      rig.root.rotation.order = 'YXZ';
+      rig.root.rotation.set(b.crashRoll || 0, b.crashYaw || 0, -b.ca);
+    } else {
+      rig.root.position.set(b.cx * S, -b.cy * S, 0);
+      rig.root.rotation.order = 'ZYX';
+      // Apply bike pitch (-b.ca) plus progressive Moto Whip yaw & laid-out table roll!
+      rig.root.rotation.set(-effWhip * 0.44, effWhip, -b.ca);
+    }
 
     const crownL = { x: b.front.mountX, y: b.front.mountY };
     const isTailwhip = b.trick && b.trick.active === 'tailwhip';
