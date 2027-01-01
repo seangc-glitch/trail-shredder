@@ -4706,15 +4706,18 @@ function drawForkAndBars(b) {
 }
 
 function getRiderAccentColor() {
-  if (tuning.bikeModel === 'capra' || tuning.bikeModel === 'capra_legacy') return '#f97316';
-  if (tuning.bikeModel === 'commencal' || tuning.bikeModel === 'commencal_legacy') return '#38bdf8';
-  if (tuning.bikeModel === 'trickshot' || tuning.bikeModel === 'trickshot_legacy') return '#c7b299';
-  if (tuning.bikeModel === 'monster') return '#a3e635';
-  if (tuning.bikeModel === 'coop' || tuning.bikeModel === 'coop_legacy') return '#e11d48';
-  if (tuning.bikeModel === 'coop33' || tuning.bikeModel === 'coop33_legacy') return '#ea580c';
-  if (tuning.bikeModel === 'metasx' || tuning.bikeModel === 'metasx_legacy') return '#e2e8f0';
-  if (tuning.bikeModel === 'tyee' || tuning.bikeModel === 'tyee_legacy') return '#ef4444';
-  if (tuning.bikeModel === 'cityone' || tuning.bikeModel === 'cityone_legacy') return '#f59e0b';
+  const m = (typeof getBaseModelKey === 'function') ? getBaseModelKey(tuning.bikeModel) : tuning.bikeModel;
+  const cust = (typeof bikeCustomizations !== 'undefined' && bikeCustomizations[tuning.bikeModel]) ? bikeCustomizations[tuning.bikeModel] : null;
+  if (cust && cust.paint && cust.paint.frame) return cust.paint.frame;
+  if (m === 'capra' || m === 'capra_legacy') return '#f97316';
+  if (m === 'commencal' || m === 'commencal_legacy') return '#38bdf8';
+  if (m === 'trickshot' || m === 'trickshot_legacy') return '#c7b299';
+  if (m === 'monster') return '#a3e635';
+  if (m === 'coop' || m === 'coop_legacy') return '#e11d48';
+  if (m === 'coop33' || m === 'coop33_legacy') return '#ea580c';
+  if (m === 'metasx' || m === 'metasx_legacy') return '#e2e8f0';
+  if (m === 'tyee' || m === 'tyee_legacy') return '#ef4444';
+  if (m === 'cityone' || m === 'cityone_legacy') return '#f59e0b';
   return '#ef4444';
 }
 

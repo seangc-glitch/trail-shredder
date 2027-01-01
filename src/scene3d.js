@@ -2378,7 +2378,8 @@ const Scene3DAdapter = {
     if (b && typeof Bike3DBuilder !== 'undefined') {
       const forkSpec = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(tuning.bikeModel) : null;
       const shockSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec(tuning.bikeModel) : null;
-      const wantKey = `${tuning.bikeModel}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}`;
+      const appKey = (typeof getBikeAppearanceKey === 'function') ? getBikeAppearanceKey(tuning.bikeModel) : 'stock';
+      const wantKey = `${tuning.bikeModel}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|${appKey}`;
       if (!this.bikeRig || this.bikeRig.key !== wantKey) {
         if (this.bikeRig) {
           this.scene.remove(this.bikeRig.root);

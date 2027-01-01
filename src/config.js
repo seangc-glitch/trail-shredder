@@ -86,13 +86,24 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.6.3';
+const GAME_VERSION = 'v3.7.0';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.7.0',
+    title: 'Build a Bike Workshop, Custom Paint Jobs & Presets, Forward-Flip Recovery',
+    tag: 'Latest',
+    items: [
+      'Added forward-flip recovery physics: leaning back (A / ArrowLeft) on the front wheel shifts rider weight off the back and actively arrests forward nose-flips up to ~64°; past the point of no return (~65°+), gravity takes over.',
+      'Unlocked the full Garage Paint & Decals workshop with 12 real-world MTB paint presets, custom frame color & finish picker (Gloss, Matte, Metallic, Raw Alloy), and individual coloring for fork lowers, stanchions, rear shock/coil, rims, bars, grips, saddle, and pedals.',
+      'Added the new "Build a Bike" workshop tab in the Garage — pick any frame, fork, rear shock, wheel size, rim style, tire casing, drivetrain, brakes, dropper post, and custom paint colorway, preview it live in 3D, save custom builds locally, and ride them from the Ride menu.',
+      'Unlocked Wheels & Tires, Cockpit & Grips, Drivetrain, Brakes, and Dropper tabs in the Garage — every custom part changes live bike physics and persists automatically.'
+    ]
+  },
+  {
     version: 'v3.6.3',
     title: 'True Combined Bike+Rider CG Torque on Front-Wheel Landings',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Fixed the unrealistic counter-clockwise fork torque that slammed the rear wheel back down even when landing nearly vertical (~85°+) nose-first.',
       'Front-wheel-only ground reaction, rail constraint, and gravity lever torques now pivot around the true combined bike+rider center of mass (localToWorld(-4, -40)): mild nose landings settle back naturally, while over-center vertical nose landings naturally flip forward upside down.'
@@ -1554,6 +1565,287 @@ function getLegacyBikeKeys() {
       return norm(BIKE_SPECS[a].name).localeCompare(norm(BIKE_SPECS[b].name));
     });
 }
+
+// =========================================================================
+// CUSTOMIZATION CATALOGS, REAL MTB PAINT PRESETS & CUSTOM BIKE BUILDER
+// =========================================================================
+const WHEEL_CATALOG = {
+  wheel_29:     { id: 'wheel_29',     label: '29" / 29" Full 29er',   short: '29"',          frontRadius: 40,   rearRadius: 40,   weightDelta:  0.4, agilityMul: 0.95 },
+  wheel_mullet: { id: 'wheel_mullet', label: '29" / 27.5" Mullet',    short: '29"/27.5"',    frontRadius: 40,   rearRadius: 35.5, weightDelta:  0.0, agilityMul: 1.00 },
+  wheel_275:    { id: 'wheel_275',    label: '27.5" / 27.5" Playful', short: '27.5"',        frontRadius: 35.5, rearRadius: 35.5, weightDelta: -0.35, agilityMul: 1.08 },
+  wheel_26:     { id: 'wheel_26',     label: '26" / 26" Dirt Jump',   short: '26"',          frontRadius: 29.5, rearRadius: 29.5, weightDelta: -0.85, agilityMul: 1.18 }
+};
+
+const RIM_CATALOG = {
+  rim_stealth: { id: 'rim_stealth', name: 'Stealth Carbon', color: '#181c24' },
+  rim_alloy:   { id: 'rim_alloy',   name: 'Brushed Alloy',  color: '#cbd5e1' },
+  rim_gold:    { id: 'rim_gold',    name: 'Kashima Gold',   color: '#eab308' },
+  rim_bronze:  { id: 'rim_bronze',  name: 'I9 Bronze',      color: '#b45309' },
+  rim_pink:    { id: 'rim_pink',    name: 'Hot Pink',       color: '#ec4899' },
+  rim_cyan:    { id: 'rim_cyan',    name: 'Electric Cyan',  color: '#06b6d4' },
+  rim_red:     { id: 'rim_red',     name: 'Team Crimson',   color: '#dc2626' },
+  rim_lime:    { id: 'rim_lime',    name: 'Acid Lime',      color: '#84cc16' }
+};
+
+const TIRE_CATALOG = {
+  tire_dh:      { id: 'tire_dh',      name: 'Maxxis Assegai DH',   sidewall: 'black',   desc: 'Heavy-duty black rubber grip.' },
+  tire_tanwall: { id: 'tire_tanwall', name: 'Tanwall Enduro',      sidewall: 'tan',     desc: 'Classic tan sidewall casing.' },
+  tire_gumwall: { id: 'tire_gumwall', name: 'Gumwall Slopestyle',  sidewall: 'gum',     desc: 'Light amber fast-roll sidewall.' },
+  tire_xc:      { id: 'tire_xc',      name: 'Fast-Roll XC Black',  sidewall: 'stealth', desc: 'Lightweight low-profile black.' }
+};
+
+const DRIVETRAIN_CATALOG = {
+  dt_dh7:     { id: 'dt_dh7',     brand: 'SRAM',    name: 'X01 DH 7-Speed',     gearsText: '7-Speed X01 DH',      chainringT: 36, cassette: [25, 21, 19, 17, 15, 13, 11], startGear: 2, pedalMul: 1.06 },
+  dt_eagle12: { id: 'dt_eagle12', brand: 'SRAM',    name: 'X01 Eagle 12-Speed', gearsText: '12-Speed X01 Eagle',  chainringT: 32, cassette: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], startGear: 4, pedalMul: 1.00 },
+  dt_xtr12:   { id: 'dt_xtr12',   brand: 'Shimano', name: 'XTR 12-Speed',       gearsText: '12-Speed XTR',        chainringT: 34, cassette: [51, 45, 39, 33, 28, 24, 21, 18, 16, 14, 12, 10], startGear: 4, pedalMul: 1.04 },
+  dt_ss:      { id: 'dt_ss',      brand: 'Single',  name: 'Slopestyle SS',      gearsText: 'Single-Speed 30/13T', chainringT: 30, cassette: [13], startGear: 0, pedalMul: 1.12 }
+};
+
+const BRAKE_CATALOG = {
+  brk_dh220:     { id: 'brk_dh220',     name: '220mm 4-Piston DH',     brakeMul: 1.20, desc: 'Maximum stopping power for steep chutes.' },
+  brk_enduro200: { id: 'brk_enduro200', name: '200mm 4-Piston Enduro', brakeMul: 1.00, desc: 'Balanced modulation and bite.' },
+  brk_trail180:  { id: 'brk_trail180',  name: '180mm Trail Hydraulic', brakeMul: 0.88, desc: 'Lightweight crisp trail feel.' }
+};
+
+const DROPPER_CATALOG = {
+  drop_170:   { id: 'drop_170',   name: '170mm Stealth Dropper', desc: 'Auto-slams down when standing up.' },
+  drop_150:   { id: 'drop_150',   name: '150mm Trail Dropper',   desc: 'Quick drop on trail & jump lines.' },
+  drop_fixed: { id: 'drop_fixed', name: 'Fixed DH / DJ Post',    desc: 'Ultra-stiff fixed carbon seatpost.' }
+};
+
+const PAINT_SWATCHES = [
+  '#dc2626', '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#16a34a',
+  '#0f766e', '#06b6d4', '#38bdf8', '#2563eb', '#7c3aed', '#ec4899', '#111827',
+  '#334155', '#94a3b8', '#e5e7eb', '#9a3412'
+];
+
+const PAINT_PRESETS = {
+  v10_red: {
+    name: 'V10 Gloss Red', brand: 'Santa Cruz',
+    frame: '#cc1d22', finish: 'gloss', accent: '#111827',
+    forkLowers: '#141820', stanchions: 'kashima', shock: '#111827',
+    rims: '#141820', bars: '#141820', grips: '#141820', saddle: '#181c22', pedals: '#1f2937'
+  },
+  tues_turq: {
+    name: 'Uncaged Turquoise', brand: 'YT Industries',
+    frame: '#0d7e7f', finish: 'gloss', accent: '#111827',
+    forkLowers: '#111827', stanchions: 'kashima', shock: '#eab308',
+    rims: '#181c24', bars: '#181c24', grips: '#111827', saddle: '#181c22', pedals: '#334155'
+  },
+  nomad_sky: {
+    name: 'Nomad Sky / Pink', brand: 'Santa Cruz',
+    frame: '#38bdf8', finish: 'gloss', accent: '#ec4899',
+    forkLowers: '#141820', stanchions: 'black', shock: '#ec4899',
+    rims: '#181c24', bars: '#181c24', grips: '#ec4899', saddle: '#181c22', pedals: '#ec4899'
+  },
+  grim_donut: {
+    name: 'Grim Donut Pink', brand: 'Pinkbike',
+    frame: '#111419', finish: 'gloss', accent: '#ec4899',
+    forkLowers: '#cbd5e1', stanchions: 'kashima', shock: '#ec4899',
+    rims: '#ec4899', bars: '#111419', grips: '#ec4899', saddle: '#181c22', pedals: '#ec4899'
+  },
+  commencal_raw: {
+    name: 'Raw Brushed Alloy', brand: 'Commencal',
+    frame: '#d4dce6', finish: 'raw', accent: '#0f172a',
+    forkLowers: '#111827', stanchions: 'kashima', shock: '#f97316',
+    rims: '#1e293b', bars: '#111827', grips: '#0f172a', saddle: '#181c22', pedals: '#94a3b8'
+  },
+  fox_team: {
+    name: 'Fox Factory Team', brand: 'Fox Racing',
+    frame: '#27303f', finish: 'metallic', accent: '#f97316',
+    forkLowers: '#f97316', stanchions: 'kashima', shock: '#f97316',
+    rims: '#181c24', bars: '#181c24', grips: '#f97316', saddle: '#181c22', pedals: '#f97316'
+  },
+  capra_emerald: {
+    name: 'Racing Emerald', brand: 'YT Industries',
+    frame: '#0f5132', finish: 'metallic', accent: '#f97316',
+    forkLowers: '#f97316', stanchions: 'kashima', shock: '#f97316',
+    rims: '#181c24', bars: '#141820', grips: '#141820', saddle: '#181c22', pedals: '#f97316'
+  },
+  tyee_silver_red: {
+    name: 'Silver / BoXXer Red', brand: 'Propain',
+    frame: '#d1d5db', finish: 'metallic', accent: '#dc2626',
+    forkLowers: '#dc2626', stanchions: 'black', shock: '#dc2626',
+    rims: '#1e293b', bars: '#141820', grips: '#dc2626', saddle: '#181c22', pedals: '#dc2626'
+  },
+  monster_lime: {
+    name: 'Freeride Lime', brand: 'Monster',
+    frame: '#181c24', finish: 'matte', accent: '#a3e635',
+    forkLowers: '#181c24', stanchions: 'black', shock: '#a3e635',
+    rims: '#a3e635', bars: '#141820', grips: '#a3e635', saddle: '#181c22', pedals: '#a3e635'
+  },
+  coop_rust: {
+    name: 'Desert Terracotta', brand: 'Co-op',
+    frame: '#9a3412', finish: 'matte', accent: '#f59e0b',
+    forkLowers: '#181c24', stanchions: 'black', shock: '#181c24',
+    rims: '#181c24', bars: '#181c24', grips: '#9a3412', saddle: '#181c22', pedals: '#d97706'
+  },
+  stealth_carbon: {
+    name: 'Stealth Black / Gold', brand: 'Custom',
+    frame: '#141820', finish: 'matte', accent: '#eab308',
+    forkLowers: '#111827', stanchions: 'kashima', shock: '#eab308',
+    rims: '#eab308', bars: '#111827', grips: '#111827', saddle: '#111827', pedals: '#eab308'
+  },
+  midnight_slick: {
+    name: 'Midnight Purple', brand: 'Custom',
+    frame: '#5b21b6', finish: 'metallic', accent: '#06b6d4',
+    forkLowers: '#0f172a', stanchions: 'kashima', shock: '#06b6d4',
+    rims: '#06b6d4', bars: '#0f172a', grips: '#06b6d4', saddle: '#181c22', pedals: '#06b6d4'
+  }
+};
+
+const customBikeDefs = {};
+
+function getBaseModelKey(modelKey) {
+  const spec = BIKE_SPECS[modelKey];
+  return (spec && spec.baseModel) ? spec.baseModel : modelKey;
+}
+
+function getBikeAppearanceKey(modelKey) {
+  const c = bikeCustomizations[modelKey];
+  if (!c) return 'stock';
+  const p = c.paint;
+  const pStr = p
+    ? [p.frame, p.finish, p.accent, p.forkLowers, p.stanchions, p.shock, p.rims, p.bars, p.grips, p.saddle, p.pedals].map((v) => v || '').join(',')
+    : '';
+  return `${c.wheelSize || ''}|${c.rim || ''}|${c.tire || ''}|${c.drivetrain || ''}|${c.brakes || ''}|${c.dropper || ''}|${pStr}`;
+}
+
+function getCustomBikeKeys() {
+  return Object.keys(customBikeDefs).filter((k) => !!BIKE_SPECS[k]);
+}
+
+function _buildCustomSpecFromDef(def) {
+  const base = BIKE_SPECS[def.baseModel] || BIKE_SPECS.v10;
+  const fSpec = FORK_CATALOG[def.fork] || FORK_CATALOG[base.defaultFork] || FORK_CATALOG.fox40;
+  const isHardtail = base.suspension === 'Hardtail';
+  const sSpec = isHardtail ? null : (SHOCK_CATALOG[def.shock] || SHOCK_CATALOG[base.defaultShock] || SHOCK_CATALOG.fox_dhx2);
+  const wSpec = WHEEL_CATALOG[def.wheelSize] || WHEEL_CATALOG.wheel_mullet;
+  const dtSpec = DRIVETRAIN_CATALOG[def.drivetrain] || DRIVETRAIN_CATALOG.dt_dh7;
+  const brkSpec = BRAKE_CATALOG[def.brakes] || BRAKE_CATALOG.brk_enduro200;
+  const dropSpec = DROPPER_CATALOG[def.dropper] || DROPPER_CATALOG.drop_170;
+  const rearTxt = isHardtail ? 'Hardtail' : `${sSpec.travelMm || 200}mm`;
+  const cleanName = String(def.name || 'Custom Build').trim().slice(0, 26) || 'Custom Build';
+  const suspScore = Math.max(40, Math.min(99, Math.round((fSpec.travelMm + (isHardtail ? 0 : (sSpec.travelMm || 200))) / 4.2)));
+  return {
+    brand: 'Custom',
+    name: cleanName,
+    shortName: cleanName.slice(0, 14),
+    type: base.type,
+    suspension: base.suspension,
+    crown: fSpec.crown,
+    baseModel: def.baseModel,
+    isCustomBuild: true,
+    defaultFork: fSpec.id,
+    defaultShock: sSpec ? sSpec.id : null,
+    sub: `Custom ${base.name} • ${fSpec.travelMm}/${rearTxt}`,
+    badge: `${cleanName.toUpperCase()} • ${fSpec.travelMm}mm`,
+    frontLabel: fSpec.short.toUpperCase(),
+    rearLabel: sSpec ? sSpec.label : 'HARDTAIL',
+    inertia: base.inertia,
+    airPitchMul: base.airPitchMul,
+    hopMul: base.hopMul,
+    pedalMul: base.pedalMul,
+    manualMul: base.manualMul || 1.0,
+    chainringT: dtSpec.chainringT,
+    cassette: dtSpec.cassette.slice(),
+    startGear: dtSpec.startGear || 0,
+    travelText: `${fSpec.travelMm}mm / ${rearTxt}`,
+    wheelSize: wSpec.label,
+    gearsText: dtSpec.gearsText,
+    brakesText: brkSpec.name,
+    dropperText: dropSpec.name,
+    description: `Custom built on the ${base.brand} ${base.name} frame with ${fSpec.brand} ${fSpec.name} fork${sSpec ? `, ${sSpec.brand} ${sSpec.name} shock` : ''}, ${wSpec.short} wheels, and ${dtSpec.gearsText}.`,
+    stats: {
+      suspension: suspScore,
+      agility: Math.max(45, Math.min(99, Math.round(base.stats.agility * wSpec.agilityMul))),
+      pop: base.stats.pop,
+      speed: Math.max(45, Math.min(99, Math.round(base.stats.speed * (0.94 + dtSpec.pedalMul * 0.06)))),
+      durability: base.stats.durability
+    }
+  };
+}
+
+function saveGarageStorage() {
+  try {
+    const saveCust = {};
+    Object.keys(bikeCustomizations).forEach((k) => {
+      if (k === '__builder_preview__') return;
+      saveCust[k] = bikeCustomizations[k];
+    });
+    localStorage.setItem('trailShredder_customizations_v1', JSON.stringify(saveCust));
+    localStorage.setItem('trailShredder_customBikes_v1', JSON.stringify(customBikeDefs));
+  } catch (_e) { /* storage disabled */ }
+}
+
+function loadGarageStorage() {
+  try {
+    const rawDefs = localStorage.getItem('trailShredder_customBikes_v1');
+    if (rawDefs) {
+      const parsed = JSON.parse(rawDefs);
+      if (parsed && typeof parsed === 'object') {
+        Object.keys(parsed).forEach((k) => {
+          const def = parsed[k];
+          if (def && BIKE_SPECS[def.baseModel]) {
+            customBikeDefs[k] = def;
+            BIKE_SPECS[k] = _buildCustomSpecFromDef(def);
+          }
+        });
+      }
+    }
+    const rawCust = localStorage.getItem('trailShredder_customizations_v1');
+    if (rawCust) {
+      const parsed = JSON.parse(rawCust);
+      if (parsed && typeof parsed === 'object') {
+        Object.keys(parsed).forEach((k) => {
+          if (k === '__builder_preview__') return;
+          if (parsed[k] && typeof parsed[k] === 'object') {
+            bikeCustomizations[k] = parsed[k];
+          }
+        });
+      }
+    }
+  } catch (_e) { /* storage disabled */ }
+}
+
+function registerCustomBike(def) {
+  const key = def.id || `custom_${Date.now()}`;
+  const cleanDef = Object.assign({}, def, { id: key });
+  customBikeDefs[key] = cleanDef;
+  BIKE_SPECS[key] = _buildCustomSpecFromDef(cleanDef);
+  bikeCustomizations[key] = {
+    fork: cleanDef.fork,
+    shock: cleanDef.shock || null,
+    wheelSize: cleanDef.wheelSize || 'wheel_mullet',
+    rim: cleanDef.rim || 'rim_stealth',
+    tire: cleanDef.tire || 'tire_dh',
+    drivetrain: cleanDef.drivetrain || 'dt_dh7',
+    brakes: cleanDef.brakes || 'brk_dh220',
+    dropper: cleanDef.dropper || 'drop_170',
+    paint: cleanDef.paint ? Object.assign({}, cleanDef.paint) : null
+  };
+  saveGarageStorage();
+  return key;
+}
+
+function deleteCustomBike(key) {
+  if (!customBikeDefs[key]) return;
+  delete customBikeDefs[key];
+  delete BIKE_SPECS[key];
+  delete bikeCustomizations[key];
+  saveGarageStorage();
+  if (tuning.bikeModel === key) {
+    tuning.bikeModel = 'v10';
+  }
+}
+
+// Override getSortedBikeKeys so custom builds live in their own shelf
+const _origGetSortedBikeKeys = getSortedBikeKeys;
+getSortedBikeKeys = function (includeLegacy = false) {
+  return _origGetSortedBikeKeys(includeLegacy).filter((k) => !BIKE_SPECS[k].isCustomBuild && k !== '__builder_preview__');
+};
+
+loadGarageStorage();
 
 const DIFF_CONFIG = {
   green: {

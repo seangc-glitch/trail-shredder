@@ -2,12 +2,18 @@
 // 5. DUAL-SUSPENSION BIKE PHYSICS ENGINE
 // =========================================================================
 function hasDropperPost(model) {
+  const custom = (typeof bikeCustomizations !== 'undefined' && bikeCustomizations[model]) ? bikeCustomizations[model] : null;
+  if (custom && custom.dropper) {
+    if (custom.dropper === 'drop_fixed') return false;
+    return true;
+  }
+  const base = (typeof getBaseModelKey === 'function') ? getBaseModelKey(model) : model;
   return (
-    model === 'capra' || model === 'capra_legacy' ||
-    model === 'coop33' || model === 'coop33_legacy' ||
-    model === 'metasx' || model === 'metasx_legacy' ||
-    model === 'tyee' || model === 'tyee_legacy' ||
-    model === 'habit3' || model === 'nomad' || model === 'grimdonut' || model === 'torque'
+    base === 'capra' || base === 'capra_legacy' ||
+    base === 'coop33' || base === 'coop33_legacy' ||
+    base === 'metasx' || base === 'metasx_legacy' ||
+    base === 'tyee' || base === 'tyee_legacy' ||
+    base === 'habit3' || base === 'nomad' || base === 'grimdonut' || base === 'torque'
   );
 }
 
@@ -18,8 +24,10 @@ function createBike(startX = 120) {
     getTerrainHeight(safeX),
     getTerrainHeight(safeX + 75)
   );
-  const model = tuning.bikeModel;
-  const spec = BIKE_SPECS[model] || BIKE_SPECS.v10;
+  const rawModel = tuning.bikeModel;
+  const model = (typeof getBaseModelKey === 'function') ? getBaseModelKey(rawModel) : rawModel;
+  const spec = BIKE_SPECS[rawModel] || BIKE_SPECS[model] || BIKE_SPECS.v10;
+  const customBikeCfg = (typeof bikeCustomizations !== 'undefined' && bikeCustomizations[rawModel]) ? bikeCustomizations[rawModel] : null;
   const isMonster = model === 'monster' || model === 'monster_legacy';
   const isCapra = model === 'capra' || model === 'capra_legacy';
   const isTrickshot = model === 'trickshot' || model === 'trickshot_legacy';
@@ -34,8 +42,8 @@ function createBike(startX = 120) {
   const isTues = model === 'tues';
   const isMetaSx = model === 'metasx' || model === 'metasx_legacy';
   const isTyee = model === 'tyee' || model === 'tyee_legacy';
-  const forkSpec = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(model) : null;
-  const shockSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec(model) : null;
+  const forkSpec = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(rawModel) : null;
+  const shockSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec(rawModel) : null;
 
   const extraForkLift = (forkSpec && forkSpec.frontRest > 118) ? 14 : (forkSpec && forkSpec.frontRest > 106) ? 6 : 0;
   const cx = safeX;
@@ -204,6 +212,16 @@ function createBike(startX = 120) {
     rReb = Math.round(rReb * (shockSpec.rRebMul || 1.0));
   }
 
+  // Apply custom Garage wheel size, drivetrain & brake overrides (Build a Bike + Component Tabs)
+  let customWheelSpec = (customBikeCfg && customBikeCfg.wheelSize && typeof WHEEL_CATALOG !== 'undefined') ? WHEEL_CATALOG[customBikeCfg.wheelSize] : null;
+  if (customWheelSpec) {
+    frontRadius = customWheelSpec.frontRadius;
+    rearRadius = customWheelSpec.rearRadius;
+    bikeMass += customWheelSpec.weightDelta || 0;
+  }
+  const customDtSpec = (customBikeCfg && customBikeCfg.drivetrain && typeof DRIVETRAIN_CATALOG !== 'undefined') ? DRIVETRAIN_CATALOG[customBikeCfg.drivetrain] : null;
+  const customBrkSpec = (customBikeCfg && customBikeCfg.brakes && typeof BRAKE_CATALOG !== 'undefined') ? BRAKE_CATALOG[customBikeCfg.brakes] : null;
+
   // Scale suspension springs & dampers proportionally to per-bike weight and heavier gravity (1140 px/s²)
   const gravRatio = 1140 / 940;
   const weightScale = (bikeMass / 15.0) * gravRatio;
@@ -220,18 +238,22 @@ function createBike(startX = 120) {
 
   const initSagF = isCoop ? 0.11 : isCityOne ? 0.12 : isTrickshot ? 0.14 : 0.22;
   const initSagR = (isTrickshot || isCoop || isCityOne) ? 0.10 : 0.22;
-  const cassette = spec.cassette || [25, 21, 19, 17, 15, 13, 11];
-  const gearIndex = Math.min(spec.startGear || 0, cassette.length - 1);
+  const cassette = customDtSpec ? customDtSpec.cassette.slice() : (spec.cassette || [25, 21, 19, 17, 15, 13, 11]);
+  const gearIndex = Math.min(customDtSpec ? (customDtSpec.startGear || 0) : (spec.startGear || 0), cassette.length - 1);
+  const wheelAgil = customWheelSpec ? (customWheelSpec.agilityMul || 1.0) : 1.0;
 
   return {
     cx, cy, cvx: 0, cvy: 0, ca: 0, cva: 0,
     mass: bikeMass,
     inertia: spec.inertia,
-    airPitchMul: spec.airPitchMul,
-    hopMul: spec.hopMul,
-    pedalMul: spec.pedalMul,
+    airPitchMul: spec.airPitchMul * wheelAgil,
+    hopMul: spec.hopMul * (0.94 + 0.06 * wheelAgil),
+    pedalMul: spec.pedalMul * (customDtSpec ? (customDtSpec.pedalMul || 1.0) : 1.0),
+    brakeMul: customBrkSpec ? (customBrkSpec.brakeMul || 1.0) : 1.0,
     manualMul: spec.manualMul || 1.0,
-    chainringT: spec.chainringT || 36,
+    chainringT: customDtSpec ? customDtSpec.chainringT : (spec.chainringT || 36),
+    stockFrontRadius: isTrickshot ? 29.5 : isCityOne ? 31 : 40,
+    stockRearRadius: (isTrickshot ? 29.5 : isCityOne ? 31 : (isCoop || isCoop33 || isHabit3 || isTyee) ? 40 : 35.5),
     cassette,
     gearIndex,
     displayCogT: cassette[gearIndex],
@@ -388,7 +410,7 @@ function lockWheelToRail(b, w, postContact = false) {
   b.cvy += cDvy;
   if (w.grounded && (b.front.grounded !== b.rear.grounded)) {
     if (w === b.front) {
-      const cg = localToWorld(b, -4, -40);
+      const cg = b._recoveringNose ? localToWorld(b, -24, -36) : localToWorld(b, -4, -40);
       const rxC = b.front.x - cg.x;
       const ryC = b.front.y - cg.y;
       b.cva += ((rxC * cDvy - ryC * cDvx) * b.mass * 0.32) / b.inertia;
@@ -562,11 +584,11 @@ function solveSuspensionStrut(b, w, dt) {
   const fxP = ax * totalForcePitch;
   const fyP = ay * totalForcePitch;
 
-  // Torque on chassis about combined bike+rider center of mass (single-wheel landings keep full 1.0x slam torque!)
+  // Torque on chassis about combined bike+rider center of mass (shifts rearward when leaning back to recover!)
   let torque;
   if (w === b.front && b.front.grounded && !b.rear.grounded) {
-    const cg = localToWorld(b, -4, -40);
-    const cgLever = Math.max(-72, Math.min(78, cg.x - b.front.x));
+    const cg = b._recoveringNose ? localToWorld(b, -24, -36) : localToWorld(b, -4, -40);
+    const cgLever = Math.max(-78, Math.min(78, cg.x - b.front.x));
     torque = cgLever * totalForcePitch * 0.85;
   } else {
     torque = -(rmx * fyP - rmy * fxP);
@@ -788,7 +810,7 @@ function solveWheelTerrain(b, w, isRear, dt) {
       }
     } else if (keys.down) {
       const isCityOneBrake = (tuning.bikeModel === 'cityone' || tuning.bikeModel === 'cityone_legacy');
-      const brakeStrength = (isRear ? 1850 : 1250) * (isCityOneBrake ? 0.35 : 1.0);
+      const brakeStrength = (isRear ? 1850 : 1250) * (isCityOneBrake ? 0.35 : (b.brakeMul || 1.0));
       const brakeDelta = Math.min(Math.abs(vt), brakeStrength * dt);
       if (Math.abs(vt) > 4) {
         const sign = Math.sign(vt);
@@ -1176,6 +1198,9 @@ function stepPhysics(b, dt) {
     const noseUpRad = Math.max(0, -relPitch);
     const noseDownRad = Math.max(0, relPitch);
 
+    // Flag active lean-back recovery on the front wheel (shifts combined CG rearward up to ~64° point-of-no-return!)
+    b._recoveringNose = !!(b.front.grounded && !b.rear.grounded && pitchUpInput && !pitchDownInput && noseDownRad < 1.14);
+
     // Trickshot-style crisp, authoritative air maneuverability scaled cleanly by bike class!
     // Lighter bikes (Trickshot/XC/Trail) snap & rotate faster; Enduro is balanced; DH/Monster rotate heavier & slower.
     const airMul = b.airPitchMul || 1.0;
@@ -1190,11 +1215,15 @@ function stepPhysics(b, dt) {
         b.cva = Math.min(maxAirSpin, b.cva + airPitch * counterBoost * subDt);
       }
     } else {
-      // Active counter-modulation when already on one wheel (e.g., tapping D during a manual or A during a nose wheelie)
+      // Active counter-modulation when already on one wheel (lean back saves forward flip up to ~64° nose-down!)
       if (b.rear.grounded && !b.front.grounded && pitchDownInput && !pitchUpInput) {
         b.cva += 24.0 * airMul * subDt;
       } else if (b.front.grounded && !b.rear.grounded && pitchUpInput && !pitchDownInput) {
-        b.cva -= 24.0 * airMul * subDt;
+        const recAuth = noseDownRad < 0.86
+          ? 1.0
+          : Math.max(0.10, 1.0 - smoothstep((noseDownRad - 0.86) / 0.30) * 0.90);
+        const arrestBoost = b.cva > 0 ? 18.0 * recAuth : 0;
+        b.cva -= (44.0 * recAuth + arrestBoost) * airMul * subDt;
       }
     }
 
@@ -1209,7 +1238,7 @@ function stepPhysics(b, dt) {
         }
       }
     } else if (b.front.grounded && !b.rear.grounded) {
-      const cg = localToWorld(b, -4, -40);
+      const cg = b._recoveringNose ? localToWorld(b, -24, -36) : localToWorld(b, -4, -40);
       const lever = Math.max(-95, Math.min(95, cg.x - b.front.x));
       if (lever > 0 || !pitchDownInput) {
         b.cva += ((lever * b.mass * GRAVITY * 0.85) / b.inertia) * subDt;

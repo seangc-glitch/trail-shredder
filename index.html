@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Trail Shredder</title>
-  <link rel="stylesheet" href="styles.css?v=20270101k" />
+  <link rel="stylesheet" href="styles.css?v=20270101m" />
 </head>
 <body>
   <div id="game-wrap">
@@ -452,6 +452,10 @@
           <span class="garage-bar-label">Select Bike</span>
           <div id="garage-bike-list" class="garage-bike-list"></div>
         </div>
+        <div id="garage-custom-bar" class="garage-bike-bar garage-custom-bar hidden">
+          <span class="garage-bar-label custom-bar-label">Custom Builds</span>
+          <div id="garage-custom-bike-list" class="garage-bike-list"></div>
+        </div>
         <div id="garage-legacy-bar" class="garage-bike-bar garage-legacy-bar">
           <span class="garage-bar-label legacy-bar-label">Legacy Bikes</span>
           <div id="garage-legacy-bike-list" class="garage-bike-list"></div>
@@ -471,6 +475,7 @@
               <button class="garage-tab-btn" data-garage-tab="paint" type="button">🎨 Paint &amp; Decals</button>
               <button class="garage-tab-btn" data-garage-tab="wheels" type="button">🛞 Wheels &amp; Tires</button>
               <button class="garage-tab-btn" data-garage-tab="cockpit" type="button">🧭 Cockpit &amp; Grips</button>
+              <button class="garage-tab-btn garage-tab-builder" data-garage-tab="builder" type="button">🛠 Build a Bike</button>
             </div>
             <div id="garage-cat-panel" class="garage-cat-panel">
               <div id="garage-sub-btns" class="garage-sub-btns"></div>
@@ -687,6 +692,13 @@
                 </div>
 
                 <div id="menu-bike-list" class="bike-group menu-bike-grid" style="margin-bottom: 4px;"></div>
+              </div>
+              <div id="menu-custom-section" class="menu-section custom-bikes-section hidden">
+                <div class="bike-header-row">
+                  <div class="menu-section-title custom-section-title" style="margin-bottom: 0;">Custom Builds</div>
+                  <span class="custom-section-pill">Built in Garage</span>
+                </div>
+                <div id="menu-custom-bike-list" class="bike-group menu-bike-grid" style="margin-bottom: 4px;"></div>
               </div>
               <div id="menu-legacy-section" class="menu-section legacy-bikes-section">
                 <div class="bike-header-row">
@@ -1013,17 +1025,17 @@
   </div>
 
   <script src="lib/three.min.js"></script>
-  <script src="lib/glb_loader.js?v=20270101k"></script>
-  <script src="src/webgl.js?v=20270101k"></script>
-  <script src="src/config.js?v=20270101k"></script>
-  <script src="src/audio.js?v=20270101k"></script>
-  <script src="src/terrain.js?v=20270101k"></script>
-  <script src="src/physics.js?v=20270101k"></script>
-  <script src="src/crash.js?v=20270101k"></script>
-  <script src="src/bikes.js?v=20270101k"></script>
-  <script src="src/bikes3d.js?v=20270101k"></script>
-  <script src="src/scene3d.js?v=20270101k"></script>
-  <script src="src/garage.js?v=20270101k"></script>
-  <script src="src/main.js?v=20270101k"></script>
+  <script src="lib/glb_loader.js?v=20270101l"></script>
+  <script src="src/webgl.js?v=20270101l"></script>
+  <script src="src/config.js?v=20270101l"></script>
+  <script src="src/audio.js?v=20270101l"></script>
+  <script src="src/terrain.js?v=20270101l"></script>
+  <script src="src/physics.js?v=20270101l"></script>
+  <script src="src/crash.js?v=20270101l"></script>
+  <script src="src/bikes.js?v=20270101l"></script>
+  <script src="src/bikes3d.js?v=20270101l"></script>
+  <script src="src/scene3d.js?v=20270101l"></script>
+  <script src="src/garage.js?v=20270101l"></script>
+  <script src="src/main.js?v=20270101l"></script>
 </body>
 </html>

@@ -5225,6 +5225,9 @@ const Bike3DBuilder = {
 
   buildBikeRig(modelKey, forkSpec, shockSpec, sampleBike) {
     this._initShared();
+    const customKey = modelKey;
+    const baseKey = (typeof getBaseModelKey === 'function') ? getBaseModelKey(modelKey) : modelKey;
+    modelKey = baseKey;
     const S = this.S;
     const UV = this.UV_BOUNDS;
     const pal = this._getFramePalette(modelKey);
@@ -5729,9 +5732,13 @@ const Bike3DBuilder = {
 
     root.add(frameGroup, frontPivot);
 
+    const appearKey = (typeof getBikeAppearanceKey === 'function') ? getBikeAppearanceKey(customKey) : 'stock';
     const rig = {
-      key: `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}`,
+      key: `${customKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|${appearKey}`,
+      customKey,
       modelKey, forkSpec, shockSpec,
+      frameMat, stayMat, seatStayMat, linkMat, upperLinkMat,
+      _appliedAppearKey: null,
       root, frameGroup, frontPivot, barSpinGroup,
       rearWheel, frontWheel, crankGroup, idlerMesh,
       dyn, pivotBolts, shockGroup, shockDyn, forkDyn,
@@ -6214,9 +6221,253 @@ const Bike3DBuilder = {
     }
   },
 
+  applyCustomAppearance(rig, customKey, sampleBike = null) {
+    if (!rig) return;
+    const key = customKey || rig.customKey || rig.modelKey;
+    const cust = (typeof bikeCustomizations !== 'undefined' && bikeCustomizations[key]) ? bikeCustomizations[key] : null;
+    const paint = (cust && cust.paint) ? cust.paint : null;
+    const rimSpec = (cust && cust.rim && typeof RIM_CATALOG !== 'undefined') ? RIM_CATALOG[cust.rim] : null;
+    const tireSpec = (cust && cust.tire && typeof TIRE_CATALOG !== 'undefined') ? TIRE_CATALOG[cust.tire] : null;
+    const wheelSpec = (cust && cust.wheelSize && typeof WHEEL_CATALOG !== 'undefined') ? WHEEL_CATALOG[cust.wheelSize] : null;
+    const glb = rig.glbV10 || rig.glbCommencal || rig.glbCoop33 || rig.glbTyee || rig.glbCapra || rig.glbMetaSx ||
+      rig.glbCoop || rig.glbTrickshot || rig.glbCityOne || rig.glbMonster || rig.glbHabit3 || rig.glbNomad ||
+      rig.glbGrimDonut || rig.glbSender || rig.glbTorque || rig.glbTues;
+    const aKey = `${(typeof getBikeAppearanceKey === 'function') ? getBikeAppearanceKey(key) : 'stock'}|g:${glb ? 1 : 0}`;
+    if (rig._appliedAppearKey === aKey) return;
+    rig._appliedAppearKey = aKey;
+
+    const getFinish = (f) => {
+      if (f === 'matte') return { rough: 0.78, metal: 0.06 };
+      if (f === 'metallic') return { rough: 0.24, metal: 0.78 };
+      if (f === 'raw') return { rough: 0.28, metal: 0.90 };
+      return { rough: 0.18, metal: 0.20 }; // gloss
+    };
+    const stanchionHex = (st) => {
+      if (st === 'kashima') return '#c28e2c';
+      if (st === 'black') return '#181c22';
+      if (st === 'chrome') return '#e2e8f0';
+      if (st === 'gold') return '#eab308';
+      return null;
+    };
+    const saveOrig = (mesh) => {
+      if (!mesh.userData._origMat) mesh.userData._origMat = mesh.material;
+    };
+    const restoreObj = (obj) => {
+      if (!obj) return;
+      obj.traverse((m) => {
+        if (m.isMesh && m.userData._origMat) m.material = m.userData._origMat;
+      });
+    };
+    const setMeshColor = (mesh, hex, finish = null, clearMap = true) => {
+      if (!mesh || !mesh.isMesh || !mesh.material) return;
+      saveOrig(mesh);
+      const orig = mesh.userData._origMat;
+      if (!mesh.userData._customMat || mesh.userData._customMat === orig) {
+        mesh.userData._customMat = orig.clone();
+      }
+      const cm = mesh.userData._customMat;
+      if (clearMap) cm.map = null;
+      if (cm.color) cm.color.set(hex);
+      if (finish) {
+        const fin = getFinish(finish);
+        if (typeof cm.roughness === 'number') cm.roughness = fin.rough;
+        if (typeof cm.metalness === 'number') cm.metalness = fin.metal;
+      }
+      cm.needsUpdate = true;
+      mesh.material = cm;
+    };
+
+    const nameOf = (m) => `${m.name || ''} ${m.parent ? (m.parent.name || '') : ''}`.toLowerCase();
+    const isSkipFrame = (nm) => /tire|tyre|rubber|rotor|disc|spoke|chain|cassette|cog|pedal|crank|saddle|seat(?!stay|tube|mast)|dropper|grip|handlebar|bar|stem|lever|caliper|brake|cable|hose|bottle|pump|stanchion|fork|crown|shock|spring|coil|fender|guard|bolt|screw|axle|decal|logo|text|headset|spacer|valve|nipple|derail|guide|bash|hub|rim/.test(nm);
+    const isRimMesh = (nm) => /rim|hub|wheel_ring|hoop/.test(nm) && !/tire|tyre|rubber|rotor|disc|spoke|cassette|cog|valve/.test(nm);
+    const isTireMesh = (nm) => /tire|tyre|rubber|tread|sidewall/.test(nm);
+
+    // 1. Restore base procedural materials cleanly first
+    if (rig.frameMat) {
+      if (!rig._origFrameMat) rig._origFrameMat = rig.frameMat.clone();
+      if (paint && paint.frame) {
+        rig.frameMat.map = null;
+        rig.frameMat.color.set(paint.frame);
+        const fin = getFinish(paint.finish);
+        rig.frameMat.roughness = fin.rough;
+        rig.frameMat.metalness = fin.metal;
+        rig.frameMat.needsUpdate = true;
+      } else {
+        rig.frameMat.map = rig._origFrameMat.map;
+        rig.frameMat.color.copy(rig._origFrameMat.color);
+        rig.frameMat.roughness = rig._origFrameMat.roughness;
+        rig.frameMat.metalness = rig._origFrameMat.metalness;
+        rig.frameMat.needsUpdate = true;
+      }
+    }
+    [rig.stayMat, rig.seatStayMat].forEach((sm, idx) => {
+      if (!sm) return;
+      const sk = idx === 0 ? '_origStayMat' : '_origSeatStayMat';
+      if (!rig[sk]) rig[sk] = sm.clone();
+      if (paint && paint.frame) {
+        sm.map = null; sm.color.set(paint.frame);
+        const fin = getFinish(paint.finish);
+        sm.roughness = fin.rough; sm.metalness = fin.metal;
+      } else {
+        sm.color.copy(rig[sk].color); sm.roughness = rig[sk].roughness; sm.metalness = rig[sk].metalness;
+      }
+      sm.needsUpdate = true;
+    });
+    [rig.linkMat, rig.upperLinkMat].forEach((lm, idx) => {
+      if (!lm) return;
+      const lk = idx === 0 ? '_origLinkMat' : '_origUpLinkMat';
+      if (!rig[lk]) rig[lk] = lm.clone();
+      if (paint && paint.accent) { lm.color.set(paint.accent); } else { lm.color.copy(rig[lk].color); }
+      lm.needsUpdate = true;
+    });
+
+    // 2. Restore & apply GLB overrides when present
+    if (glb) {
+      const grpList = [
+        glb.glbChassis, glb.glbRearSwingarm, glb.glbUpperVpp, glb.glbLowerVpp,
+        glb.glbRocker, glb.glbUpperLink, glb.glbLowerLink, glb.glbLink,
+        glb.glbForkLowers, glb.glbStanchionTel, glb.glbStockForkUpper,
+        glb.glbCoilAxis, glb.glbStockShockGroup, glb.glbCockpit,
+        glb.glbFrontWheel, glb.glbRearWheel, glb.glbCrank, glb.swapFork && glb.swapFork.root, glb.swapShock && glb.swapShock.root
+      ];
+      grpList.forEach(restoreObj);
+
+      // Frame Primary Paint + Finish
+      if (paint && paint.frame) {
+        [glb.glbChassis, glb.glbRearSwingarm].forEach((grp) => {
+          if (!grp) return;
+          grp.traverse((m) => {
+            if (!m.isMesh || !m.geometry) return;
+            const nm = nameOf(m);
+            if (isSkipFrame(nm)) return;
+            if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+            const sz = m.geometry.boundingBox ? m.geometry.boundingBox.getSize(new THREE.Vector3()) : null;
+            const diag = sz ? sz.length() : 0;
+            // Recolor main painted body panels (or anything explicitly named frame/stay/triangle)
+            if (diag >= 0.14 || /frame|triangle|downtube|toptube|seatstay|chainstay|swingarm|rear_tri|headtube/.test(nm)) {
+              setMeshColor(m, paint.frame, paint.finish, true);
+            }
+          });
+        });
+      }
+
+      // Cockpit: bars, grips, saddle
+      if (paint && (paint.bars || paint.grips || paint.saddle) && glb.glbCockpit) {
+        glb.glbCockpit.traverse((m) => {
+          if (!m.isMesh) return;
+          const nm = nameOf(m);
+          if (paint.grips && /grip/.test(nm)) setMeshColor(m, paint.grips, 'matte', true);
+          else if (paint.bars && /bar|stem|cockpit/.test(nm)) setMeshColor(m, paint.bars, 'metallic', true);
+          else if (paint.saddle && /saddle|seat/.test(nm)) setMeshColor(m, paint.saddle, 'matte', true);
+        });
+      }
+      if (paint && paint.saddle && glb.glbChassis) {
+        glb.glbChassis.traverse((m) => {
+          if (m.isMesh && /saddle|seat(?!stay|tube|mast)/.test(nameOf(m))) setMeshColor(m, paint.saddle, 'matte', true);
+        });
+      }
+
+      // Pedals
+      if (paint && paint.pedals && glb.glbCrank) {
+        glb.glbCrank.traverse((m) => {
+          if (m.isMesh && /pedal/.test(nameOf(m))) setMeshColor(m, paint.pedals, 'metallic', true);
+        });
+      }
+
+      // Linkage / Accent Hardware
+      if (paint && paint.accent) {
+        [glb.glbUpperVpp, glb.glbLowerVpp, glb.glbRocker, glb.glbUpperLink, glb.glbLowerLink, glb.glbLink].forEach((lg) => {
+          if (!lg) return;
+          lg.traverse((m) => { if (m.isMesh) setMeshColor(m, paint.accent, 'metallic', true); });
+        });
+      }
+
+      // Fork Lowers
+      if (paint && paint.forkLowers) {
+        const lowerTargets = [glb.glbForkLowers, glb.swapFork && glb.swapFork.lowersGroup].filter(Boolean);
+        lowerTargets.forEach((fg) => {
+          fg.traverse((m) => {
+            if (!m.isMesh) return;
+            const nm = nameOf(m);
+            if (/rotor|disc|caliper|brake|bolt|axle|hose|cable|tire|tyre|rubber|spoke|rim|hub|wheel/.test(nm)) return;
+            setMeshColor(m, paint.forkLowers, 'gloss', true);
+          });
+        });
+      }
+
+      // Fork Stanchions
+      const stCol = paint && paint.stanchions ? stanchionHex(paint.stanchions) : null;
+      if (stCol) {
+        [glb.glbStanchionTel, glb.swapFork && glb.swapFork.stanchionsGroup].filter(Boolean).forEach((sg) => {
+          sg.traverse((m) => { if (m.isMesh) setMeshColor(m, stCol, 'metallic', true); });
+        });
+      }
+
+      // Rear Shock / Coil
+      if (paint && paint.shock) {
+        [glb.glbCoilAxis, glb.swapShock && glb.swapShock.root].filter(Boolean).forEach((sh) => {
+          sh.traverse((m) => {
+            if (!m.isMesh) return;
+            if (/bolt|eyelet|shaft|piston/.test(nameOf(m))) return;
+            setMeshColor(m, paint.shock, 'gloss', true);
+          });
+        });
+      }
+
+      // Rims (from paint.rims OR RIM_CATALOG)
+      const rimHex = (paint && paint.rims) || (rimSpec ? rimSpec.color : null);
+      [glb.glbFrontWheel, glb.glbRearWheel].forEach((wg, wi) => {
+        if (!wg) return;
+        if (rimHex) {
+          wg.traverse((m) => {
+            if (!m.isMesh) return;
+            const nm = nameOf(m);
+            if (isRimMesh(nm) && !isTireMesh(nm)) {
+              setMeshColor(m, rimHex, 'metallic', true);
+            }
+          });
+        }
+        // Subtle Tanwall / Gumwall sidewall accent rings (created once per wheel)
+        const swMode = tireSpec ? tireSpec.sidewall : 'black';
+        let swGrp = wg.userData._swRings;
+        if (swMode === 'tan' || swMode === 'gum') {
+          if (!swGrp) {
+            swGrp = new THREE.Group();
+            const rBase = (wi === 0 ? 0.34 : 0.325);
+            const ringGeo = new THREE.TorusGeometry(rBase, 0.017, 6, 36);
+            const ringMat = new THREE.MeshStandardMaterial({ color: 0xb68652, roughness: 0.90, metalness: 0.02 });
+            [-0.028, 0.028].forEach((z) => {
+              const rm = new THREE.Mesh(ringGeo, ringMat);
+              rm.position.z = z;
+              swGrp.add(rm);
+            });
+            wg.add(swGrp);
+            wg.userData._swRings = swGrp;
+          }
+          const col = swMode === 'tan' ? 0xc09058 : 0xd4a46a;
+          swGrp.children.forEach((rm) => { rm.material.color.setHex(col); });
+          swGrp.visible = true;
+        } else if (swGrp) {
+          swGrp.visible = false;
+        }
+
+        // Dynamic wheel size scaling when custom wheelSize differs from base frame
+        if (wheelSpec && sampleBike) {
+          const stockR = wi === 0 ? (sampleBike.stockFrontRadius || 40) : (sampleBike.stockRearRadius || 35.5);
+          const wantR = wi === 0 ? wheelSpec.frontRadius : wheelSpec.rearRadius;
+          const sc = Math.max(0.76, Math.min(1.16, wantR / Math.max(20, stockR)));
+          wg.scale.setScalar(sc);
+        } else {
+          wg.scale.setScalar(1);
+        }
+      });
+    }
+  },
+
   updateBikeRig(rig, b, wbOpts = null) {
     this._updateBikeRigCore(rig, b, wbOpts);
     this._applyDamageDeformation(rig, b, wbOpts);
+    this.applyCustomAppearance(rig, rig.customKey || rig.modelKey, b);
   },
 
   _updateBikeRigCore(rig, b, wbOpts = null) {
@@ -8070,24 +8321,26 @@ const Bike3DPreview = {
       pb.rear.y = pb.rear.mountY + pb.rear.dirY * (pb.rear.restLen - (pb.rear.restLen - pb.rear.minLen) * initSagR);
       pb.rear.compressionPct = initSagR; pb.rear.maxCompPct = initSagR;
 
-      const glbReadyFlag = (modelKey === 'v10' && Bike3DBuilder._v10GlbReady)
-        || (modelKey === 'commencal' && Bike3DBuilder._commencalGlbReady)
-        || (modelKey === 'coop33' && Bike3DBuilder._coop33GlbReady)
-        || (modelKey === 'tyee' && Bike3DBuilder._tyeeGlbReady)
-        || (modelKey === 'capra' && Bike3DBuilder._capraGlbReady)
-        || (modelKey === 'metasx' && Bike3DBuilder._metaSxGlbReady)
-        || (modelKey === 'coop' && Bike3DBuilder._coopGlbReady)
-        || (modelKey === 'trickshot' && Bike3DBuilder._trickshotGlbReady)
-        || (modelKey === 'cityone' && Bike3DBuilder._cityOneGlbReady)
-        || (modelKey === 'monster' && Bike3DBuilder._monsterGlbReady)
-        || (modelKey === 'habit3' && Bike3DBuilder._habit3GlbReady)
-        || (modelKey === 'nomad' && Bike3DBuilder._nomadGlbReady)
-        || (modelKey === 'grimdonut' && Bike3DBuilder._grimDonutGlbReady)
-        || (modelKey === 'sender' && Bike3DBuilder._senderGlbReady)
-        || (modelKey === 'torque' && Bike3DBuilder._torqueGlbReady)
-        || (modelKey === 'tues' && Bike3DBuilder._tuesGlbReady);
+      const geoKey = (typeof getBaseModelKey === 'function') ? getBaseModelKey(modelKey) : modelKey;
+      const glbReadyFlag = (geoKey === 'v10' && Bike3DBuilder._v10GlbReady)
+        || (geoKey === 'commencal' && Bike3DBuilder._commencalGlbReady)
+        || (geoKey === 'coop33' && Bike3DBuilder._coop33GlbReady)
+        || (geoKey === 'tyee' && Bike3DBuilder._tyeeGlbReady)
+        || (geoKey === 'capra' && Bike3DBuilder._capraGlbReady)
+        || (geoKey === 'metasx' && Bike3DBuilder._metaSxGlbReady)
+        || (geoKey === 'coop' && Bike3DBuilder._coopGlbReady)
+        || (geoKey === 'trickshot' && Bike3DBuilder._trickshotGlbReady)
+        || (geoKey === 'cityone' && Bike3DBuilder._cityOneGlbReady)
+        || (geoKey === 'monster' && Bike3DBuilder._monsterGlbReady)
+        || (geoKey === 'habit3' && Bike3DBuilder._habit3GlbReady)
+        || (geoKey === 'nomad' && Bike3DBuilder._nomadGlbReady)
+        || (geoKey === 'grimdonut' && Bike3DBuilder._grimDonutGlbReady)
+        || (geoKey === 'sender' && Bike3DBuilder._senderGlbReady)
+        || (geoKey === 'torque' && Bike3DBuilder._torqueGlbReady)
+        || (geoKey === 'tues' && Bike3DBuilder._tuesGlbReady);
       const v10FoxFlag = Bike3DBuilder._isV10Fox40Fork(forkSpec) ? (Bike3DBuilder._v10GlbReady ? 1 : 0) : 0;
-      const rigKey = `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|glb:${glbReadyFlag ? 1 : 0}|f40:${v10FoxFlag}`;
+      const appKey = (typeof getBikeAppearanceKey === 'function') ? getBikeAppearanceKey(modelKey) : 'stock';
+      const rigKey = `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|${appKey}|glb:${glbReadyFlag ? 1 : 0}|f40:${v10FoxFlag}`;
 
       if (!this._activeRig || this._activeKey !== rigKey) {
         if (this._activeRig) this._pivot.remove(this._activeRig.root);
@@ -8211,24 +8464,26 @@ const Bike3DPreview = {
       pb.rear.y = pb.rear.mountY + pb.rear.dirY * (pb.rear.restLen - (pb.rear.restLen - pb.rear.minLen) * initSagR);
       pb.rear.compressionPct = initSagR; pb.rear.maxCompPct = initSagR;
 
-      const glbReadyFlag = (modelKey === 'v10' && Bike3DBuilder._v10GlbReady)
-        || (modelKey === 'commencal' && Bike3DBuilder._commencalGlbReady)
-        || (modelKey === 'coop33' && Bike3DBuilder._coop33GlbReady)
-        || (modelKey === 'tyee' && Bike3DBuilder._tyeeGlbReady)
-        || (modelKey === 'capra' && Bike3DBuilder._capraGlbReady)
-        || (modelKey === 'metasx' && Bike3DBuilder._metaSxGlbReady)
-        || (modelKey === 'coop' && Bike3DBuilder._coopGlbReady)
-        || (modelKey === 'trickshot' && Bike3DBuilder._trickshotGlbReady)
-        || (modelKey === 'cityone' && Bike3DBuilder._cityOneGlbReady)
-        || (modelKey === 'monster' && Bike3DBuilder._monsterGlbReady)
-        || (modelKey === 'habit3' && Bike3DBuilder._habit3GlbReady)
-        || (modelKey === 'nomad' && Bike3DBuilder._nomadGlbReady)
-        || (modelKey === 'grimdonut' && Bike3DBuilder._grimDonutGlbReady)
-        || (modelKey === 'sender' && Bike3DBuilder._senderGlbReady)
-        || (modelKey === 'torque' && Bike3DBuilder._torqueGlbReady)
-        || (modelKey === 'tues' && Bike3DBuilder._tuesGlbReady);
+      const geoKey = (typeof getBaseModelKey === 'function') ? getBaseModelKey(modelKey) : modelKey;
+      const glbReadyFlag = (geoKey === 'v10' && Bike3DBuilder._v10GlbReady)
+        || (geoKey === 'commencal' && Bike3DBuilder._commencalGlbReady)
+        || (geoKey === 'coop33' && Bike3DBuilder._coop33GlbReady)
+        || (geoKey === 'tyee' && Bike3DBuilder._tyeeGlbReady)
+        || (geoKey === 'capra' && Bike3DBuilder._capraGlbReady)
+        || (geoKey === 'metasx' && Bike3DBuilder._metaSxGlbReady)
+        || (geoKey === 'coop' && Bike3DBuilder._coopGlbReady)
+        || (geoKey === 'trickshot' && Bike3DBuilder._trickshotGlbReady)
+        || (geoKey === 'cityone' && Bike3DBuilder._cityOneGlbReady)
+        || (geoKey === 'monster' && Bike3DBuilder._monsterGlbReady)
+        || (geoKey === 'habit3' && Bike3DBuilder._habit3GlbReady)
+        || (geoKey === 'nomad' && Bike3DBuilder._nomadGlbReady)
+        || (geoKey === 'grimdonut' && Bike3DBuilder._grimDonutGlbReady)
+        || (geoKey === 'sender' && Bike3DBuilder._senderGlbReady)
+        || (geoKey === 'torque' && Bike3DBuilder._torqueGlbReady)
+        || (geoKey === 'tues' && Bike3DBuilder._tuesGlbReady);
       const v10FoxFlag = Bike3DBuilder._isV10Fox40Fork(forkSpec) ? (Bike3DBuilder._v10GlbReady ? 1 : 0) : 0;
-      const rigKey = `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|glb:${glbReadyFlag ? 1 : 0}|f40:${v10FoxFlag}`;
+      const appKey = (typeof getBikeAppearanceKey === 'function') ? getBikeAppearanceKey(modelKey) : 'stock';
+      const rigKey = `${modelKey}|${forkSpec ? forkSpec.id : ''}|${shockSpec ? shockSpec.id : ''}|${appKey}|glb:${glbReadyFlag ? 1 : 0}|f40:${v10FoxFlag}`;
 
       if (!this._activeRig || this._activeKey !== rigKey) {
         if (this._activeRig) this._pivot.remove(this._activeRig.root);

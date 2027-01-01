@@ -123,29 +123,38 @@ let previewBikeOpen = false;
 const GARAGE_CATEGORIES = {
   components: {
     subs: [
-      { id: 'suspension', label: '⚡ Suspension', spec: (s) => `${s.frontLabel} / ${s.rearLabel} (${s.travelText})`, note: 'Swap forks, rear shocks, coil springs, and Kashima coatings.' },
-      { id: 'drivetrain', label: '⛓ Drivetrain', spec: (s) => `${s.gearsText} • ${s.chainringT}T Ring`, note: 'Upgrade cassettes, chains, derailleurs, and cranksets.' },
-      { id: 'brakes',     label: '🛑 Brakes',     spec: (s) => s.brakesText || 'Hydraulic Disc', note: 'Swap 4-piston calipers, oversized rotors, and anodized lever blades.' },
-      { id: 'dropper',    label: '↕ Dropper & Saddle', spec: (s) => s.dropperText || 'Trail Seatpost', note: 'Pick dropper travel length, remote levers, and saddle shapes.' }
+      { id: 'suspension', label: '⚡ Suspension' },
+      { id: 'drivetrain', label: '⛓ Drivetrain' },
+      { id: 'brakes',     label: '🛑 Brakes' },
+      { id: 'dropper',    label: '↕ Dropper & Saddle' }
     ]
   },
   paint: {
     subs: [
-      { id: 'primary', label: '🎨 Frame Paint', spec: (s) => `${s.brand} ${s.name} Factory Finish`, note: 'Customize matte, gloss, and metallic frame colorways.' },
-      { id: 'decals',  label: '🏷 Decals & Graphics', spec: (s) => 'Factory OEM Decals', note: 'Choose stealth black, chrome, or custom accent frame logos.' },
-      { id: 'bolts',   label: '✨ Hardware Finish', spec: (s) => 'Machined Alloy Bolts', note: 'Anodize pivot bolts and linkage hardware in gold, blue, or oil slick.' }
+      { id: 'presets',    label: '🎨 Paint Presets' },
+      { id: 'frame',      label: '🖌 Frame & Finish' },
+      { id: 'compcolors', label: '⚙ Component Colors' }
     ]
   },
   wheels: {
     subs: [
-      { id: 'rims',  label: '⭕ Rims & Hubs', spec: (s) => `${s.wheelSize} Alloy/Carbon`, note: 'Switch rim profiles, custom spoke nipples, and loud high-engagement hubs.' },
-      { id: 'tires', label: '🛞 Tires & Tread', spec: (s) => 'Factory OEM Compound', note: 'Swap aggressive DH knobs, tanwall casings, or fast DJ slicks.' }
+      { id: 'rims',  label: '⭕ Size & Rims' },
+      { id: 'tires', label: '🛞 Tires & Sidewall' }
     ]
   },
   cockpit: {
     subs: [
-      { id: 'bars',   label: '↔ Bars & Stem', spec: (s) => `${s.crown} Cockpit Setup`, note: 'Dial handlebar rise, stem length, and anodized clamp colors.' },
-      { id: 'grips',  label: '✊ Grips & Pedals', spec: (s) => 'Lock-On Grips • Flat Pedals', note: 'Choose grip colors, flat pedal platforms, and pin accents.' }
+      { id: 'bars',   label: '↔ Bars & Stem' },
+      { id: 'grips',  label: '✊ Grips & Pedals' }
+    ]
+  },
+  builder: {
+    subs: [
+      { id: 'frame',  label: '1. Frame' },
+      { id: 'susp',   label: '2. Suspension' },
+      { id: 'wheels', label: '3. Wheels' },
+      { id: 'comps',  label: '4. Components' },
+      { id: 'paint',  label: '5. Paint' }
     ]
   }
 };
@@ -211,21 +220,63 @@ function renderGarage() {
     });
   }
 
+  const customList = document.getElementById('garage-custom-bike-list');
+  const customBar = document.getElementById('garage-custom-bar');
+  if (customList) {
+    const customKeys = (typeof getCustomBikeKeys === 'function') ? getCustomBikeKeys() : [];
+    customList.innerHTML = '';
+    if (customBar) customBar.classList.toggle('hidden', customKeys.length === 0);
+    customKeys.forEach((k) => {
+      const s = BIKE_SPECS[k];
+      const wrap = document.createElement('div');
+      wrap.className = 'custom-bike-chip-wrap';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `bike-btn${modelKey === k ? ' active' : ''}`;
+      btn.dataset.bike = k;
+      btn.textContent = s.shortName;
+      btn.addEventListener('click', () => {
+        selectBike(k);
+        if (typeof garageSelectedForkId !== 'undefined') garageSelectedForkId = null;
+        if (typeof garageSelectedShockId !== 'undefined') garageSelectedShockId = null;
+        renderGarage();
+      });
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'custom-del-btn';
+      del.title = `Delete ${s.name}`;
+      del.textContent = '×';
+      del.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (typeof deleteCustomBike === 'function') deleteCustomBike(k);
+        renderGarage();
+      });
+      wrap.appendChild(btn);
+      wrap.appendChild(del);
+      customList.appendChild(wrap);
+    });
+  }
+
+  const previewKey = (garageActiveTab === 'builder' && typeof syncBuilderPreviewSpec === 'function')
+    ? syncBuilderPreviewSpec()
+    : modelKey;
+  const pSpec = BIKE_SPECS[previewKey] || spec;
+
   const cap = document.getElementById('garage-current-bike');
-  const titleTxt = spec.name.toLowerCase().startsWith(spec.brand.toLowerCase()) ? spec.name : `${spec.brand} ${spec.name}`;
-  const liveFork = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(modelKey) : null;
-  const liveShock = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec(modelKey) : null;
-  const rearPart = spec.suspension === 'Hardtail'
+  const titleTxt = pSpec.name.toLowerCase().startsWith(pSpec.brand.toLowerCase()) ? pSpec.name : `${pSpec.brand} ${pSpec.name}`;
+  const liveFork = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(previewKey) : null;
+  const liveShock = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec(previewKey) : null;
+  const rearPart = pSpec.suspension === 'Hardtail'
     ? 'Hardtail'
-    : (liveShock && liveShock.travelMm ? `${liveShock.travelMm}mm` : ((spec.travelText || '').split('/')[1] || '').trim());
+    : (liveShock && liveShock.travelMm ? `${liveShock.travelMm}mm` : ((pSpec.travelText || '').split('/')[1] || '').trim());
   const liveTravelTxt = liveFork
     ? `${liveFork.travelMm}mm${rearPart ? ` / ${rearPart}` : ''}`
-    : (spec.travelText || spec.sub);
-  if (cap) cap.textContent = `${titleTxt} • ${liveTravelTxt}`;
+    : (pSpec.travelText || pSpec.sub);
+  if (cap) cap.textContent = `${garageActiveTab === 'builder' ? '🛠 DRAFT: ' : ''}${titleTxt} • ${liveTravelTxt}`;
 
   const gCanvas = document.getElementById('garage-bike-canvas');
   if (gCanvas && typeof renderBikePreview === 'function') {
-    renderBikePreview(gCanvas, modelKey);
+    renderBikePreview(gCanvas, previewKey);
   }
 
   const resetBtn = document.getElementById('btn-garage-reset-default');
@@ -264,15 +315,16 @@ function renderGarage() {
   if (detail) {
     if (garageActiveTab === 'components' && garageActiveSub === 'suspension' && typeof renderGarageSuspensionPanel === 'function') {
       renderGarageSuspensionPanel(detail);
-    } else {
-      const activeSub = cat.subs.find((x) => x.id === garageActiveSub) || cat.subs[0];
-      detail.innerHTML =
-        `<div class="garage-detail-head">` +
-        `<span class="garage-detail-title">${activeSub.label}</span>` +
-        `<span class="coming-soon-pill">Coming Soon</span>` +
-        `</div>` +
-        `<div style="color:#f1f5f9;font-weight:700;margin-bottom:3px;">Current: ${activeSub.spec(spec)}</div>` +
-        `<div>${activeSub.note}</div>`;
+    } else if (garageActiveTab === 'components' && typeof renderGaragePartCatalogPanel === 'function') {
+      renderGaragePartCatalogPanel(detail, modelKey, garageActiveSub);
+    } else if (garageActiveTab === 'paint' && typeof renderGaragePaintPanel === 'function') {
+      renderGaragePaintPanel(detail, modelKey, garageActiveSub);
+    } else if (garageActiveTab === 'wheels' && typeof renderGarageWheelsPanel === 'function') {
+      renderGarageWheelsPanel(detail, modelKey, garageActiveSub);
+    } else if (garageActiveTab === 'cockpit' && typeof renderGarageCockpitPanel === 'function') {
+      renderGarageCockpitPanel(detail, modelKey, garageActiveSub);
+    } else if (garageActiveTab === 'builder' && typeof renderGarageBuilderPanel === 'function') {
+      renderGarageBuilderPanel(detail, garageActiveSub);
     }
   }
 }
@@ -624,6 +676,15 @@ function renderMenuBikeList() {
     container.appendChild(empty);
   } else {
     filtered.forEach((k) => container.appendChild(makeBikeCard(k)));
+  }
+
+  const customSection = document.getElementById('menu-custom-section');
+  const customContainer = document.getElementById('menu-custom-bike-list');
+  if (customContainer) {
+    const customList = ((typeof getCustomBikeKeys === 'function') ? getCustomBikeKeys() : []).filter(matchesFilters);
+    customContainer.innerHTML = '';
+    if (customSection) customSection.classList.toggle('hidden', customList.length === 0);
+    customList.forEach((k) => customContainer.appendChild(makeBikeCard(k)));
   }
 
   const legacySection = document.getElementById('menu-legacy-section');

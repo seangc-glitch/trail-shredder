@@ -211,6 +211,7 @@ function applyInstalledPart(modelKey, kind, partId, announce = true) {
   } else {
     return;
   }
+  if (typeof saveGarageStorage === 'function') saveGarageStorage();
   updateBikeLabels();
   if (typeof isRunning !== 'undefined' && isRunning && tuning.bikeModel === modelKey) {
     resetGame(bike ? bike.cx : 120);
@@ -233,7 +234,8 @@ function hasCustomComponents(modelKey) {
   if (!spec || !custom) return false;
   const diffFork = !!(custom.fork && custom.fork !== spec.defaultFork);
   const diffShock = !!(spec.suspension !== 'Hardtail' && custom.shock && custom.shock !== spec.defaultShock);
-  return diffFork || diffShock;
+  const hasOther = !!(custom.paint || custom.wheelSize || custom.rim || custom.tire || custom.drivetrain || custom.brakes || custom.dropper);
+  return diffFork || diffShock || hasOther;
 }
 
 function resetBikeToDefault(modelKey, announce = true) {
@@ -242,6 +244,8 @@ function resetBikeToDefault(modelKey, announce = true) {
   delete bikeCustomizations[modelKey];
   garageSelectedForkId = null;
   garageSelectedShockId = null;
+  if (typeof saveGarageStorage === 'function') saveGarageStorage();
+  if (typeof saveGarageStorage === 'function') saveGarageStorage();
   updateBikeLabels();
   if (typeof isRunning !== 'undefined' && isRunning && tuning.bikeModel === modelKey) {
     resetGame(bike ? bike.cx : 120);
@@ -1670,3 +1674,478 @@ const ManualWorkbench = {
     this.rafId = requestAnimationFrame(() => this._loop());
   }
 };
+
+// =========================================================================
+// PAINT & DECALS, WHEELS, COCKPIT, COMPONENTS & BUILD-A-BIKE WORKSHOP
+// =========================================================================
+let bikeBuilderDraft = null;
+let builderForkFilter = 'all';
+let builderShockFilter = 'all';
+
+function _ensureBuilderDraft() {
+  if (!bikeBuilderDraft) {
+    const base = BIKE_SPECS[tuning.bikeModel] && !BIKE_SPECS[tuning.bikeModel].isCustomBuild && !BIKE_SPECS[tuning.bikeModel].legacy
+      ? tuning.bikeModel
+      : 'v10';
+    const bSpec = BIKE_SPECS[base] || BIKE_SPECS.v10;
+    bikeBuilderDraft = {
+      name: 'My Custom Rig',
+      baseModel: base,
+      fork: bSpec.defaultFork || 'fox40',
+      shock: bSpec.suspension === 'Hardtail' ? null : (bSpec.defaultShock || 'fox_dhx2'),
+      wheelSize: base === 'trickshot' ? 'wheel_26' : (base === 'habit3' || base === 'coop33' || base === 'tyee' || base === 'coop' ? 'wheel_29' : 'wheel_mullet'),
+      rim: 'rim_stealth',
+      tire: 'tire_dh',
+      drivetrain: base === 'trickshot' ? 'dt_ss' : (bSpec.type === 'DH' || bSpec.type === 'Freeride' ? 'dt_dh7' : 'dt_eagle12'),
+      brakes: bSpec.type === 'DH' ? 'brk_dh220' : (bSpec.type === 'Trail' ? 'brk_trail180' : 'brk_enduro200'),
+      dropper: bSpec.type === 'DH' || bSpec.type === 'Slopestyle' ? 'drop_fixed' : 'drop_170',
+      paint: Object.assign({}, PAINT_PRESETS.v10_red)
+    };
+  }
+  return bikeBuilderDraft;
+}
+
+function syncBuilderPreviewSpec() {
+  const d = _ensureBuilderDraft();
+  if (typeof _buildCustomSpecFromDef === 'function') {
+    BIKE_SPECS.__builder_preview__ = _buildCustomSpecFromDef(d);
+    bikeCustomizations.__builder_preview__ = {
+      fork: d.fork,
+      shock: d.shock,
+      wheelSize: d.wheelSize,
+      rim: d.rim,
+      tire: d.tire,
+      drivetrain: d.drivetrain,
+      brakes: d.brakes,
+      dropper: d.dropper,
+      paint: d.paint ? Object.assign({}, d.paint) : null
+    };
+  }
+  return '__builder_preview__';
+}
+
+function _getPaintObj(targetKey) {
+  if (targetKey === '__builder_preview__') {
+    const d = _ensureBuilderDraft();
+    if (!d.paint) d.paint = { finish: 'gloss', stanchions: 'stock' };
+    return d.paint;
+  }
+  if (!bikeCustomizations[targetKey]) bikeCustomizations[targetKey] = {};
+  if (!bikeCustomizations[targetKey].paint) {
+    bikeCustomizations[targetKey].paint = { finish: 'gloss', stanchions: 'stock' };
+  }
+  return bikeCustomizations[targetKey].paint;
+}
+
+function _applyPaintChange(targetKey, mutator) {
+  if (targetKey === '__builder_preview__') {
+    const p = _getPaintObj(targetKey);
+    mutator(p);
+    syncBuilderPreviewSpec();
+  } else {
+    const p = _getPaintObj(targetKey);
+    mutator(p);
+    if (typeof saveGarageStorage === 'function') saveGarageStorage();
+    if (typeof isRunning !== 'undefined' && isRunning && tuning.bikeModel === targetKey && typeof Scene3DAdapter !== 'undefined') {
+      Scene3DAdapter.bikeRig = null;
+    }
+  }
+  if (typeof renderGarage === 'function') renderGarage();
+}
+
+function _applyPartChange(targetKey, field, val, announce = true) {
+  if (targetKey === '__builder_preview__') {
+    const d = _ensureBuilderDraft();
+    d[field] = val;
+    if (field === 'rim' && RIM_CATALOG[val] && d.paint) d.paint.rims = RIM_CATALOG[val].color;
+    syncBuilderPreviewSpec();
+    if (typeof renderGarage === 'function') renderGarage();
+    return;
+  }
+  if (!bikeCustomizations[targetKey]) bikeCustomizations[targetKey] = {};
+  bikeCustomizations[targetKey][field] = val;
+  if (field === 'rim' && RIM_CATALOG[val] && bikeCustomizations[targetKey].paint) {
+    bikeCustomizations[targetKey].paint.rims = RIM_CATALOG[val].color;
+  }
+  if (typeof saveGarageStorage === 'function') saveGarageStorage();
+  if (typeof isRunning !== 'undefined' && isRunning && tuning.bikeModel === targetKey) {
+    resetGame(bike ? bike.cx : 120);
+  } else if (tuning.bikeModel === targetKey && typeof createBike === 'function') {
+    bike = createBike(120);
+  }
+  if (typeof updateBikeLabels === 'function') updateBikeLabels();
+  if (typeof renderGarage === 'function') renderGarage();
+  if (announce && typeof showTrickToast === 'function') {
+    showTrickToast('PART UPDATED!', 'perfect');
+  }
+}
+
+function _buildColorRowHtml(label, field, curVal, swatches) {
+  const safeVal = (curVal && /^#[0-9a-fA-F]{6}$/.test(curVal)) ? curVal : '#181c24';
+  let h = `<div class="paint-row"><span class="paint-row-lbl">${label}</span><div class="paint-row-ctrls">`;
+  h += `<input type="color" class="paint-color-input" data-paint-field="${field}" value="${safeVal}" title="Pick custom ${label}" />`;
+  h += `<div class="paint-swatches">`;
+  (swatches || PAINT_SWATCHES.slice(0, 10)).forEach((hex) => {
+    const act = (curVal && curVal.toLowerCase() === hex.toLowerCase()) ? ' active' : '';
+    h += `<button type="button" class="paint-swatch${act}" data-paint-swatch="${field}" data-hex="${hex}" style="background:${hex};" title="${hex}"></button>`;
+  });
+  h += `</div></div></div>`;
+  return h;
+}
+
+function _bindPaintEvents(container, targetKey) {
+  container.querySelectorAll('[data-paint-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const pk = btn.dataset.paintPreset;
+      const preset = PAINT_PRESETS[pk];
+      if (!preset) return;
+      _applyPaintChange(targetKey, (p) => {
+        Object.keys(p).forEach((k) => delete p[k]);
+        Object.assign(p, preset);
+      });
+      if (targetKey !== '__builder_preview__' && bikeCustomizations[targetKey]) {
+        delete bikeCustomizations[targetKey].rim;
+        if (typeof saveGarageStorage === 'function') saveGarageStorage();
+      }
+    });
+  });
+  const clearBtn = container.querySelector('[data-paint-reset="true"]');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      if (targetKey === '__builder_preview__') {
+        _ensureBuilderDraft().paint = null;
+        syncBuilderPreviewSpec();
+      } else if (bikeCustomizations[targetKey]) {
+        delete bikeCustomizations[targetKey].paint;
+        if (typeof saveGarageStorage === 'function') saveGarageStorage();
+      }
+      renderGarage();
+    });
+  }
+  container.querySelectorAll('[data-paint-swatch]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const fld = btn.dataset.paintSwatch;
+      const hex = btn.dataset.hex;
+      _applyPaintChange(targetKey, (p) => { p[fld] = hex; });
+    });
+  });
+  container.querySelectorAll('.paint-color-input[data-paint-field]').forEach((inp) => {
+    inp.addEventListener('input', () => {
+      const fld = inp.dataset.paintField;
+      _applyPaintChange(targetKey, (p) => { p[fld] = inp.value; });
+    });
+  });
+  container.querySelectorAll('[data-paint-finish]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      _applyPaintChange(targetKey, (p) => { p.finish = btn.dataset.paintFinish; });
+    });
+  });
+  container.querySelectorAll('[data-paint-stanchion]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      _applyPaintChange(targetKey, (p) => { p.stanchions = btn.dataset.paintStanchion; });
+    });
+  });
+}
+
+function renderGaragePaintPanel(detailEl, modelKey, subId = 'presets') {
+  const cust = bikeCustomizations[modelKey] || {};
+  const paint = cust.paint || {};
+  let html = '';
+
+  if (subId === 'presets') {
+    html += `<div class="garage-detail-head"><span class="garage-detail-title">Real-World MTB Paint Presets</span>` +
+      `<button type="button" class="paint-reset-btn" data-paint-reset="true">↺ Factory Stock</button></div>`;
+    html += `<div class="paint-preset-grid">`;
+    Object.keys(PAINT_PRESETS).forEach((pk) => {
+      const pr = PAINT_PRESETS[pk];
+      const isAct = paint.frame && paint.frame.toLowerCase() === pr.frame.toLowerCase() && paint.accent === pr.accent && paint.forkLowers === pr.forkLowers;
+      html +=
+        `<button type="button" class="paint-preset-card${isAct ? ' active' : ''}" data-paint-preset="${pk}">` +
+        `<div class="paint-dots">` +
+        `<span style="background:${pr.frame}"></span>` +
+        `<span style="background:${pr.forkLowers}"></span>` +
+        `<span style="background:${pr.accent}"></span>` +
+        `<span style="background:${pr.rims}"></span>` +
+        `</div>` +
+        `<div class="paint-preset-name">${pr.name}</div>` +
+        `<div class="paint-preset-brand">${pr.brand} • ${pr.finish}</div>` +
+        `</button>`;
+    });
+    html += `</div>`;
+  } else if (subId === 'frame') {
+    html += `<div class="garage-detail-head"><span class="garage-detail-title">Frame Color, Finish &amp; Linkage</span>` +
+      `<button type="button" class="paint-reset-btn" data-paint-reset="true">↺ Factory Stock</button></div>`;
+    html += _buildColorRowHtml('Frame', 'frame', paint.frame || '#cc1d22', PAINT_SWATCHES.slice(0, 12));
+    html += `<div class="paint-row"><span class="paint-row-lbl">Finish</span><div class="finish-pills">`;
+    [['gloss', 'Gloss'], ['matte', 'Matte'], ['metallic', 'Metallic'], ['raw', 'Raw Alloy']].forEach(([v, lbl]) => {
+      html += `<button type="button" class="travel-chip${(paint.finish || 'gloss') === v ? ' active' : ''}" data-paint-finish="${v}">${lbl}</button>`;
+    });
+    html += `</div></div>`;
+    html += _buildColorRowHtml('Linkage', 'accent', paint.accent || '#111827', PAINT_SWATCHES.slice(0, 12));
+  } else {
+    html += `<div class="garage-detail-head"><span class="garage-detail-title">Component Colors</span>` +
+      `<button type="button" class="paint-reset-btn" data-paint-reset="true">↺ Factory Stock</button></div>`;
+    html += _buildColorRowHtml('Fork Lowers', 'forkLowers', paint.forkLowers || '#141820', ['#141820', '#f97316', '#dc2626', '#cbd5e1', '#eab308', '#38bdf8', '#16a34a', '#ec4899']);
+    html += `<div class="paint-row"><span class="paint-row-lbl">Stanchions</span><div class="finish-pills">`;
+    [['stock', 'Stock'], ['kashima', 'Kashima'], ['black', 'Black'], ['chrome', 'Chrome']].forEach(([v, lbl]) => {
+      html += `<button type="button" class="travel-chip${(paint.stanchions || 'stock') === v ? ' active' : ''}" data-paint-stanchion="${v}">${lbl}</button>`;
+    });
+    html += `</div></div>`;
+    html += _buildColorRowHtml('Rear Shock', 'shock', paint.shock || '#eab308', ['#111827', '#eab308', '#f97316', '#dc2626', '#a3e635', '#ec4899', '#06b6d4', '#cbd5e1']);
+    html += _buildColorRowHtml('Rims / Hubs', 'rims', paint.rims || '#181c24', ['#181c24', '#cbd5e1', '#eab308', '#b45309', '#ec4899', '#06b6d4', '#dc2626', '#84cc16']);
+    html += _buildColorRowHtml('Bars / Stem', 'bars', paint.bars || '#181c24', ['#181c24', '#cbd5e1', '#eab308', '#dc2626', '#06b6d4', '#f97316', '#ec4899', '#84cc16']);
+    html += _buildColorRowHtml('Grips', 'grips', paint.grips || '#141820', ['#141820', '#ec4899', '#f97316', '#dc2626', '#eab308', '#06b6d4', '#84cc16', '#7c3aed']);
+    html += _buildColorRowHtml('Saddle', 'saddle', paint.saddle || '#181c22', ['#181c22', '#9a3412', '#dc2626', '#06b6d4', '#ec4899', '#cbd5e1', '#eab308', '#0f5132']);
+    html += _buildColorRowHtml('Pedals', 'pedals', paint.pedals || '#1f2937', ['#1f2937', '#eab308', '#dc2626', '#06b6d4', '#ec4899', '#f97316', '#84cc16', '#cbd5e1']);
+  }
+
+  detailEl.innerHTML = html;
+  _bindPaintEvents(detailEl, modelKey);
+}
+
+function renderGarageWheelsPanel(detailEl, modelKey, subId = 'rims') {
+  const cust = bikeCustomizations[modelKey] || {};
+  let html = '';
+  if (subId === 'rims') {
+    html += `<div class="garage-detail-head"><span class="garage-detail-title">Wheel Size</span></div><div class="part-grid compact-part-grid">`;
+    Object.keys(WHEEL_CATALOG).forEach((id) => {
+      const w = WHEEL_CATALOG[id];
+      const act = (cust.wheelSize || '') === id;
+      html += `<button type="button" class="part-card${act ? ' selected equipped' : ''}" data-pick-wheel="${id}">` +
+        `<span class="part-name">${w.label}</span><span class="part-meta">Agility ${w.agilityMul >= 1 ? '+' : ''}${Math.round((w.agilityMul - 1) * 100)}%</span></button>`;
+    });
+    html += `</div><div class="garage-detail-head" style="margin-top:8px;"><span class="garage-detail-title">Rim &amp; Hub Finish</span></div><div class="part-grid compact-part-grid">`;
+    Object.keys(RIM_CATALOG).forEach((id) => {
+      const rm = RIM_CATALOG[id];
+      const act = (cust.rim || '') === id;
+      html += `<button type="button" class="part-card${act ? ' selected equipped' : ''}" data-pick-rim="${id}">` +
+        `<span class="rim-chip-dot" style="background:${rm.color}"></span><span class="part-name">${rm.name}</span></button>`;
+    });
+    html += `</div>`;
+  } else {
+    html += `<div class="garage-detail-head"><span class="garage-detail-title">Tire Casing &amp; Sidewall</span></div><div class="part-grid compact-part-grid">`;
+    Object.keys(TIRE_CATALOG).forEach((id) => {
+      const t = TIRE_CATALOG[id];
+      const act = (cust.tire || 'tire_dh') === id;
+      html += `<button type="button" class="part-card${act ? ' selected equipped' : ''}" data-pick-tire="${id}">` +
+        `<span class="part-name">${t.name}</span><span class="part-meta">${t.desc}</span></button>`;
+    });
+    html += `</div>`;
+  }
+  detailEl.innerHTML = html;
+  detailEl.querySelectorAll('[data-pick-wheel]').forEach((b) => b.addEventListener('click', () => _applyPartChange(modelKey, 'wheelSize', b.dataset.pickWheel)));
+  detailEl.querySelectorAll('[data-pick-rim]').forEach((b) => b.addEventListener('click', () => _applyPartChange(modelKey, 'rim', b.dataset.pickRim)));
+  detailEl.querySelectorAll('[data-pick-tire]').forEach((b) => b.addEventListener('click', () => _applyPartChange(modelKey, 'tire', b.dataset.pickTire)));
+}
+
+function renderGarageCockpitPanel(detailEl, modelKey, subId = 'bars') {
+  const cust = bikeCustomizations[modelKey] || {};
+  const paint = cust.paint || {};
+  let html = '';
+  if (subId === 'bars') {
+    html += `<div class="garage-detail-head"><span class="garage-detail-title">Bars &amp; Stem Finish</span></div>`;
+    html += _buildColorRowHtml('Bars / Stem', 'bars', paint.bars || '#181c24', PAINT_SWATCHES.slice(0, 12));
+    html += _buildColorRowHtml('Linkage / Cap', 'accent', paint.accent || '#111827', PAINT_SWATCHES.slice(0, 12));
+  } else {
+    html += `<div class="garage-detail-head"><span class="garage-detail-title">Grips, Saddle &amp; Pedals</span></div>`;
+    html += _buildColorRowHtml('Lock-On Grips', 'grips', paint.grips || '#141820', PAINT_SWATCHES.slice(0, 12));
+    html += _buildColorRowHtml('Saddle', 'saddle', paint.saddle || '#181c22', ['#181c22', '#9a3412', '#dc2626', '#06b6d4', '#ec4899', '#cbd5e1', '#eab308', '#0f5132']);
+    html += _buildColorRowHtml('Flat Pedals', 'pedals', paint.pedals || '#1f2937', PAINT_SWATCHES.slice(0, 12));
+  }
+  detailEl.innerHTML = html;
+  _bindPaintEvents(detailEl, modelKey);
+}
+
+function renderGaragePartCatalogPanel(detailEl, modelKey, kind) {
+  const cust = bikeCustomizations[modelKey] || {};
+  const cat = kind === 'drivetrain' ? DRIVETRAIN_CATALOG : (kind === 'brakes' ? BRAKE_CATALOG : DROPPER_CATALOG);
+  const title = kind === 'drivetrain' ? 'Drivetrain & Cassette' : (kind === 'brakes' ? 'Hydraulic Brakes' : 'Dropper / Seatpost');
+  let html = `<div class="garage-detail-head"><span class="garage-detail-title">${title}</span></div><div class="part-grid compact-part-grid">`;
+  Object.keys(cat).forEach((id) => {
+    const item = cat[id];
+    const act = cust[kind] === id;
+    const meta = kind === 'drivetrain' ? `${item.gearsText} • ${item.chainringT}T` : item.desc;
+    html += `<button type="button" class="part-card${act ? ' selected equipped' : ''}" data-pick-part="${id}">` +
+      `<span class="part-name">${item.brand ? `${item.brand} ` : ''}${item.name}</span><span class="part-meta">${meta}</span></button>`;
+  });
+  html += `</div>`;
+  detailEl.innerHTML = html;
+  detailEl.querySelectorAll('[data-pick-part]').forEach((b) => b.addEventListener('click', () => _applyPartChange(modelKey, kind, b.dataset.pickPart)));
+}
+
+function renderGarageBuilderPanel(detailEl, subId = 'frame') {
+  const d = _ensureBuilderDraft();
+  const baseSpec = BIKE_SPECS[d.baseModel] || BIKE_SPECS.v10;
+  const isHardtail = baseSpec.suspension === 'Hardtail';
+  syncBuilderPreviewSpec();
+
+  let html = '';
+  if (subId === 'frame') {
+    html += `<div class="builder-name-row"><label for="builder-bike-name">Build Name</label>` +
+      `<input id="builder-bike-name" type="text" maxlength="26" value="${String(d.name || '').replace(/"/g, '&quot;')}" placeholder="Custom Shredder" /></div>`;
+    html += `<div class="part-grid builder-frame-grid">`;
+    getSortedBikeKeys(false).forEach((k) => {
+      const s = BIKE_SPECS[k];
+      const act = d.baseModel === k;
+      html += `<button type="button" class="part-card${act ? ' selected equipped' : ''}" data-b-frame="${k}">` +
+        `<span class="part-brand">${s.brand} • ${s.type}</span>` +
+        `<span class="part-name">${s.name}</span>` +
+        `<span class="part-meta">${s.suspension} • ${s.travelText}</span></button>`;
+    });
+    html += `</div>`;
+  } else if (subId === 'susp') {
+    const fAll = getSortedCatalogKeys(FORK_CATALOG);
+    const fKeys = fAll.filter((id) => _forkMatchesTravel(FORK_CATALOG[id], builderForkFilter));
+    html += `<div class="garage-detail-head"><span class="garage-detail-title">Fork (${FORK_CATALOG[d.fork] ? FORK_CATALOG[d.fork].name : ''})</span></div>`;
+    html += `<div class="fork-travel-filters">`;
+    [['all', `All`], ['xc', '80–120'], ['trail', '130–150'], ['enduro', '160–180'], ['dh', '200+']].forEach(([v, l]) => {
+      html += `<button type="button" class="travel-chip${builderForkFilter === v ? ' active' : ''}" data-bf-filter="${v}">${l}</button>`;
+    });
+    html += `</div><div class="part-grid compact-part-grid">`;
+    fKeys.forEach((id) => {
+      const f = FORK_CATALOG[id];
+      html += `<button type="button" class="part-card${d.fork === id ? ' selected equipped' : ''}" data-b-fork="${id}">` +
+        `<span class="part-brand">${f.brand}</span><span class="part-name">${f.name}</span><span class="part-meta">${f.travelMm}mm</span></button>`;
+    });
+    html += `</div>`;
+    if (isHardtail) {
+      html += `<div class="hardtail-notice" style="margin-top:6px;"><strong>Hardtail Frame</strong> — no rear shock mount on ${baseSpec.name}.</div>`;
+    } else {
+      const sAll = getSortedCatalogKeys(SHOCK_CATALOG);
+      const sKeys = sAll.filter((id) => _shockMatchesTravel(SHOCK_CATALOG[id], builderShockFilter));
+      html += `<div class="garage-detail-head" style="margin-top:6px;"><span class="garage-detail-title">Rear Shock</span></div>`;
+      html += `<div class="fork-travel-filters">`;
+      [['all', 'All'], ['xc', '100–120'], ['trail', '130–150'], ['enduro', '160–180'], ['dh', '200+'], ['fr', '250+']].forEach(([v, l]) => {
+        html += `<button type="button" class="travel-chip${builderShockFilter === v ? ' active' : ''}" data-bs-filter="${v}">${l}</button>`;
+      });
+      html += `</div><div class="part-grid compact-part-grid">`;
+      sKeys.forEach((id) => {
+        const s = SHOCK_CATALOG[id];
+        html += `<button type="button" class="part-card${d.shock === id ? ' selected equipped' : ''}" data-b-shock="${id}">` +
+          `<span class="part-brand">${s.brand}</span><span class="part-name">${s.name}</span><span class="part-meta">${s.travelMm}mm ${s.style}</span></button>`;
+      });
+      html += `</div>`;
+    }
+  } else if (subId === 'wheels') {
+    detailEl.innerHTML = '';
+    renderGarageWheelsPanel(detailEl, '__builder_preview__', 'rims');
+    const tireWrap = document.createElement('div');
+    tireWrap.style.marginTop = '8px';
+    renderGarageWheelsPanel(tireWrap, '__builder_preview__', 'tires');
+    detailEl.appendChild(tireWrap);
+    _appendBuilderActionBar(detailEl);
+    return;
+  } else if (subId === 'comps') {
+    html += `<div class="garage-detail-head"><span class="garage-detail-title">Drivetrain</span></div><div class="part-grid compact-part-grid">`;
+    Object.keys(DRIVETRAIN_CATALOG).forEach((id) => {
+      const it = DRIVETRAIN_CATALOG[id];
+      html += `<button type="button" class="part-card${d.drivetrain === id ? ' selected equipped' : ''}" data-b-dt="${id}">` +
+        `<span class="part-name">${it.brand} ${it.name}</span><span class="part-meta">${it.gearsText}</span></button>`;
+    });
+    html += `</div><div class="garage-detail-head" style="margin-top:6px;"><span class="garage-detail-title">Brakes</span></div><div class="part-grid compact-part-grid">`;
+    Object.keys(BRAKE_CATALOG).forEach((id) => {
+      const it = BRAKE_CATALOG[id];
+      html += `<button type="button" class="part-card${d.brakes === id ? ' selected equipped' : ''}" data-b-brk="${id}">` +
+        `<span class="part-name">${it.name}</span></button>`;
+    });
+    html += `</div><div class="garage-detail-head" style="margin-top:6px;"><span class="garage-detail-title">Seatpost / Dropper</span></div><div class="part-grid compact-part-grid">`;
+    Object.keys(DROPPER_CATALOG).forEach((id) => {
+      const it = DROPPER_CATALOG[id];
+      html += `<button type="button" class="part-card${d.dropper === id ? ' selected equipped' : ''}" data-b-drop="${id}">` +
+        `<span class="part-name">${it.name}</span></button>`;
+    });
+    html += `</div>`;
+  } else {
+    // Paint step inside builder
+    detailEl.innerHTML = '';
+    const pWrap = document.createElement('div');
+    renderGaragePaintPanel(pWrap, '__builder_preview__', 'presets');
+    const fWrap = document.createElement('div');
+    fWrap.style.marginTop = '8px';
+    renderGaragePaintPanel(fWrap, '__builder_preview__', 'frame');
+    detailEl.appendChild(pWrap);
+    detailEl.appendChild(fWrap);
+    _appendBuilderActionBar(detailEl);
+    return;
+  }
+
+  detailEl.innerHTML = html;
+
+  const nameInp = document.getElementById('builder-bike-name');
+  if (nameInp) {
+    nameInp.addEventListener('input', () => { d.name = nameInp.value; syncBuilderPreviewSpec(); });
+  }
+  detailEl.querySelectorAll('[data-b-frame]').forEach((b) => b.addEventListener('click', () => {
+    d.baseModel = b.dataset.bFrame;
+    const bs = BIKE_SPECS[d.baseModel];
+    if (bs) {
+      d.fork = bs.defaultFork || 'fox40';
+      d.shock = bs.suspension === 'Hardtail' ? null : (bs.defaultShock || 'fox_dhx2');
+    }
+    syncBuilderPreviewSpec();
+    renderGarage();
+  }));
+  detailEl.querySelectorAll('[data-bf-filter]').forEach((b) => b.addEventListener('click', () => { builderForkFilter = b.dataset.bfFilter; renderGarage(); }));
+  detailEl.querySelectorAll('[data-bs-filter]').forEach((b) => b.addEventListener('click', () => { builderShockFilter = b.dataset.bsFilter; renderGarage(); }));
+  detailEl.querySelectorAll('[data-b-fork]').forEach((b) => b.addEventListener('click', () => { d.fork = b.dataset.bFork; syncBuilderPreviewSpec(); renderGarage(); }));
+  detailEl.querySelectorAll('[data-b-shock]').forEach((b) => b.addEventListener('click', () => { d.shock = b.dataset.bShock; syncBuilderPreviewSpec(); renderGarage(); }));
+  detailEl.querySelectorAll('[data-b-dt]').forEach((b) => b.addEventListener('click', () => { d.drivetrain = b.dataset.bDt; syncBuilderPreviewSpec(); renderGarage(); }));
+  detailEl.querySelectorAll('[data-b-brk]').forEach((b) => b.addEventListener('click', () => { d.brakes = b.dataset.bBrk; syncBuilderPreviewSpec(); renderGarage(); }));
+  detailEl.querySelectorAll('[data-b-drop]').forEach((b) => b.addEventListener('click', () => { d.dropper = b.dataset.bDrop; syncBuilderPreviewSpec(); renderGarage(); }));
+
+  _appendBuilderActionBar(detailEl);
+}
+
+function _appendBuilderActionBar(detailEl) {
+  const bar = document.createElement('div');
+  bar.className = 'builder-action-bar';
+  bar.innerHTML =
+    `<button type="button" class="install-btn" id="btn-builder-random">🎲 Randomize</button>` +
+    `<button type="button" class="install-btn quick" id="btn-builder-save">💾 Save Build</button>` +
+    `<button type="button" class="install-btn manual" id="btn-builder-ride">🏁 Save &amp; Ride</button>`;
+  detailEl.appendChild(bar);
+
+  const pickRand = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const btnRand = bar.querySelector('#btn-builder-random');
+  if (btnRand) btnRand.addEventListener('click', () => {
+    const d = _ensureBuilderDraft();
+    const frameKey = pickRand(getSortedBikeKeys(false));
+    const bs = BIKE_SPECS[frameKey];
+    const presetKey = pickRand(Object.keys(PAINT_PRESETS));
+    d.baseModel = frameKey;
+    d.fork = pickRand(Object.keys(FORK_CATALOG));
+    d.shock = bs.suspension === 'Hardtail' ? null : pickRand(Object.keys(SHOCK_CATALOG));
+    d.wheelSize = pickRand(Object.keys(WHEEL_CATALOG));
+    d.rim = pickRand(Object.keys(RIM_CATALOG));
+    d.tire = pickRand(Object.keys(TIRE_CATALOG));
+    d.drivetrain = pickRand(Object.keys(DRIVETRAIN_CATALOG));
+    d.brakes = pickRand(Object.keys(BRAKE_CATALOG));
+    d.dropper = pickRand(Object.keys(DROPPER_CATALOG));
+    d.paint = Object.assign({}, PAINT_PRESETS[presetKey]);
+    d.name = `${bs.shortName} ${PAINT_PRESETS[presetKey].name.split(' ')[0]}`.slice(0, 24);
+    syncBuilderPreviewSpec();
+    renderGarage();
+  });
+
+  const doSave = (rideNow) => {
+    const d = _ensureBuilderDraft();
+    const key = registerCustomBike(d);
+    if (typeof selectBike === 'function') selectBike(key);
+    if (typeof showTrickToast === 'function') showTrickToast(`SAVED "${BIKE_SPECS[key].name.toUpperCase()}"!`, 'perfect');
+    if (rideNow) {
+      if (typeof hideAllOverlays === 'function') hideAllOverlays();
+      const so = document.getElementById('start-overlay');
+      if (so) so.classList.remove('hidden');
+      if (typeof setMenuTab === 'function') setMenuTab('maps');
+      if (typeof updateMenuSummary === 'function') updateMenuSummary();
+    } else {
+      garageActiveTab = 'components';
+      garageActiveSub = 'suspension';
+      renderGarage();
+    }
+  };
+  const btnSave = bar.querySelector('#btn-builder-save');
+  if (btnSave) btnSave.addEventListener('click', () => doSave(false));
+  const btnRide = bar.querySelector('#btn-builder-ride');
+  if (btnRide) btnRide.addEventListener('click', () => doSave(true));
+}
