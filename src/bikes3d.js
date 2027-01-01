@@ -7168,25 +7168,21 @@ const Bike3DBuilder = {
       this._applyGlbSteeringAndTailwhip(g, steerAng, tailwhipAng, cX, cY, uxF, uyF, fwX, fwY, rwX, rwY, b);
       {
         const toW = (p) => ({ x: p.x * g.sFrame + g.offX, y: p.y * g.sFrame + g.offY });
-        const lfW = toW(g.loFrame), lrW = toW(vcs.loR), ufW = toW(g.upFrame), urW = toW(vcs.upR);
-        const sfW = rig._lastShA, srW = rig._lastShB;
+        const mpW = toW(g.mainPivot), rpW = toW(g.rockerPivot), rrW = toW(rrLive), sfW = rig._lastShA, srW = rig._lastShB;
         const bolts = [
-          { x: lfW.x, y: lfW.y, w: 0.088, r: 0.0155, role: 'lower' },
-          { x: lrW.x, y: lrW.y, w: 0.112, r: 0.0175, role: 'cs' },
-          { x: ufW.x, y: ufW.y, w: 0.086, r: 0.0165, role: 'rocker' },
-          { x: urW.x, y: urW.y, w: 0.114, r: 0.0195, role: 'ss' },
+          { x: mpW.x, y: mpW.y, w: 0.104, r: 0.017, role: 'cs' },
+          { x: rpW.x, y: rpW.y, w: 0.098, r: 0.016, role: 'rocker' },
+          { x: rrW.x, y: rrW.y, w: 0.096, r: 0.016, role: 'ss' },
           { x: sfW.x, y: sfW.y, w: 0.068, r: 0.013, role: 'shock' },
           { x: srW.x, y: srW.y, w: 0.068, r: 0.013, role: 'shock' },
-          { x: rwX, y: rwY, w: 0.184, r: 0.015, role: 'cs' }
+          { x: rwX, y: rwY, w: 0.158, r: 0.014, role: 'cs' }
         ];
         const links = [
-          { ax: lfW.x, ay: lfW.y, bx: lrW.x, by: lrW.y, role: 'lower' },
-          { ax: lrW.x, ay: lrW.y, bx: rwX, by: rwY, role: 'cs' },
-          { ax: lrW.x, ay: lrW.y, bx: urW.x, by: urW.y, role: 'ss' },
-          { ax: urW.x, ay: urW.y, bx: rwX, by: rwY, role: 'ss' },
-          { ax: ufW.x, ay: ufW.y, bx: urW.x, by: urW.y, role: 'rocker' },
-          { ax: ufW.x, ay: ufW.y, bx: srW.x, by: srW.y, role: 'rocker' },
-          { ax: urW.x, ay: urW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: mpW.x, ay: mpW.y, bx: rwX, by: rwY, role: 'cs' },
+          { ax: rwX, ay: rwY, bx: rrW.x, by: rrW.y, role: 'ss' },
+          { ax: rpW.x, ay: rpW.y, bx: rrW.x, by: rrW.y, role: 'rocker' },
+          { ax: rpW.x, ay: rpW.y, bx: srW.x, by: srW.y, role: 'rocker' },
+          { ax: rrW.x, ay: rrW.y, bx: srW.x, by: srW.y, role: 'rocker' },
           { ax: sfW.x, ay: sfW.y, bx: srW.x, by: srW.y, role: 'shock' }
         ];
         if (!snapped && fwX !== null) links.push({ ax: cX, ay: cY, bx: fwX, by: fwY, role: 'fork' });

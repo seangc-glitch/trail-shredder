@@ -86,13 +86,21 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.8.3';
+const GAME_VERSION = 'v3.8.4';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.8.4',
+    title: 'YT Capra Core 4 3D GLB Linkage Fix',
+    tag: 'Latest',
+    items: [
+      'Fixed a regression introduced in v3.8.3 where the YT Capra Core 4 3D linkage bolt update referenced the Commencal META SX VCS variables, causing the Capra 3D model to throw a ReferenceError and freeze.'
+    ]
+  },
+  {
     version: 'v3.8.3',
     title: 'Authentic Commencal META SX V5 VCS Dual-Short-Link Rear Triangle & CNC Pivot Bolts',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Rebuilt the Commencal META SX V5 rear suspension into its real VCS (Virtual Contact System) dual-short-link layout: one-piece rigid welded rear triangle with vertical front upright strut, kinked low chainstay & ribbed rubber chainstay protector, sculpted matte-black CNC upper rocker link with slotted Fox Float X2 shock clevis, and compact matte-black CNC lower short link tucked above the BB.',
       'Replaced the generic single-pivot kinematics with an exact closed-loop VCS 4-bar virtual-pivot solver, full 7-bolt dual-sided CNC linkage hardware (upper & lower frame pivots, upper & lower rear-triangle upright pivots, front & rear shock eyelets, and rear axle), and accurate color-coded Linkage X-Ray ("X") lines.'
