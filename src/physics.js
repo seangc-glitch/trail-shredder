@@ -13,7 +13,7 @@ function hasDropperPost(model) {
     base === 'coop33' || base === 'coop33_legacy' ||
     base === 'metasx' || base === 'metasx_legacy' ||
     base === 'tyee' || base === 'tyee_legacy' ||
-    base === 'habit3' || base === 'nomad' || base === 'grimdonut' || base === 'torque'
+    base === 'habit3' || base === 'nomad' || base === 'grimdonut' || base === 'torque' || base === 'status2'
   );
 }
 
@@ -39,6 +39,7 @@ function createBike(startX = 120) {
   const isGrimDonut = model === 'grimdonut';
   const isSender = model === 'sender';
   const isTorque = model === 'torque';
+  const isStatus2 = model === 'status2';
   const isTues = model === 'tues';
   const isMetaSx = model === 'metasx' || model === 'metasx_legacy';
   const isTyee = model === 'tyee' || model === 'tyee_legacy';
@@ -47,10 +48,10 @@ function createBike(startX = 120) {
 
   const extraForkLift = (forkSpec && forkSpec.frontRest > 118) ? 14 : (forkSpec && forkSpec.frontRest > 106) ? 6 : 0;
   const cx = safeX;
-  const cy = groundY - (isMonster ? 88 : isTrickshot ? 66 : isCityOne ? 68 : isCoop ? 70 : (isCoop33 || isHabit3) ? 72 : (isMetaSx || isTyee || isNomad || isGrimDonut || isSender || isTorque || isTues) ? 74 : 74) - extraForkLift;
+  const cy = groundY - (isMonster ? 88 : isTrickshot ? 66 : isCityOne ? 68 : isCoop ? 70 : (isCoop33 || isHabit3) ? 72 : (isMetaSx || isTyee || isNomad || isGrimDonut || isSender || isTorque || isStatus2 || isTues) ? 74 : 74) - extraForkLift;
 
-  // Front fork strut angle (Grim Donut V2: 57° super-slack!, DH/Sender/Tues: 63°, Nomad/Torque: 63.5°, Capra/META SX/Tyee Enduro: 64.5°, Habit 3/Co-op Trail: 65.5–66°, Co-op XC: 68°, Trickshot DJ: 69°, CityOne E-Bike: 69.5°)
-  const fDx = isGrimDonut ? 10.4 : isCityOne ? 6.0 : isTrickshot ? 6.2 : isCoop ? 6.5 : (isCoop33 || isHabit3) ? 7.2 : (isNomad || isTorque) ? 8.0 : (isCapra || isMetaSx || isTyee) ? 7.4 : 8.4;
+  // Front fork strut angle (Grim Donut V2: 57° super-slack!, DH/Sender/Tues: 63°, Nomad/Torque/Status 2: 63.5°, Capra/META SX/Tyee Enduro: 64.5°, Habit 3/Co-op Trail: 65.5–66°, Co-op XC: 68°, Trickshot DJ: 69°, CityOne E-Bike: 69.5°)
+  const fDx = isGrimDonut ? 10.4 : isCityOne ? 6.0 : isTrickshot ? 6.2 : isCoop ? 6.5 : (isCoop33 || isHabit3) ? 7.2 : (isNomad || isTorque || isStatus2) ? 8.0 : (isCapra || isMetaSx || isTyee) ? 7.4 : 8.4;
   const fDirLen = Math.hypot(fDx, 16);
   const frontDirX = fDx / fDirLen;
   const frontDirY = 16 / fDirLen;
@@ -102,6 +103,13 @@ function createBike(startX = 120) {
     rearMountX = -70; rearMountY = -16; rearRest = 56.5; rearTravel = 19.5; rearMm = 170;
     frontRadius = 40; rearRadius = 35.5;
     fSpring = 2420; rSpring = 2680; fComp = 84; rComp = 86; fReb = 134; rReb = 136;
+  } else if (isStatus2) {
+    // Specialized Status 2 170: 16.5 kg 29"/27.5" mullet 170mm alloy FSR coil freeride/enduro bike
+    bikeMass = 16.5;
+    frontMountX = 32; frontMountY = -48; frontRest = 96; frontTravel = 19.6; frontMm = 170;
+    rearMountX = -70; rearMountY = -16; rearRest = 56.5; rearTravel = 19.8; rearMm = 170;
+    frontRadius = 40; rearRadius = 35.5;
+    fSpring = 2380; rSpring = 2580; fComp = 82; rComp = 84; fReb = 132; rReb = 134;
   } else if (isTues) {
     // YT Tues Core 4: 17.8 kg 29"/27.5" mullet 200mm V4L DH machine
     bikeMass = 17.8;

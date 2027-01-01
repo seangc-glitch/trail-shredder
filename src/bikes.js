@@ -599,7 +599,12 @@ function drawDHWheel(w, isFront, model) {
   // Tire sidewall branding
   ctx.font = '900 6.4px Inter, sans-serif';
   ctx.textAlign = 'center';
-  if (model === 'v10' || model === 'v10_legacy' || model === 'nomad' || model === 'grimdonut' || model === 'sender' || model === 'torque' || model === 'tues') {
+  if (model === 'status2') {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(isFront ? 'BUTCHER T9' : 'BUTCHER T9', 0, -r * 0.79);
+    ctx.fillStyle = '#eab308';
+    ctx.fillText('SPECIALIZED', 0, r * 0.84);
+  } else if (model === 'v10' || model === 'v10_legacy' || model === 'nomad' || model === 'grimdonut' || model === 'sender' || model === 'torque' || model === 'tues') {
     ctx.fillStyle = (model === 'sender' || model === 'torque') ? '#94a3b8' : '#e2e8f0';
     ctx.fillText((model === 'nomad' || model === 'sender' || model === 'torque') && !isFront ? 'MINION DHR II' : 'ASSEGAI', 0, -r * 0.79);
     ctx.fillStyle = (model === 'grimdonut' || model === 'tues') ? '#f8fafc' : (model === 'sender' || model === 'torque') ? '#94a3b8' : '#facc15';
@@ -5910,6 +5915,56 @@ function drawTuesFrame2D(b) {
   if (!b._srHideCranks) drawCrankSet(b, bb, { ringR: 9.2, ringStroke: '#111827', pinColor: '#94a3b8', boltR: 3.2, crankColor: '#111827' });
 }
 
+function drawStatus2Frame2D(b) {
+  // SPECIALIZED STATUS 2 170 (2D): Satin Harvest Gold / Obsidian Fade + Articulated 4-Bar FSR Horst-Link + Fox DHX Coil!
+  const rx = b.rear.x, ry = b.rear.y;
+  const bb = localToWorld(b, -16, 24);
+  const htTop = localToWorld(b, 31, -48), htBot = localToWorld(b, 37, -36);
+  const stTop = localToWorld(b, -23, -22), mainPiv = localToWorld(b, -17, 18);
+  const rComp = Math.max(0, Math.min(1, b.rear.compressionPct || 0));
+  const rkPiv = localToWorld(b, -19, 2);
+  const rkRear = localToWorld(b, -26 + rComp * 3.0, 1 - rComp * 5.2);
+  const horst = { x: rx + 6, y: ry + 2 };
+  const shF = localToWorld(b, 7, -11), shR = localToWorld(b, -20 + rComp * 4.8, -3);
+  b._wbShockA = { x: shF.x, y: shF.y }; b._wbShockB = { x: shR.x, y: shR.y };
+  if (!b._wbHideShock) {
+    const shSpec = (typeof getBikeShockSpec === 'function') ? getBikeShockSpec('status2') : SHOCK_CATALOG.fox_dhx2_170;
+    drawCustomRearShock(shF, shR, shSpec, 25, b.rear.maxCompPct || b.rear.compressionPct, false);
+  }
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // Harvest Gold stays fading into obsidian rear dropout
+  ctx.strokeStyle = '#9a801e'; ctx.lineWidth = 6.2;
+  ctx.beginPath(); ctx.moveTo(mainPiv.x, mainPiv.y); ctx.lineTo(horst.x, horst.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rkRear.x, rkRear.y); ctx.stroke();
+  ctx.strokeStyle = '#1f2329'; ctx.lineWidth = 6.0;
+  ctx.beginPath(); ctx.moveTo(horst.x, horst.y); ctx.lineTo(rx, ry); ctx.stroke();
+  // Front triangle (Harvest Gold main tubes + obsidian junction fades!)
+  ctx.strokeStyle = '#a48822'; ctx.lineWidth = 9.0;
+  ctx.beginPath(); ctx.moveTo(htBot.x, htBot.y); ctx.lineTo(bb.x, bb.y); ctx.stroke();
+  ctx.lineWidth = 7.0;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.lineWidth = 7.4;
+  ctx.beginPath(); ctx.moveTo(bb.x, bb.y); ctx.lineTo(stTop.x, stTop.y); ctx.stroke();
+  ctx.strokeStyle = '#22262c'; ctx.lineWidth = 9.2;
+  ctx.beginPath(); ctx.moveTo(htTop.x, htTop.y); ctx.lineTo(htBot.x, htBot.y); ctx.stroke();
+  // Matte-black FSR rocker link + CNC pivot bolts
+  ctx.strokeStyle = '#181c22'; ctx.lineWidth = 5.4;
+  ctx.beginPath(); ctx.moveTo(rkPiv.x, rkPiv.y); ctx.lineTo(rkRear.x, rkRear.y); ctx.lineTo(shR.x, shR.y); ctx.closePath(); ctx.stroke();
+  for (const pt of [mainPiv, horst, rkPiv, rkRear, shF, shR]) {
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(pt.x, pt.y, 1.1, 0, Math.PI * 2); ctx.fill();
+  }
+  const drop = (b.rider && b.rider.dropperDrop) ? b.rider.dropperDrop : 0;
+  const postTop = localToWorld(b, -23 - (1 - drop * 0.72) * 7, -22 - (1 - drop * 0.72) * 26);
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4.2;
+  ctx.beginPath(); ctx.moveTo(stTop.x, stTop.y); ctx.lineTo(postTop.x, postTop.y); ctx.stroke();
+  const sL = localToWorld(b, -23 - (1 - drop * 0.72) * 7 - 11, -22 - (1 - drop * 0.72) * 26 - 2);
+  const sR = localToWorld(b, -23 - (1 - drop * 0.72) * 7 + 11, -22 - (1 - drop * 0.72) * 26 - 1);
+  ctx.strokeStyle = '#18181b'; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.moveTo(sL.x, sL.y); ctx.lineTo(sR.x, sR.y); ctx.stroke();
+  if (!b._srHideCranks) drawCrankSet(b, bb, { ringR: 8.8, ringStroke: '#1e293b', pinColor: '#cbd5e1', boltR: 3.0, crankColor: '#111827' });
+}
+
 function drawBike(b) {
   const model = tuning.bikeModel;
 
@@ -5985,6 +6040,7 @@ function drawBike(b) {
     else if (model === 'grimdonut') drawGrimDonutFrame2D(b);
     else if (model === 'sender') drawSenderFrame2D(b);
     else if (model === 'torque') drawTorqueFrame2D(b);
+    else if (model === 'status2') drawStatus2Frame2D(b);
     else if (model === 'tues') drawTuesFrame2D(b);
     else if (model === 'coop33' || model === 'coop33_legacy') drawCoop33Frame(b);
     else if (model === 'coop' || model === 'coop_legacy') drawCoopFrame(b);
@@ -6033,6 +6089,7 @@ function drawBike(b) {
     else if (model === 'grimdonut') drawGrimDonutFrame2D(b);
     else if (model === 'sender') drawSenderFrame2D(b);
     else if (model === 'torque') drawTorqueFrame2D(b);
+    else if (model === 'status2') drawStatus2Frame2D(b);
     else if (model === 'tues') drawTuesFrame2D(b);
     else if (model === 'v10' || model === 'v10_legacy') drawV10Frame(b);
     else drawTrickshotFrame(b);
@@ -6070,6 +6127,7 @@ function drawBike(b) {
     else if (model === 'grimdonut') drawGrimDonutFrame2D(b);
     else if (model === 'sender') drawSenderFrame2D(b);
     else if (model === 'torque') drawTorqueFrame2D(b);
+    else if (model === 'status2') drawStatus2Frame2D(b);
     else if (model === 'tues') drawTuesFrame2D(b);
     else if (model === 'coop33' || model === 'coop33_legacy') drawCoop33Frame(b);
     else if (model === 'coop' || model === 'coop_legacy') drawCoopFrame(b);
@@ -6253,6 +6311,7 @@ function renderBikePreview(previewCanvas, modelKey, previewOpts = null) {
     else if (modelKey === 'grimdonut') drawGrimDonutFrame2D(pb);
     else if (modelKey === 'sender') drawSenderFrame2D(pb);
     else if (modelKey === 'torque') drawTorqueFrame2D(pb);
+    else if (modelKey === 'status2') drawStatus2Frame2D(pb);
     else if (modelKey === 'tues') drawTuesFrame2D(pb);
     else if (modelKey === 'coop33' || modelKey === 'coop33_legacy') drawCoop33Frame(pb);
     else if (modelKey === 'coop' || modelKey === 'coop_legacy') drawCoopFrame(pb);
@@ -6375,6 +6434,7 @@ function renderBikeWorkbenchFrame(targetCtx, modelKey, logW, logH, opts = {}) {
     else if (modelKey === 'grimdonut') drawGrimDonutFrame2D(pb);
     else if (modelKey === 'sender') drawSenderFrame2D(pb);
     else if (modelKey === 'torque') drawTorqueFrame2D(pb);
+    else if (modelKey === 'status2') drawStatus2Frame2D(pb);
     else if (modelKey === 'tues') drawTuesFrame2D(pb);
     else if (modelKey === 'coop33' || modelKey === 'coop33_legacy') drawCoop33Frame(pb);
     else if (modelKey === 'coop' || modelKey === 'coop_legacy') drawCoopFrame(pb);

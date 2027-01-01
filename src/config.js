@@ -86,13 +86,23 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.8.6';
+const GAME_VERSION = 'v3.9.0';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.9.0',
+    title: 'Added Full 3D Specialized Status 2 170 (Harvest Gold / Obsidian Fade & Working FSR Horst-Link Coil)',
+    tag: 'Latest',
+    items: [
+      'Added the full 3D Specialized Status 2 170 mullet freeride/enduro machine in its signature Satin Metallic Harvest Gold to Obsidian Charcoal airbrush-fade finish.',
+      'Built an accurate working 4-bar Specialized FSR Horst-Link rear suspension with articulated Horst-link dropout ahead of the rear axle, forged matte-black FSR rocker link driving a compressing black-spring Fox DHX Performance coil shock with upper FOX piggyback reservoir, full 7-bolt CNC linkage hardware, and color-coded Linkage X-Ray ("X") lines.',
+      'Detailed with black-stanchion 170mm Fox 38 Rhythm fork (blue GRIP dial & 38/FOX lowers graphics), Specialized Butcher GridTrail/GridGravity T9 mullet tires, inner-downtube side-load water bottle cage, MRP upper chainguide, working X-Fusion Manic dropper post, and Shimano Deore 12-speed drivetrain.'
+    ]
+  },
+  {
     version: 'v3.8.6',
     title: 'Propain Tyee 6 AL PRO10 Linkage Cleanup & YT Tues Core 4 Smooth Monocoque Redesign',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Propain Tyee 6 AL: Removed the two stray vertical silver pillars flanking the rear shock, rebuilt the Upper Rocker and Lower Link into authentic matte-black forged CNC PRO10 bellcranks with recessed Dirt Shield bearing caps, completed the triangular PRO10 Linkage X-Ray lines, and fixed lower chain/drivetrain rotation tracking through full 100% travel.',
       'YT Tues Core 4: Re-sculpted the front triangle into a smooth monocoque carbon silhouette (sleek straight-sloping top tube curving cleanly into the seat-mast, crisp straight downtube hugging the rock guard into the BB cradle, seamless rounded headtube shoulder blend, and smooth downtube shock-mount boss), smoothed the V4L rocker boom with recessed bearing collars, and seated the YT headtube crest flush with full glTF alpha transparency (zero square sticker box).'
@@ -1555,6 +1565,35 @@ const BIKE_SPECS = {
     dropperText: 'Carbon DH Post',
     description: 'The original procedural Santa Cruz V10 8 carbon DH model with sculpted monocoque front triangle and classic VPP coil suspension.',
     stats: { suspension: 92, agility: 68, pop: 66, speed: 94, durability: 90 }
+  },
+  status2: {
+    brand: 'Specialized',
+    name: 'Status 2 170',
+    shortName: 'Status 2',
+    type: 'Enduro',
+    suspension: 'Full-Sus',
+    crown: 'Single-Crown',
+    defaultFork: 'fox38_black',
+    defaultShock: 'fox_dhx2_170',
+    sub: 'Enduro • 170mm FSR Coil 3D',
+    badge: 'STATUS 2 • 170mm',
+    frontLabel: 'FOX 38',
+    rearLabel: 'FSR COIL',
+    inertia: 42200,
+    airPitchMul: 1.22,
+    hopMul: 1.22,
+    pedalMul: 1.09,
+    manualMul: 1.34,
+    chainringT: 32,
+    cassette: [51, 45, 39, 33, 28, 24, 21, 18, 16, 14, 12, 10],
+    startGear: 4,
+    travelText: '170mm / 170mm',
+    wheelSize: '29" / 27.5" Mullet',
+    gearsText: '12-Speed Deore',
+    brakesText: '200mm 4-Piston',
+    dropperText: 'X-Fusion Manic Dropper',
+    description: 'Full 3D Specialized Status 2 170 freeride/enduro alloy mullet in Satin Harvest Gold & Obsidian fade, featuring an articulated 4-bar FSR Horst-Link driving a Fox DHX Performance coil shock, 170mm black-stanchion Fox 38 Rhythm fork, side-load bottle cage, Butcher T9 tires, and Shimano Deore 12-speed drivetrain.',
+    stats: { suspension: 87, agility: 84, pop: 85, speed: 87, durability: 93 }
   },
   capra: {
     brand: 'YT',
