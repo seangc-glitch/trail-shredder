@@ -86,13 +86,22 @@ resizeCanvas();
 // =========================================================================
 // 2. TUNING, BIKE SPECS, TRAIL CONFIGS & TIME-OF-DAY PALETTES
 // =========================================================================
-const GAME_VERSION = 'v3.6.1';
+const GAME_VERSION = 'v3.6.2';
 
 const GAME_CHANGELOG = [
   {
+    version: 'v3.6.2',
+    title: 'Removed Artificial OTB Auto-Ejection — Pure Regular Gravity Physics',
+    tag: 'Latest',
+    items: [
+      'Removed all artificial Over-The-Bars landing auto-ejection, endo-kick torques, and front-wheel save nerfs so small/moderate nose impacts never randomly throw you off the bike.',
+      'Restored pure regular gravity, lever torque, and full front/rear counter-modulation on one-wheel landings; crashes now happen only on real head-to-ground impacts, mid-trick bails, or fork snaps.'
+    ]
+  },
+  {
     version: 'v3.6.1',
     title: 'Authentic YT Tues Core 4 V4L Redesign, Natural Gravity Nose-Flips & Forgiving Landings',
-    tag: 'Latest',
+    tag: 'Update',
     items: [
       'Rebuilt the YT Tues Core 4 3D frame and working V4L linkage to match the real YT CAD profile: sculpted turquoise monocoque headtube nose with side-visible YT crest, curved seat-mast Y-junction, straight downtube flowing into a low BB cradle, horizontal forward-wrapping turquoise V4L rocker boom pivoted directly on the downtube with recessed black bearing bolt and drop-down shock V-tab, downtube-mounted Kashima Fox Float X2 air shock, ribbed black chainstay protector, and LIVE UNCAGED chainstay branding.',
       'Reworked Over-The-Bars and nose-landing physics for far more forgiving landings: instant OTB slams now occur only on really hard impacts, while hitting the ground at a very sharp forward angle (like the fork nearly parallel to the landing) now lets real center-of-mass gravity take over and physically flip the bike forward over the front wheel.',

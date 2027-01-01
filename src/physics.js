@@ -296,8 +296,6 @@ function createBike(startX = 120) {
       completed: [],
       comboPts: 0
     },
-    _frontLandImpact: 0,
-    _frontLandRel: 0,
     crashRoll: 0,
     crashYaw: 0,
     crashRollVel: 0,
@@ -698,18 +696,6 @@ function solveWheelTerrain(b, w, isRear, dt) {
         if (-vn > 230) {
           spawnLandingDust(bestX, bestSurfY, -vn);
         }
-      }
-
-      // Record exact front-wheel touchdown angle & normal impact relative to MACRO trail slope (never local rock bevels!)
-      if (!isRear && wasAir && !isCrashed) {
-        const mhL = sampleSurfAt(w.x - 65);
-        const mhR = sampleSurfAt(w.x + 65);
-        const macroSlopeAng = Math.atan2(mhR - mhL, 130);
-        let relAng = (b.ca - macroSlopeAng) % (Math.PI * 2);
-        if (relAng > Math.PI) relAng -= Math.PI * 2;
-        if (relAng < -Math.PI) relAng += Math.PI * 2;
-        b._frontLandImpact = Math.max(b._frontLandImpact || 0, -vn);
-        b._frontLandRel = relAng;
       }
 
       // RockShox 35 Gold RL permanent damper cavitation after enough hard front impacts (persists until Reset!)
@@ -1194,13 +1180,11 @@ function stepPhysics(b, dt) {
       if (b.rear.grounded && !b.front.grounded && pitchDownInput && !pitchUpInput) {
         b.cva += 24.0 * airMul * subDt;
       } else if (b.front.grounded && !b.rear.grounded && pitchUpInput && !pitchDownInput) {
-        // Past a sharp over-center nose-dive (~50°+, fork nearly parallel to ground), gravity takes over so holding A can't defy physics!
-        const saveStrength = noseDownRad > 0.88 ? Math.max(0.14, 1.0 - (noseDownRad - 0.88) * 2.1) : 1.0;
-        b.cva -= 24.0 * airMul * saveStrength * subDt;
+        b.cva -= 24.0 * airMul * subDt;
       }
     }
 
-    // Gentle realistic gravity when hands-off; real rider+bike center-of-mass gravity flip when steeply over the front wheel!
+    // Gentle regular gravity lever torque when hands-off on one wheel
     if (b.rear.grounded && !b.front.grounded) {
       if (!pitchUpInput) {
         const lever = Math.max(-95, Math.min(95, b.cx - b.rear.x));
@@ -1211,15 +1195,7 @@ function stepPhysics(b, dt) {
         }
       }
     } else if (b.front.grounded && !b.rear.grounded) {
-      // Combined bike + rider center of mass (~42px above chassis center):
-      // Once pitched sharply nose-down (e.g. fork nearly parallel to the ground), the CG passes in front of the front tire
-      // and gravity naturally takes over to tip/flip the entire bike forward over the front wheel!
-      const cgF = localToWorld(b, 0, -42);
-      const cgLever = Math.max(-110, Math.min(110, cgF.x - b.front.x));
-      if (cgLever > 0 && noseDownRad > 0.62) {
-        const overFactor = 1.05 + Math.max(0, noseDownRad - 0.78) * 1.65;
-        b.cva += ((cgLever * b.mass * GRAVITY * 0.96 * overFactor) / b.inertia) * subDt;
-      } else if (!pitchDownInput) {
+      if (!pitchDownInput) {
         const lever = Math.max(-95, Math.min(95, b.cx - b.front.x));
         b.cva += ((lever * b.mass * GRAVITY * 0.68) / b.inertia) * subDt;
       }
@@ -1451,70 +1427,6 @@ function stepPhysics(b, dt) {
         return;
       }
     }
-
-    const landedOnFront = b.front.grounded && !b.rear.grounded;
-    if (landedOnFront && !isCrashed) {
-      const slopeN = getTerrainNormal(b.front.x, !!b.front.onWood);
-      // Use macro trail slope across 130px so small rock facets never trigger false OTB crashes!
-      const mhL = getTerrainHeight(b.front.x - 65);
-      const mhR = getTerrainHeight(b.front.x + 65);
-      const macroSlopeAngle = Math.atan2(mhR - mhL, 130);
-      let frontRel = (b.ca - macroSlopeAngle) % (Math.PI * 2);
-      if (frontRel > Math.PI) frontRel -= Math.PI * 2;
-      if (frontRel < -Math.PI) frontRel += Math.PI * 2;
-      const landImpact = Math.max(lastLandingImpact, b._frontLandImpact || 0, Math.abs(Math.min(0, b.front.vy)));
-      const effRel = (b._frontLandImpact > 0) ? Math.max(frontRel, b._frontLandRel || frontRel) : frontRel;
-      const inRocksFront = (typeof isInRockGarden === 'function') && isInRockGarden(b.front.x);
-      const genuineAirLand = (airTime > 0.26 || landImpact > 340);
-
-      // 1. Instant Over-The-Bars ONLY on REALLY HARD nose-first impacts (forgiving normal/sketchy landings!)
-      const brutalNoseSlam = inRocksFront
-        ? (b._frontLandImpact > 0 && effRel > 0.88 && landImpact > 760 && airTime > 0.35)
-        : (
-            (b._frontLandImpact > 0 && landImpact > 660 && effRel > 0.72) ||
-            (b._frontLandImpact > 0 && landImpact > 820 && effRel > 0.56)
-          );
-
-      if (brutalNoseSlam) {
-        b.cvx *= 0.55;
-        b.front.vx *= 0.48;
-        b.cva = Math.max(b.cva + 5.6, 5.2);
-        b.rear.vy -= 250;
-        b.cvy -= 90;
-        b._frontLandImpact = 0;
-        b._frontLandRel = 0;
-        airTime = 0;
-        airFlipAccum = 0;
-        lastLandingImpact = 0;
-
-        // OTB fork snaps are RARE — only on truly colossal terminal-velocity nose pile-drivers!
-        const forkSpec = (typeof getBikeForkSpec === 'function') ? getBikeForkSpec(tuning.bikeModel) : null;
-        const durability = forkSpec ? (forkSpec.durability || 1.25) : 1.25;
-        const otbSeverity = landImpact * (0.72 + Math.max(0, effRel) * 0.50) + Math.max(0, b.cvx) * 0.22;
-        if (!b.forkSnapped && landImpact > 940 && otbSeverity > 1580 * durability && Math.random() < 0.30 && typeof snapFork === 'function') {
-          snapFork(b, b.front.x, getTerrainHeight(b.front.x), slopeN, 'Over The Bars — Fork Snapped!', '💥 OTB — FORK SNAPPED!');
-        } else {
-          triggerCrash('Over The Bars!');
-        }
-        return;
-      }
-
-      // 2. Very sharp forward nose-down touchdown (like the fork nearly parallel to the ground, ~47°+):
-      // Do NOT freeze into an instant crash — let physics + gravity take over and naturally flip the bike forward over the front wheel!
-      if (!inRocksFront && b._frontLandImpact > 0 && effRel > 0.82 && landImpact > 140) {
-        const flipKick = (effRel - 0.66) * (4.4 + Math.min(4.8, landImpact / 120));
-        b.cva = Math.max(b.cva + flipKick, 3.8);
-        b.rear.vy -= Math.min(220, 65 + landImpact * 0.24);
-        b.cvx *= 0.78;
-      } else if (!inRocksFront && b._frontLandImpact > 0 && genuineAirLand && effRel > 0.52 && landImpact > 280) {
-        // Forgiving moderate nose-heavy landing: mild pitch bump you can absorb & ride out!
-        const endoTorque = (effRel - 0.48) * Math.min(1.4, landImpact / 340) * 3.2;
-        b.cva += endoTorque;
-        b.cvx *= 0.93;
-      }
-    }
-    b._frontLandImpact = 0;
-    b._frontLandRel = 0;
 
     const flips = Math.round(Math.abs(airFlipAccum) / (Math.PI * 2));
     const trickCount = (b.trick && b.trick.completed) ? b.trick.completed.length : 0;
